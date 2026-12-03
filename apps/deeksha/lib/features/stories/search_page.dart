@@ -72,7 +72,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           crossAxisCount: columns,
                           crossAxisSpacing: 14,
                           mainAxisSpacing: 14,
-                          mainAxisExtent: tileWidth * 5 / 4 + 48,
+                          mainAxisExtent: tileWidth * 4 / 3 + 48,
                         ),
                         itemCount: results.length,
                         itemBuilder: (context, index) {
@@ -88,7 +88,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 AspectRatio(
-                                  aspectRatio: 4 / 5,
+                                  aspectRatio: 3 / 4,
                                   child: StoryArtwork(
                                     thumbnail:
                                         item.thumbnailUrl ?? item.thumbnail,

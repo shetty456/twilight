@@ -27,7 +27,7 @@ class StoryPosterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AspectRatio(
-            aspectRatio: 4 / 5,
+            aspectRatio: 3 / 4,
             child: StoryArtwork(
               thumbnail: series.thumbnailUrl ?? series.thumbnail,
               borderRadius: 10,
@@ -80,8 +80,8 @@ class RecentListenCard extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 76,
-                  height: 94,
+                  width: 72,
+                  height: 96,
                   child: StoryArtwork(
                     thumbnail:
                         listen.series.thumbnailUrl ?? listen.series.thumbnail,

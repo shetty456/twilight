@@ -307,18 +307,12 @@ class _EpisodePageState extends ConsumerState<EpisodePage>
                             child: SizedBox(
                               width: size,
                               height: size,
-                              child: _preparing
-                                  ? AppSkeletonBox(
-                                      width: size,
-                                      height: size,
-                                      radius: size / 2,
-                                    )
-                                  : _DiscArtwork(
-                                      thumbnail:
-                                          widget.series.thumbnailUrl ??
-                                          widget.series.thumbnail,
-                                      rotation: _disc,
-                                    ),
+                              child: _DiscArtwork(
+                                thumbnail:
+                                    widget.series.thumbnailUrl ??
+                                    widget.series.thumbnail,
+                                rotation: _disc,
+                              ),
                             ),
                           );
                         },

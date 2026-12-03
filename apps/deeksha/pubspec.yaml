@@ -17,6 +17,8 @@ dependencies:
   json_annotation: ^4.9.0
   skeletonizer: ^3.0.0
   flutter_svg: ^2.0.10+1
+  audio_session: ^0.2.2
+  just_audio_background: ^0.0.1-beta.17
   core:
     path: ../../packages/core
   auth:

@@ -224,7 +224,7 @@ class _StoryOverviewState extends State<_StoryOverview> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SizedBox(
-        width: 80,
+        width: 75,
         height: 100,
         child: StoryArtwork(thumbnail: widget.thumbnail, borderRadius: 10),
       ),

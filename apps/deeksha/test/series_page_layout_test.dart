@@ -64,8 +64,8 @@ void main() {
 
     final poster = find.byType(StoryArtwork).first;
     final size = tester.getSize(poster);
-    expect(size, const Size(80, 100));
-    expect(size.width / size.height, closeTo(4 / 5, 0.001));
+    expect(size, const Size(75, 100));
+    expect(size.width / size.height, closeTo(3 / 4, 0.001));
     expect(
       tester.getTopLeft(find.text('A Story')).dx,
       greaterThan(tester.getTopRight(poster).dx),

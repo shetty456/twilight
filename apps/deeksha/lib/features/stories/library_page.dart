@@ -87,7 +87,7 @@ class HomePage extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: SizedBox(
-                          height: 114,
+                          height: 116,
                           child: RecentListenCard(
                             listen: recent.first,
                             onTap: () => Navigator.of(context).push(
@@ -139,7 +139,7 @@ class HomePage extends ConsumerWidget {
                           final cardWidth =
                               (constraints.maxWidth - 20 - 14 * 2) * 3 / 7;
                           return SizedBox(
-                            height: cardWidth * 5 / 4 + 48,
+                            height: cardWidth * 4 / 3 + 48,
                             child: ListView.separated(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
@@ -229,7 +229,7 @@ class _FeaturedStory extends StatelessWidget {
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: AspectRatio(
-        aspectRatio: 5 / 6,
+        aspectRatio: 3 / 4,
         child: ClipRRect(
           key: const ValueKey('featured-story'),
           borderRadius: BorderRadius.circular(14),

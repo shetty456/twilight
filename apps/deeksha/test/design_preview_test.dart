@@ -97,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     final featured = find.byKey(const ValueKey('featured-story'));
     final featuredSize = tester.getSize(featured);
-    expect(featuredSize.width / featuredSize.height, closeTo(5 / 6, 0.001));
+    expect(featuredSize.width / featuredSize.height, closeTo(3 / 4, 0.001));
     expect(find.text('Featured'), findsOneWidget);
     expect(
       find.descendant(of: featured, matching: find.text('The Quiet Path')),
@@ -129,8 +129,8 @@ void main() {
       matching: find.byType(StoryArtwork),
     );
     final posterSize = tester.getSize(posterArtwork);
-    expect(posterSize.width / posterSize.height, closeTo(4 / 5, 0.001));
-    expect(posterSize.height, lessThan(190));
+    expect(posterSize.width / posterSize.height, closeTo(3 / 4, 0.001));
+    expect(posterSize.height, lessThan(200));
     final thirdCard = find.byType(StoryPosterCard).at(2);
     final thirdVisibleFraction =
         (390 - tester.getTopLeft(thirdCard).dx) /
@@ -142,7 +142,7 @@ void main() {
     final narrowFeaturedSize = tester.getSize(featured);
     expect(
       narrowFeaturedSize.width / narrowFeaturedSize.height,
-      closeTo(5 / 6, 0.001),
+      closeTo(3 / 4, 0.001),
     );
     expect(narrowFeaturedSize.height, lessThan(featuredSize.height));
     expect(tester.takeException(), isNull);
@@ -169,7 +169,7 @@ void main() {
     final searchArtworkSize = tester.getSize(searchArtwork);
     expect(
       searchArtworkSize.width / searchArtworkSize.height,
-      closeTo(4 / 5, 0.001),
+      closeTo(3 / 4, 0.001),
     );
     expect(tester.takeException(), isNull);
   });
