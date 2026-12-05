@@ -8,6 +8,7 @@ import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
 import '../profile/profile_page.dart';
 import 'first_meditation_intro.dart';
+import 'meditation_session_screen.dart';
 import 'post_meditation_page.dart';
 import 'tracker_repository.dart';
 
@@ -228,9 +229,12 @@ class _TodayPageState extends ConsumerState<TodayPage>
         setState(() => preparingSession = true);
       }
       if (!mounted) return false;
+      await audio.prepareChant();
+      if (!mounted) return false;
       final session = await ref.read(trackerRepositoryProvider).start();
       if (mounted) {
         _setActiveSession(session, playChant: false);
+        unawaited(audio.playPreparedChant());
         return true;
       }
     } catch (error) {
@@ -274,19 +278,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
   void _finishIntroduction() {
     if (!mounted) return;
     setState(() => showingIntroduction = false);
-    // Let the sitting screen become visible before the chant begins.
-    unawaited(Future<void>.delayed(const Duration(milliseconds: 700), () {
-      if (!mounted || active == null) return;
-      audio.startChantLoop().catchError((Object error) {
-        debugPrint('Sri chant playback failed: $error');
-        if (mounted) {
-          setState(() {
-            message = 'Could not load the chant. Tap Play chant to retry.';
-            messageIsError = true;
-          });
-        }
-      });
-    }));
   }
 
   Future<void> _returnToDashboard() async {
@@ -399,7 +390,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     } else if (active != null) {
       screen = KeyedSubtree(
         key: const ValueKey('sitting'),
-        child: _meditationScreen(theme),
+        child: _meditationScreen(),
       );
     } else {
       screen = KeyedSubtree(
@@ -490,143 +481,30 @@ class _TodayPageState extends ConsumerState<TodayPage>
     );
   }
 
-  Widget _meditationScreen(ThemeData theme) {
-    final session = active!;
-    final atLimit = session.maxSessionSeconds != null &&
-        elapsed >= session.maxSessionSeconds!;
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 32, 28, 36),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      children: [
-                        Text(
-                          'Sri',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 28),
-                        Image.asset(
-                          'assets/images/peacock_feather.png',
-                          width: 128,
-                          height: 128,
-                          semanticLabel: 'Sri peacock feather',
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 32),
-                      child: Column(
-                        children: [
-                          Text(
-                            durationLabel(elapsed),
-                            style: theme.textTheme.displayMedium?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontFeatures: [
-                                const FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            atLimit
-                                ? 'Session limit reached'
-                                : 'Sit in stillness',
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (atLimit) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Complete this sitting before it expires.',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ],
-                          const SizedBox(height: 24),
-                          TextButton.icon(
-                            onPressed: busy || audio.chantLoading
-                                ? null
-                                : _toggleChant,
-                            icon: audio.chantLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Icon(audio.playing
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded),
-                            label: Text(audio.chantLoading
-                                ? 'Preparing chant…'
-                                : audio.playing
-                                    ? 'Pause chant'
-                                    : 'Play chant'),
-                          ),
-                          if (audio.error != null)
-                            Text(
-                              'Chant playback failed. Tap Play chant to retry.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: theme.colorScheme.error),
-                            ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      children: [
-                        if (message != null) ...[
-                          Text(
-                            message!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: messageIsError
-                                  ? theme.colorScheme.error
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        Text(
-                          'When you are ready, open your eyes.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: 260,
-                          child: FilledButton(
-                            onPressed: busy ? null : () => finish(true),
-                            child: const Text('Complete meditation'),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: busy ? null : () => finish(false),
-                          child: const Text('End without saving'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  Widget _meditationScreen() => MeditationSessionScreen(
+        onEnd: () => finish(true),
+        elapsedLabel: durationLabel(elapsed),
+        ending: busy,
+        soundOn: audio.playing,
+        soundLoading:
+            audio.chantLoading || (!audio.chantReady && audio.error == null),
+        onToggleSound: _toggleChant,
+        soundError: audio.error == null ? null : "Sound could not play.",
+        onRetrySound: _retryChant,
+        message: messageIsError ? message : null,
+      );
+
+  Future<void> _retryChant() async {
+    try {
+      await audio.startChantLoop();
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          message = "Could not load the sound. Try again.";
+          messageIsError = true;
+        });
+      }
+    }
   }
 
   Future<void> _toggleChant() async {
@@ -635,7 +513,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     } catch (error) {
       if (mounted) {
         setState(() {
-          message = 'Could not play the chant.';
+          message = 'Could not change the sound. Try again.';
           messageIsError = true;
         });
       }

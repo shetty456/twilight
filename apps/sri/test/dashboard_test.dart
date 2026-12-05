@@ -10,7 +10,9 @@ import 'package:sri/tracker/tracker_repository.dart';
 import 'package:twilight_audio/twilight_audio.dart';
 
 class _FlowAudioService extends MeditationAudioService {
+  _FlowAudioService({this.chantPreparation});
   final opening = Completer<void>();
+  final Completer<void>? chantPreparation;
 
   @override
   Future<void> initialize() async {
@@ -24,11 +26,31 @@ class _FlowAudioService extends MeditationAudioService {
   @override
   Future<void> stop() async {
     if (!opening.isCompleted) opening.complete();
+    playing = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> prepareChant() async {
+    chantLoading = true;
+    notifyListeners();
+    await chantPreparation?.future;
+    chantLoading = false;
+    chantReady = true;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> playPreparedChant() async {
+    playing = true;
+    notifyListeners();
   }
 
   @override
   Future<void> startChantLoop() async {
     chantReady = true;
+    playing = true;
+    notifyListeners();
   }
 }
 
@@ -114,6 +136,38 @@ class _CountingRepository implements TrackerRepository {
 }
 
 void main() {
+  testWidgets('session does not start while chant is loading', (tester) async {
+    final chantPreparation = Completer<void>();
+    final repository = _CountingRepository();
+    final audio = _FlowAudioService(chantPreparation: chantPreparation);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: audio),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start meditation'));
+    await tester.pump(const Duration(milliseconds: 600));
+    audio.opening.complete();
+    await tester.pump();
+    expect(repository.startCalls, 0);
+    expect(find.text('Loading sound'), findsOneWidget);
+
+    chantPreparation.complete();
+    await tester.pump();
+    expect(repository.startCalls, 1);
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.text('Be here, now.'), findsOneWidget);
+    expect(find.text('End meditation'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('introduction stays visible until spoken guidance finishes', (
     tester,
   ) async {
@@ -141,7 +195,7 @@ void main() {
     expect(find.text('Begin where you are.'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.pump(const Duration(milliseconds: 1000));
-    expect(find.text('Complete meditation'), findsOneWidget);
+    expect(find.text('End meditation'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -168,7 +222,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.pump(const Duration(milliseconds: 1000));
-    await tester.tap(find.text('Complete meditation'));
+    await tester.tap(find.text('End meditation'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));
 
@@ -193,6 +247,10 @@ void main() {
       (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final repository = _CountingRepository();
     final audio = _FlowAudioService();
     await tester.pumpWidget(
@@ -225,8 +283,9 @@ void main() {
     expect(repository.startCalls, 1);
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.pump(const Duration(milliseconds: 1000));
-    expect(find.text('Complete meditation'), findsOneWidget);
+    expect(find.text('End meditation'), findsOneWidget);
     expect(find.text('Start meditation'), findsNothing);
+    expect(tester.getSize(find.byType(Scaffold)), const Size(1280, 800));
     expect(tester.takeException(), isNull);
   });
 
@@ -378,10 +437,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
 
-    expect(find.text('Sit in stillness'), findsOneWidget);
-    expect(find.text('Complete meditation'), findsOneWidget);
+    expect(find.text('Be here, now.'), findsOneWidget);
+    expect(find.text('End meditation'), findsOneWidget);
     expect(find.text('Start meditation'), findsNothing);
     expect(find.text('Session limit reached'), findsNothing);
     expect(repository.currentCalls, 1);

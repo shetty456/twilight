@@ -113,10 +113,10 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const SizedBox(height: 48),
+                      SizedBox(height: compact ? 28 : 48),
                       Padding(
                         padding:
-                            EdgeInsets.symmetric(vertical: compact ? 20 : 48),
+                            EdgeInsets.symmetric(vertical: compact ? 12 : 48),
                         child: Column(
                           children: [
                             AnimatedSlide(
@@ -189,7 +189,7 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                               const SizedBox(height: 12),
                             ],
                             SizedBox(
-                              width: 220,
+                              width: widget.preparingSession ? 264 : 220,
                               child: OutlinedButton(
                                 onPressed: _skipping || widget.preparingSession
                                     ? null
@@ -198,9 +198,24 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                                   shape: const StadiumBorder(),
                                   minimumSize: const Size(0, 56),
                                 ),
-                                child: Text(_skipping || widget.preparingSession
-                                    ? 'Preparing your sitting…'
-                                    : 'Skip introduction'),
+                                child: widget.preparingSession
+                                    ? const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text('Loading sound'),
+                                        ],
+                                      )
+                                    : Text(_skipping
+                                        ? 'Starting…'
+                                        : 'Skip introduction'),
                               ),
                             ),
                             const SizedBox(height: 14),

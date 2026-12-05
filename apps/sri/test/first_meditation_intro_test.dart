@@ -47,4 +47,32 @@ void main() {
       started.complete(false);
     });
   }
+
+  testWidgets('chant preparation is visible on a narrow introduction', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final started = Completer<bool>();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SriTheme.dark(),
+        home: FirstMeditationIntro(
+          started: started.future,
+          onSkip: () async => false,
+          onFinished: () {},
+          preparingSession: true,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Loading sound'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.getRect(find.byType(OutlinedButton)).bottom, lessThan(640));
+    expect(tester.takeException(), isNull);
+    started.complete(false);
+  });
 }

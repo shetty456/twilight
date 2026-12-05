@@ -41,7 +41,7 @@ class MeditationAudioService extends ChangeNotifier {
     await _player.play();
   }
 
-  Future<void> startChantLoop() async {
+  Future<void> prepareChant() async {
     final generation = ++_generation;
     chantLoading = true;
     error = null;
@@ -53,19 +53,38 @@ class MeditationAudioService extends ChangeNotifier {
       if (generation != _generation) return;
       openingReady = false;
       chantReady = true;
-      unawaited(
-        _player.play().catchError((Object caught) {
-          error = '$caught';
-          playing = false;
-          notifyListeners();
-        }),
-      );
+    } catch (caught) {
+      if (generation == _generation) {
+        error = '$caught';
+        notifyListeners();
+      }
+      rethrow;
     } finally {
       if (generation == _generation) {
         chantLoading = false;
         notifyListeners();
       }
     }
+  }
+
+  Future<void> playPreparedChant() async {
+    if (!chantReady) {
+      throw StateError('Chant is still loading.');
+    }
+    error = null;
+    notifyListeners();
+    unawaited(
+      _player.play().catchError((Object caught) {
+        error = '$caught';
+        playing = false;
+        notifyListeners();
+      }),
+    );
+  }
+
+  Future<void> startChantLoop() async {
+    await prepareChant();
+    if (chantReady) await playPreparedChant();
   }
 
   Future<void> toggleChant() async {
