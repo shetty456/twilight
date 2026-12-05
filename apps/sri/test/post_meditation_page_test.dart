@@ -17,15 +17,32 @@ void main() {
           theme: theme,
           home: PostMeditationPage(
             duration: '00:07',
+            firstMeditation: true,
             onReturn: () => returned = true,
           ),
         ),
       );
       await tester.pump(const Duration(milliseconds: 1200));
-      expect(find.text('You sat for 00:07.'), findsOneWidget);
+      expect(find.text('A beautiful beginning.'), findsOneWidget);
+      expect(
+        find.text("You've completed your first meditation."),
+        findsOneWidget,
+      );
+      expect(find.text('00:07'), findsOneWidget);
+      expect(find.text('Time spent with yourself'), findsOneWidget);
+      expect(
+        find.text(
+            "Every moment matters. We'll help you grow at your own pace."),
+        findsOneWidget,
+      );
+      expect(tester.getSize(find.byType(FilledButton)).width, 272);
+      expect(
+        tester.getRect(find.byType(FilledButton)).bottom,
+        lessThanOrEqualTo(608),
+      );
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Return to Today'));
+      await tester.tap(find.text('Continue'));
       expect(returned, isTrue);
     });
   }

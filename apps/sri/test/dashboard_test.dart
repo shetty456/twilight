@@ -227,12 +227,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1100));
 
     expect(repository.completed, isTrue);
-    expect(find.text('You made space for stillness.'), findsOneWidget);
+    expect(find.text('A beautiful beginning.'), findsOneWidget);
     expect(
-      find.text('You sat for ${durationLabel(repository.savedSeconds)}.'),
+      find.text(durationLabel(repository.savedSeconds)),
       findsOneWidget,
     );
-    await tester.tap(find.text('Return to Today'));
+    await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));
     expect(find.text('Meditation today'), findsOneWidget);
@@ -286,6 +286,11 @@ void main() {
     expect(find.text('End meditation'), findsOneWidget);
     expect(find.text('Start meditation'), findsNothing);
     expect(tester.getSize(find.byType(Scaffold)), const Size(1280, 800));
+    await tester.tap(find.text('End meditation'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(find.text('You made space for stillness.'), findsOneWidget);
+    expect(find.text('A beautiful beginning.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

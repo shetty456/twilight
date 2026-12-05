@@ -48,6 +48,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   int tab = 0;
   MeditationSession? active;
   MeditationSession? completedSession;
+  bool? firstMeditationCompletion;
   Timer? ticker;
   int elapsed = 0;
   bool busy = false;
@@ -311,6 +312,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Future<void> finish(bool completed) async {
     final session = active;
     if (session == null || busy) return;
+    final completedBefore =
+        ref.read(summaryProvider).valueOrNull?.completedSessions;
     final now = DateTime.now();
     if (session.expiresAt != null && !now.isBefore(session.expiresAt!)) {
       await _restoreCurrent();
@@ -349,10 +352,18 @@ class _TodayPageState extends ConsumerState<TodayPage>
         active = null;
         elapsed = 0;
         completedSession = completed ? saved : null;
+        firstMeditationCompletion = completed
+            ? completedBefore == null
+                ? null
+                : completedBefore == 0
+            : null;
         message = completed ? null : 'Session ended.';
         messageIsError = false;
       });
       refresh();
+      if (completed && completedBefore == null) {
+        unawaited(_resolveFirstCompletion(saved.id));
+      }
       unawaited(audio.prepareOpening());
     } catch (error) {
       await _restoreCurrent();
@@ -364,6 +375,18 @@ class _TodayPageState extends ConsumerState<TodayPage>
       }
     } finally {
       if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> _resolveFirstCompletion(String sessionId) async {
+    try {
+      final summary = await ref.read(summaryProvider.future);
+      if (mounted && completedSession?.id == sessionId) {
+        setState(
+            () => firstMeditationCompletion = summary.completedSessions == 1);
+      }
+    } catch (error) {
+      debugPrint('Sri completion summary check failed: $error');
     }
   }
 
@@ -383,6 +406,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       screen = PostMeditationPage(
         key: const ValueKey('completed'),
         duration: durationLabel(completedSession!.activeSeconds),
+        firstMeditation: firstMeditationCompletion ?? false,
         onReturn: _returnToDashboard,
         returning: returningToDashboard,
         error: completionError,
