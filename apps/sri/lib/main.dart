@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:network/network.dart';
 import 'package:storage/storage.dart';
-import 'package:ui/ui.dart';
+import 'design/sri_style.dart';
 import 'auth/phone_auth.dart';
 import 'auth/phone_sign_in_page.dart';
 import 'tracker/today_page.dart';
@@ -30,8 +30,9 @@ class SriApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     title: 'Sri',
-    theme: AppTheme.light(primaryColor: const Color(0xFF37594E)),
-    darkTheme: AppTheme.dark(primaryColor: const Color(0xFF91B6A7)),
+    theme: SriTheme.light(),
+    darkTheme: SriTheme.dark(),
+    themeMode: ThemeMode.dark,
     debugShowCheckedModeBanner: false,
     home: ref
         .watch(sriSessionProvider)

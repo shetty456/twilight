@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../design/sri_style.dart';
 import 'phone_auth.dart';
 
 class PhoneSignInPage extends ConsumerStatefulWidget {
@@ -10,10 +12,26 @@ class PhoneSignInPage extends ConsumerStatefulWidget {
 }
 
 class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
+  static const termsUrl = String.fromEnvironment('SRI_TERMS_URL');
+  static const privacyUrl = String.fromEnvironment('SRI_PRIVACY_URL');
   final phone = TextEditingController();
   final code = TextEditingController();
   String? submittedPhone, developmentCode, error;
   bool busy = false;
+
+  Future<void> openLegal(String label, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label is not available yet.')));
+  }
+
   @override
   void dispose() {
     phone.dispose();
@@ -70,54 +88,65 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: const BoxConstraints(maxWidth: 440),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(28),
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 36),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 48),
-                  Text(
-                    'sri',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.displayLarge?.copyWith(
-                      fontWeight: FontWeight.w300,
-                      letterSpacing: -4,
-                      color: theme.colorScheme.primary,
+                  const SizedBox(height: 52),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Image.asset(
+                      'assets/images/peacock_feather.png',
+                      width: 64,
+                      height: 64,
+                      semanticLabel: 'Sri peacock feather',
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 84),
                   Text(
                     'Grow within.',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      fontSize: 38,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
-                  const SizedBox(height: 48),
+                  const SizedBox(height: 12),
                   Text(
                     submittedPhone == null
-                        ? 'Begin with your phone'
-                        : 'Your code is on its way',
-                    style: theme.textTheme.headlineSmall,
+                        ? 'Enter your phone number to continue.'
+                        : 'Enter the code sent to $submittedPhone.',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: SriColors.muted,
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    submittedPhone == null
-                        ? 'A quiet place to track your practice.'
-                        : 'Sent to $submittedPhone',
-                  ),
-                  const SizedBox(height: 24),
-                  if (submittedPhone == null)
+                  const SizedBox(height: 44),
+                  if (submittedPhone == null) ...[
+                    Text(
+                      'Phone number (include country code)',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: phone,
                       keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'[+\d\s()\-]'),
+                        ),
+                      ],
                       autofillHints: const [AutofillHints.telephoneNumber],
                       decoration: const InputDecoration(
-                        labelText: 'Phone with country code',
                         hintText: '+91 98765 43210',
                       ),
                       onSubmitted: (_) => submit(),
-                    )
-                  else
+                    ),
+                  ] else
                     TextField(
                       controller: code,
                       autofocus: true,
@@ -146,13 +175,16 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: busy ? null : submit,
-                    child: Text(
-                      busy
-                          ? 'Please wait…'
-                          : submittedPhone == null
-                          ? 'Send code'
-                          : 'Verify and continue',
-                    ),
+                    child: busy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Continue'),
                   ),
                   if (submittedPhone != null)
                     TextButton(
@@ -165,6 +197,30 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                             }),
                       child: const Text('Use another number'),
                     ),
+                  const SizedBox(height: 56),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    children: [
+                      TextButton(
+                        onPressed: () =>
+                            openLegal('Terms of Service', termsUrl),
+                        child: const Text('Terms of Service'),
+                      ),
+                      Text(
+                        '•',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: SriColors.muted,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            openLegal('Privacy Policy', privacyUrl),
+                        child: const Text('Privacy Policy'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
