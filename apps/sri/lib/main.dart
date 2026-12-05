@@ -5,6 +5,7 @@ import 'package:storage/storage.dart';
 import 'design/sri_style.dart';
 import 'auth/phone_auth.dart';
 import 'auth/phone_sign_in_page.dart';
+import 'profile/profile_settings.dart';
 import 'tracker/today_page.dart';
 
 void main() {
@@ -32,7 +33,9 @@ class SriApp extends ConsumerWidget {
     title: 'Sri',
     theme: SriTheme.light(),
     darkTheme: SriTheme.dark(),
-    themeMode: ThemeMode.dark,
+    themeMode:
+        ref.watch(profileSettingsProvider).valueOrNull?.appearance ??
+        ThemeMode.dark,
     debugShowCheckedModeBanner: false,
     home: ref
         .watch(sriSessionProvider)

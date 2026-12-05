@@ -8,7 +8,7 @@
 | Secure token storage | `packages/storage` | REUSE |
 | UI theme | `packages/ui` light/dark theme | REUSE with Sri color |
 | State | Riverpod in existing apps | REUSE pattern for session and activity queries |
-| Navigation | App-local widgets | BUILD two simple destinations, Today and Progress |
+| Navigation | App-local widgets | BUILD Today, Progress, and Profile destinations |
 | Activity contract | Origin `/api/v1/sri/` endpoints | BUILD typed product repository |
 | Local persistence and offline queue | No Sri implementation; backend has no offline sync contract | DEFER |
 | Analytics and notifications | Shared analytics interface; no Sri server event/notification delivery | DEFER |

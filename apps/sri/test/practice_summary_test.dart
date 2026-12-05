@@ -1,0 +1,60 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sri/tracker/tracker_repository.dart';
+
+void main() {
+  test('parses activity and nullable score from Sri summary', () {
+    final summary = PracticeSummary.fromJson({
+      'completed_sessions': 2,
+      'total_seconds': 900,
+      'active_days_utc': 1,
+      'today_seconds': 600,
+      'daily_goal_seconds': 1200,
+      'practice_score': {'value': 50, 'target': 100},
+      'recommended_seconds': 600,
+    });
+    expect(summary.todaySeconds, 600);
+    expect(summary.practiceScore?.value, 50);
+    expect(summary.practiceScore?.target, 100);
+    expect(summary.recommendedSeconds, 600);
+
+    final noPolicy = PracticeSummary.fromJson({
+      'completed_sessions': 0,
+      'total_seconds': 0,
+      'active_days_utc': 0,
+      'today_seconds': 0,
+      'daily_goal_seconds': null,
+      'practice_score': null,
+      'recommended_seconds': null,
+    });
+    expect(noPolicy.practiceScore, isNull);
+    expect(noPolicy.recommendedSeconds, isNull);
+  });
+
+  test('parses nullable cap and expiry on sessions', () {
+    final first = MeditationSession.fromJson({
+      'id': 'first',
+      'planned_seconds': null,
+      'active_seconds': 0,
+      'status': 'started',
+      'started_at': '2026-01-01T10:00:00Z',
+      'ended_at': null,
+      'expires_at': null,
+      'max_session_seconds': null,
+    });
+    expect(first.maxSessionSeconds, isNull);
+    expect(first.expiresAt, isNull);
+
+    final later = MeditationSession.fromJson({
+      'id': 'later',
+      'planned_seconds': 600,
+      'active_seconds': 0,
+      'status': 'started',
+      'started_at': '2026-01-01T10:00:00Z',
+      'ended_at': null,
+      'expires_at': '2026-01-01T11:35:00Z',
+      'max_session_seconds': 5400,
+    });
+    expect(later.maxSessionSeconds, 5400);
+    expect(later.expiresAt, DateTime.utc(2026, 1, 1, 11, 35));
+  });
+}
