@@ -15,9 +15,11 @@ class MeditationAudioService extends ChangeNotifier {
   }
 
   final AudioPlayer _player;
+  int _generation = 0;
   late final StreamSubscription<bool> _playingSubscription;
   bool playing = false;
   bool chantReady = false;
+  bool chantLoading = false;
   bool openingReady = false;
   String? error;
 
@@ -40,20 +42,30 @@ class MeditationAudioService extends ChangeNotifier {
   }
 
   Future<void> startChantLoop() async {
-    await _player.stop();
-    await _player.setLoopMode(LoopMode.one);
-    await _player.setAsset('assets/audio/shambho_loop.mp3');
-    openingReady = false;
-    chantReady = true;
+    final generation = ++_generation;
+    chantLoading = true;
     error = null;
     notifyListeners();
-    unawaited(
-      _player.play().catchError((Object caught) {
-        error = '$caught';
-        playing = false;
+    try {
+      await _player.stop();
+      await _player.setLoopMode(LoopMode.one);
+      await _player.setAsset('assets/audio/shambho_loop.mp3');
+      if (generation != _generation) return;
+      openingReady = false;
+      chantReady = true;
+      unawaited(
+        _player.play().catchError((Object caught) {
+          error = '$caught';
+          playing = false;
+          notifyListeners();
+        }),
+      );
+    } finally {
+      if (generation == _generation) {
+        chantLoading = false;
         notifyListeners();
-      }),
-    );
+      }
+    }
   }
 
   Future<void> toggleChant() async {
@@ -74,13 +86,16 @@ class MeditationAudioService extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _generation++;
     chantReady = false;
+    chantLoading = false;
     await _player.stop();
     notifyListeners();
   }
 
   Future<void> prepareOpening() async {
     if (openingReady) return;
+    _generation++;
     await _player.stop();
     await _player.setLoopMode(LoopMode.off);
     await _player.setAsset('assets/audio/opening_guidance.mp3');

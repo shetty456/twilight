@@ -8,10 +8,18 @@ import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
 import '../profile/profile_page.dart';
 import 'first_meditation_intro.dart';
+import 'post_meditation_page.dart';
 import 'tracker_repository.dart';
 
 String durationLabel(int seconds) =>
     '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+String practiceDurationText(int seconds) {
+  if (seconds < 60) return '$seconds sec';
+  final minutes = seconds ~/ 60;
+  final remainder = seconds % 60;
+  return remainder == 0 ? '$minutes min' : '$minutes min $remainder sec';
+}
 
 int cappedSessionSeconds(
   DateTime startedAt,
@@ -38,6 +46,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       widget.audioService ?? MeditationAudioService();
   int tab = 0;
   MeditationSession? active;
+  MeditationSession? completedSession;
   Timer? ticker;
   int elapsed = 0;
   bool busy = false;
@@ -46,6 +55,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
   bool recoveryFailed = false;
   bool skipOpeningRequested = false;
   bool showingIntroduction = false;
+  bool preparingSession = false;
+  bool returningToDashboard = false;
+  String? completionError;
   Future<bool>? introductionStart;
   String? message;
   bool messageIsError = false;
@@ -107,8 +119,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
     }
   }
 
-  void _setActiveSession(MeditationSession session) {
-    final startAudio = active?.id != session.id || !audio.chantReady;
+  void _setActiveSession(MeditationSession session, {bool playChant = true}) {
+    final startAudio =
+        playChant && (active?.id != session.id || !audio.chantReady);
     ticker?.cancel();
     setState(() {
       active = session;
@@ -211,10 +224,13 @@ class _TodayPageState extends ConsumerState<TodayPage>
           if (!skipOpeningRequested) rethrow;
         }
       }
+      if (mounted && showingIntroduction) {
+        setState(() => preparingSession = true);
+      }
       if (!mounted) return false;
       final session = await ref.read(trackerRepositoryProvider).start();
       if (mounted) {
-        _setActiveSession(session);
+        _setActiveSession(session, playChant: false);
         return true;
       }
     } catch (error) {
@@ -228,7 +244,12 @@ class _TodayPageState extends ConsumerState<TodayPage>
       }
       return false;
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() {
+          busy = false;
+          preparingSession = false;
+        });
+      }
     }
     return false;
   }
@@ -239,6 +260,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     setState(() {
       introductionStart = started;
       showingIntroduction = true;
+      preparingSession = false;
     });
   }
 
@@ -247,6 +269,52 @@ class _TodayPageState extends ConsumerState<TodayPage>
     await audio.stop();
     if (await introductionStart!) return true;
     return start(skipOpening: true);
+  }
+
+  void _finishIntroduction() {
+    if (!mounted) return;
+    setState(() => showingIntroduction = false);
+    // Let the sitting screen become visible before the chant begins.
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 700), () {
+      if (!mounted || active == null) return;
+      audio.startChantLoop().catchError((Object error) {
+        debugPrint('Sri chant playback failed: $error');
+        if (mounted) {
+          setState(() {
+            message = 'Could not load the chant. Tap Play chant to retry.';
+            messageIsError = true;
+          });
+        }
+      });
+    }));
+  }
+
+  Future<void> _returnToDashboard() async {
+    if (returningToDashboard) return;
+    setState(() {
+      returningToDashboard = true;
+      completionError = null;
+    });
+    try {
+      final summary = ref.refresh(summaryProvider.future);
+      final week = ref.refresh(activityWeekProvider.future);
+      await Future.wait([summary, week]);
+      if (mounted) {
+        setState(() {
+          completedSession = null;
+          returningToDashboard = false;
+          message = null;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          returningToDashboard = false;
+          completionError =
+              'Your practice was saved. Could not update Today. Try again.';
+        });
+      }
+    }
   }
 
   Future<void> finish(bool completed) async {
@@ -289,9 +357,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
       setState(() {
         active = null;
         elapsed = 0;
-        message = completed
-            ? 'Practice saved · ${durationLabel(saved.activeSeconds)}'
-            : 'Session ended.';
+        completedSession = completed ? saved : null;
+        message = completed ? null : 'Session ended.';
         messageIsError = false;
       });
       refresh();
@@ -318,9 +385,16 @@ class _TodayPageState extends ConsumerState<TodayPage>
         key: const ValueKey('introduction'),
         started: introductionStart!,
         onSkip: _skipIntroduction,
-        onFinished: () {
-          if (mounted) setState(() => showingIntroduction = false);
-        },
+        preparingSession: preparingSession,
+        onFinished: _finishIntroduction,
+      );
+    } else if (completedSession != null) {
+      screen = PostMeditationPage(
+        key: const ValueKey('completed'),
+        duration: durationLabel(completedSession!.activeSeconds),
+        onReturn: _returnToDashboard,
+        returning: returningToDashboard,
+        error: completionError,
       );
     } else if (active != null) {
       screen = KeyedSubtree(
@@ -480,12 +554,25 @@ class _TodayPageState extends ConsumerState<TodayPage>
                           ],
                           const SizedBox(height: 24),
                           TextButton.icon(
-                            onPressed: busy ? null : _toggleChant,
-                            icon: Icon(audio.playing
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded),
-                            label: Text(
-                                audio.playing ? 'Pause chant' : 'Play chant'),
+                            onPressed: busy || audio.chantLoading
+                                ? null
+                                : _toggleChant,
+                            icon: audio.chantLoading
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Icon(audio.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded),
+                            label: Text(audio.chantLoading
+                                ? 'Preparing chant…'
+                                : audio.playing
+                                    ? 'Pause chant'
+                                    : 'Play chant'),
                           ),
                           if (audio.error != null)
                             Text(
@@ -583,10 +670,15 @@ class _TodayPageState extends ConsumerState<TodayPage>
     PracticeSummary summary,
     List<ActivityDay> days,
   ) {
-    final todayMinutes = summary.todaySeconds ~/ 60;
     final activeDays = days.where((day) => day.completedSessions > 0).length;
-    final weekMinutes =
-        days.fold<int>(0, (sum, day) => sum + day.totalSeconds) ~/ 60;
+    final weekSeconds = days.fold<int>(0, (sum, day) => sum + day.totalSeconds);
+    final todayUtc = DateTime.now().toUtc();
+    final sessionsToday = days
+        .where((day) =>
+            day.date.year == todayUtc.year &&
+            day.date.month == todayUtc.month &&
+            day.date.day == todayUtc.day)
+        .fold<int>(0, (count, day) => count + day.completedSessions);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -614,16 +706,19 @@ class _TodayPageState extends ConsumerState<TodayPage>
           children: [
             Expanded(
               child: _DashboardMetric(
-                value: '$todayMinutes',
-                label: 'Meditation minutes',
+                value: durationLabel(summary.todaySeconds),
+                label: 'Meditation today',
                 color: SriColors.primaryBlue,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _DashboardMetric(
-                value: summary.practiceScore?.value.toString() ?? '—',
-                label: 'Practice score',
+                value:
+                    summary.practiceScore?.value.toString() ?? '$sessionsToday',
+                label: summary.practiceScore == null
+                    ? 'Sessions today'
+                    : 'Practice score',
                 color: SriColors.goalGreen,
               ),
             ),
@@ -683,7 +778,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
               ),
               const SizedBox(height: 4),
               Text(
-                '$weekMinutes meditation minutes this week',
+                '${practiceDurationText(weekSeconds)} practiced this week',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -728,8 +823,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   children: [
                     Expanded(
                       child: _Metric(
-                        value: '${summary.totalSeconds ~/ 60}',
-                        label: 'total minutes',
+                        value: durationLabel(summary.totalSeconds),
+                        label: 'total time',
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -757,8 +852,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
           const SizedBox(height: 32),
           Text('Last 7 days', style: theme.textTheme.titleLarge),
           const SizedBox(height: 4),
-          Text('Minutes practiced by UTC day',
-              style: theme.textTheme.bodyMedium),
+          Text('Time practiced by UTC day', style: theme.textTheme.bodyMedium),
           const SizedBox(height: 14),
           ref.watch(activityWeekProvider).when(
                 data: (days) => _WeekChart(days),
@@ -813,7 +907,7 @@ class _WeekChart extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${days.fold<int>(0, (sum, day) => sum + day.totalSeconds) ~/ 60} min in 7 days',
+              '${practiceDurationText(days.fold<int>(0, (sum, day) => sum + day.totalSeconds))} in 7 days',
               style: theme.textTheme.titleLarge,
             ),
             const SizedBox(height: 22),
@@ -828,12 +922,14 @@ class _WeekChart extends StatelessWidget {
                   return Expanded(
                     child: Semantics(
                       label:
-                          '${day.date.day}/${day.date.month}: ${day.totalSeconds ~/ 60} minutes, ${day.completedSessions} sessions',
+                          '${day.date.day}/${day.date.month}: ${practiceDurationText(day.totalSeconds)}, ${day.completedSessions} sessions',
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
-                            '${day.totalSeconds ~/ 60}',
+                            day.totalSeconds < 60
+                                ? '${day.totalSeconds}s'
+                                : '${day.totalSeconds ~/ 60}m',
                             style: theme.textTheme.labelSmall,
                           ),
                           const SizedBox(height: 5),
@@ -959,12 +1055,12 @@ class _DashboardRings extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final minutes = todaySeconds ~/ 60;
+    final practicedToday = durationLabel(todaySeconds);
     final scoreProgress = practiceScore == null || practiceScore!.target <= 0
         ? 0.0
         : (practiceScore!.value / practiceScore!.target).clamp(0.0, 1.0);
     return Semantics(
-      label: '$minutes meditation minutes today. '
+      label: '$practicedToday meditated today. '
           '${practiceScore == null ? 'Practice score unavailable.' : 'Practice score ${practiceScore!.value} of ${practiceScore!.target}.'}',
       child: SizedBox(
         width: 260,
@@ -974,14 +1070,17 @@ class _DashboardRings extends StatelessWidget {
           children: [
             CustomPaint(
               size: const Size.square(260),
-              painter: _ConcentricRingPainter(greenProgress: scoreProgress),
+              painter: _ConcentricRingPainter(
+                greenProgress: scoreProgress,
+                practicedToday: todaySeconds > 0,
+              ),
             ),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   activeSeconds == null
-                      ? '$minutes'
+                      ? practicedToday
                       : durationLabel(activeSeconds!),
                   style: theme.textTheme.displayMedium?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -989,7 +1088,7 @@ class _DashboardRings extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  activeSeconds == null ? 'MIN TODAY' : 'IN SESSION',
+                  activeSeconds == null ? 'PRACTICED TODAY' : 'IN SESSION',
                   style: theme.textTheme.labelMedium?.copyWith(
                     letterSpacing: 1.6,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -1005,19 +1104,24 @@ class _DashboardRings extends StatelessWidget {
 }
 
 class _ConcentricRingPainter extends CustomPainter {
-  const _ConcentricRingPainter({required this.greenProgress});
+  const _ConcentricRingPainter({
+    required this.greenProgress,
+    required this.practicedToday,
+  });
   final double greenProgress;
+  final bool practicedToday;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    void ring(double radius, Color color, double progress) {
+    void ring(double radius, Color color, double progress,
+        {double trackOpacity = 0.2}) {
       final rect = Rect.fromCircle(center: center, radius: radius);
       canvas.drawCircle(
         center,
         radius,
         Paint()
-          ..color = color.withValues(alpha: 0.2)
+          ..color = color.withValues(alpha: trackOpacity)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 16,
       );
@@ -1035,13 +1139,19 @@ class _ConcentricRingPainter extends CustomPainter {
       );
     }
 
-    ring(size.width / 2 - 14, SriColors.primaryBlue, 0);
+    ring(
+      size.width / 2 - 14,
+      SriColors.primaryBlue,
+      0,
+      trackOpacity: practicedToday ? 0.82 : 0.2,
+    );
     ring(size.width / 2 - 43, SriColors.goalGreen, greenProgress);
   }
 
   @override
   bool shouldRepaint(covariant _ConcentricRingPainter old) =>
-      old.greenProgress != greenProgress;
+      old.greenProgress != greenProgress ||
+      old.practicedToday != practicedToday;
 }
 
 class _DashboardMetric extends StatelessWidget {

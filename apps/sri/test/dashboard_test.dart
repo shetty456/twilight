@@ -41,6 +41,8 @@ class _CountingRepository implements TrackerRepository {
   int historyCalls = 0;
   int currentCalls = 0;
   int startCalls = 0;
+  int savedSeconds = 0;
+  bool completed = false;
 
   @override
   Future<MeditationSession> start() async {
@@ -50,7 +52,21 @@ class _CountingRepository implements TrackerRepository {
       plannedSeconds: null,
       activeSeconds: 0,
       status: 'started',
-      startedAt: DateTime.now(),
+      startedAt: DateTime.now().subtract(const Duration(seconds: 2)),
+    );
+  }
+
+  @override
+  Future<MeditationSession> complete(String id, int activeSeconds) async {
+    completed = true;
+    savedSeconds = activeSeconds;
+    return MeditationSession(
+      id: id,
+      plannedSeconds: null,
+      activeSeconds: activeSeconds,
+      status: 'completed',
+      startedAt: DateTime.now().subtract(Duration(seconds: activeSeconds)),
+      endedAt: DateTime.now(),
     );
   }
 
@@ -66,17 +82,25 @@ class _CountingRepository implements TrackerRepository {
   @override
   Future<PracticeSummary> summary() async {
     summaryCalls++;
-    return const PracticeSummary(
-      completedSessions: 0,
-      totalSeconds: 0,
-      activeDaysUtc: 0,
+    return PracticeSummary(
+      completedSessions: completed ? 1 : 0,
+      totalSeconds: savedSeconds,
+      activeDaysUtc: completed ? 1 : 0,
+      todaySeconds: savedSeconds,
     );
   }
 
   @override
   Future<List<ActivityDay>> activityWeek() async {
     weekCalls++;
-    return [];
+    if (!completed) return [];
+    return [
+      ActivityDay(
+        date: DateTime.now().toUtc(),
+        totalSeconds: savedSeconds,
+        completedSessions: 1,
+      ),
+    ];
   }
 
   @override
@@ -90,7 +114,83 @@ class _CountingRepository implements TrackerRepository {
 }
 
 void main() {
-  testWidgets('returning user enters introduction, then Skip opens the sitting', (
+  testWidgets('introduction stays visible until spoken guidance finishes', (
+    tester,
+  ) async {
+    final repository = _CountingRepository();
+    final audio = _FlowAudioService();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: audio),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start meditation'));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.text('Begin where you are.'), findsOneWidget);
+    expect(repository.startCalls, 0);
+
+    audio.opening.complete();
+    await tester.pump();
+    expect(repository.startCalls, 1);
+    expect(find.text('Begin where you are.'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 1000));
+    expect(find.text('Complete meditation'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'completion shows saved moment and refreshes exact dashboard time', (
+    tester,
+  ) async {
+    final repository = _CountingRepository();
+    final audio = _FlowAudioService();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: audio),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Start meditation'));
+    await tester.pump();
+    await tester.tap(find.text('Skip introduction'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.tap(find.text('Complete meditation'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+
+    expect(repository.completed, isTrue);
+    expect(find.text('You made space for stillness.'), findsOneWidget);
+    expect(
+      find.text('You sat for ${durationLabel(repository.savedSeconds)}.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Return to Today'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    expect(find.text('Meditation today'), findsOneWidget);
+    expect(find.text(durationLabel(repository.savedSeconds)), findsWidgets);
+    expect(find.text('Sessions today'), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
+    expect(repository.summaryCalls, greaterThan(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('returning user enters introduction, then Skip opens the sitting',
+      (
     tester,
   ) async {
     final repository = _CountingRepository();
@@ -207,8 +307,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Begin your path to stillness.'), findsOneWidget);
-      expect(find.text('Practice score'), findsOneWidget);
-      expect(find.text('—'), findsOneWidget);
+      expect(find.text('Sessions today'), findsOneWidget);
       expect(find.text('Start meditation'), findsOneWidget);
       expect(find.text('Welcome credits'), findsOneWidget);
       expect(find.text('0 of 7 days practiced'), findsOneWidget);
@@ -259,6 +358,7 @@ void main() {
   });
 
   testWidgets('recovers an uncapped first sitting', (tester) async {
+    final audio = _FlowAudioService();
     final started = DateTime.now().subtract(const Duration(hours: 2));
     final repository = _CountingRepository(
       currentSession: MeditationSession(
@@ -272,7 +372,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
-        child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
+        child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: audio),
+        ),
       ),
     );
     await tester.pumpAndSettle();

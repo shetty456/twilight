@@ -8,12 +8,14 @@ class FirstMeditationIntro extends StatefulWidget {
     required this.started,
     required this.onSkip,
     required this.onFinished,
+    this.preparingSession = false,
     super.key,
   });
 
   final Future<bool> started;
   final Future<bool> Function() onSkip;
   final VoidCallback onFinished;
+  final bool preparingSession;
 
   @override
   State<FirstMeditationIntro> createState() => _FirstMeditationIntroState();
@@ -189,13 +191,15 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                             SizedBox(
                               width: 220,
                               child: OutlinedButton(
-                                onPressed: _skipping ? null : _skip,
+                                onPressed: _skipping || widget.preparingSession
+                                    ? null
+                                    : _skip,
                                 style: OutlinedButton.styleFrom(
                                   shape: const StadiumBorder(),
                                   minimumSize: const Size(0, 56),
                                 ),
-                                child: Text(_skipping
-                                    ? 'Starting…'
+                                child: Text(_skipping || widget.preparingSession
+                                    ? 'Preparing your sitting…'
                                     : 'Skip introduction'),
                               ),
                             ),
