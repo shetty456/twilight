@@ -572,6 +572,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     PracticeSummary summary,
     List<ActivityDay> days,
   ) {
+    final hasPractice = summary.completedSessions > 0;
     final activeDays = days.where((day) => day.completedSessions > 0).length;
     final weekSeconds = days.fold<int>(0, (sum, day) => sum + day.totalSeconds);
     final todayUtc = DateTime.now().toUtc();
@@ -600,6 +601,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
           child: _DashboardRings(
             todaySeconds: summary.todaySeconds,
             practiceScore: summary.practiceScore,
+            weeklyConsistency: hasPractice && days.isNotEmpty
+                ? activeDays / days.length
+                : null,
+            practicedDays: hasPractice ? activeDays : null,
+            weekDays: hasPractice ? days.length : null,
             activeSeconds: active == null ? null : elapsed,
           ),
         ),
@@ -609,18 +615,21 @@ class _TodayPageState extends ConsumerState<TodayPage>
             Expanded(
               child: _DashboardMetric(
                 value: durationLabel(summary.todaySeconds),
-                label: 'Meditation today',
+                label: hasPractice ? 'Mindful minutes' : 'Meditation today',
                 color: SriColors.primaryBlue,
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: _DashboardMetric(
-                value:
-                    summary.practiceScore?.value.toString() ?? '$sessionsToday',
-                label: summary.practiceScore == null
-                    ? 'Sessions today'
-                    : 'Practice score',
+                value: hasPractice
+                    ? summary.practiceScore?.value.toString() ?? '—'
+                    : '$sessionsToday',
+                label: hasPractice
+                    ? summary.practiceScore == null
+                        ? 'Practice score pending'
+                        : 'Practice score'
+                    : 'Sessions today',
                 color: SriColors.goalGreen,
               ),
             ),
@@ -642,70 +651,135 @@ class _TodayPageState extends ConsumerState<TodayPage>
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Center(
-          child: Text(
-            summary.recommendedSeconds == null
-                ? 'Your first sitting sets your starting point.'
-                : 'Suggested ${durationLabel(summary.recommendedSeconds!)} · stay longer if you wish.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: 30),
-        _DashboardCard(
-          title: 'Welcome credits',
-          icon: Icons.card_giftcard_rounded,
-          iconColor: SriColors.achievementAmber,
-          child: Text(
-            'Credits aren’t available yet. Your balance will appear here when rewards are ready.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _DashboardCard(
-          title: 'Weekly practice',
-          icon: Icons.calendar_today_rounded,
-          iconColor: SriColors.progressPurple,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$activeDays of ${days.length} days practiced',
-                style: theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${practiceDurationText(weekSeconds)} practiced this week',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+        if (hasPractice) ...[
+          const SizedBox(height: 24),
+          _DashboardCard(
+            title: 'Next meditation',
+            icon: Icons.timelapse_rounded,
+            iconColor: SriColors.primaryBlue,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  summary.recommendedSeconds == null
+                      ? 'Suggestion pending'
+                      : durationLabel(summary.recommendedSeconds!),
+                  style: theme.textTheme.titleLarge,
                 ),
-              ),
-              const SizedBox(height: 20),
-              _DashboardWeek(days: days),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        _DashboardCard(
-          title: 'Your insight',
-          icon: Icons.lightbulb_outline_rounded,
-          iconColor: SriColors.rewardCoral,
-          child: Text(
-            activeDays == 0
-                ? 'Your first meditation will begin your path to stillness.'
-                : activeDays == 1
-                    ? 'You made time to practice on 1 day this week. Every session counts.'
-                    : 'You made time to practice on $activeDays days this week. Keep finding moments that work for you.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+                const SizedBox(height: 4),
+                Text(
+                  summary.recommendedSeconds == null
+                      ? 'Your next suggestion will appear when it is ready.'
+                      : 'Suggested from your recent sittings. Sit longer if you wish.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
+          const SizedBox(height: 16),
+          _DashboardCard(
+            title: 'Credits',
+            icon: Icons.card_giftcard_rounded,
+            iconColor: SriColors.achievementAmber,
+            child: Text(
+              'Your balance will appear when credits are available.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _DashboardCard(
+            title: 'Weekly consistency',
+            icon: Icons.calendar_today_rounded,
+            iconColor: SriColors.goalGreen,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$activeDays of ${days.length} days practiced',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${practiceDurationText(weekSeconds)} practiced this week',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _DashboardWeek(days: days),
+              ],
+            ),
+          ),
+        ] else ...[
+          const SizedBox(height: 12),
+          Center(
+            child: Text(
+              summary.recommendedSeconds == null
+                  ? 'Your first sitting sets your starting point.'
+                  : 'Suggested ${durationLabel(summary.recommendedSeconds!)} · stay longer if you wish.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 30),
+          _DashboardCard(
+            title: 'Welcome credits',
+            icon: Icons.card_giftcard_rounded,
+            iconColor: SriColors.achievementAmber,
+            child: Text(
+              'Credits aren’t available yet. Your balance will appear here when rewards are ready.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _DashboardCard(
+            title: 'Weekly practice',
+            icon: Icons.calendar_today_rounded,
+            iconColor: SriColors.progressPurple,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$activeDays of ${days.length} days practiced',
+                  style: theme.textTheme.titleLarge,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${practiceDurationText(weekSeconds)} practiced this week',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _DashboardWeek(days: days),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _DashboardCard(
+            title: 'Your insight',
+            icon: Icons.lightbulb_outline_rounded,
+            iconColor: SriColors.rewardCoral,
+            child: Text(
+              activeDays == 0
+                  ? 'Your first meditation will begin your path to stillness.'
+                  : activeDays == 1
+                      ? 'You made time to practice on 1 day this week. Every session counts.'
+                      : 'You made time to practice on $activeDays days this week. Keep finding moments that work for you.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -948,22 +1022,32 @@ class _DashboardRings extends StatelessWidget {
   const _DashboardRings({
     required this.todaySeconds,
     required this.practiceScore,
+    this.weeklyConsistency,
+    this.practicedDays,
+    this.weekDays,
     this.activeSeconds,
   });
   final int todaySeconds;
   final PracticeScore? practiceScore;
+  final double? weeklyConsistency;
+  final int? practicedDays;
+  final int? weekDays;
   final int? activeSeconds;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final practicedToday = durationLabel(todaySeconds);
-    final scoreProgress = practiceScore == null || practiceScore!.target <= 0
-        ? 0.0
-        : (practiceScore!.value / practiceScore!.target).clamp(0.0, 1.0);
+    final greenProgress = practiceScore != null && practiceScore!.target > 0
+        ? (practiceScore!.value / practiceScore!.target).clamp(0.0, 1.0)
+        : weeklyConsistency?.clamp(0.0, 1.0) ?? 0.0;
+    final greenDescription = practiceScore != null
+        ? 'Practice score ${practiceScore!.value} of ${practiceScore!.target}.'
+        : practicedDays != null && weekDays != null
+            ? 'Practiced $practicedDays of $weekDays days this week. Practice score unavailable.'
+            : 'Practice score unavailable.';
     return Semantics(
-      label: '$practicedToday meditated today. '
-          '${practiceScore == null ? 'Practice score unavailable.' : 'Practice score ${practiceScore!.value} of ${practiceScore!.target}.'}',
+      label: '$practicedToday meditated today. $greenDescription',
       child: SizedBox(
         width: 260,
         height: 260,
@@ -973,7 +1057,7 @@ class _DashboardRings extends StatelessWidget {
             CustomPaint(
               size: const Size.square(260),
               painter: _ConcentricRingPainter(
-                greenProgress: scoreProgress,
+                greenProgress: greenProgress,
                 practicedToday: todaySeconds > 0,
               ),
             ),

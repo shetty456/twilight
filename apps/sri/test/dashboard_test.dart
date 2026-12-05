@@ -235,10 +235,9 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));
-    expect(find.text('Meditation today'), findsOneWidget);
+    expect(find.text('Mindful minutes'), findsOneWidget);
     expect(find.text(durationLabel(repository.savedSeconds)), findsWidgets);
-    expect(find.text('Sessions today'), findsOneWidget);
-    expect(find.text('1'), findsWidgets);
+    expect(find.text('Practice score pending'), findsOneWidget);
     expect(repository.summaryCalls, greaterThan(1));
     expect(tester.takeException(), isNull);
   });
@@ -414,10 +413,56 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('50'), findsOneWidget);
-    expect(
-      find.text('Suggested 10:00 · stay longer if you wish.'),
-      findsOneWidget,
+    expect(find.text('Practice score'), findsOneWidget);
+    expect(find.text('Next meditation'), findsOneWidget);
+    expect(find.text('10:00'), findsWidgets);
+    expect(find.text('Welcome credits'), findsNothing);
+    expect(find.text('Start meditation'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('post meditation dashboard uses actual week and pending data', (
+    tester,
+  ) async {
+    final today = DateTime.now().toUtc();
+    final days = List.generate(
+      7,
+      (index) => ActivityDay(
+        date: DateTime.utc(today.year, today.month, today.day)
+            .subtract(Duration(days: 6 - index)),
+        totalSeconds: index == 6 ? 125 : 0,
+        completedSessions: index == 6 ? 1 : 0,
+      ),
     );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+          summaryProvider.overrideWith(
+            (ref) async => const PracticeSummary(
+              completedSessions: 1,
+              totalSeconds: 125,
+              activeDaysUtc: 1,
+              todaySeconds: 125,
+              recommendedSeconds: 600,
+            ),
+          ),
+          activityWeekProvider.overrideWith((ref) async => days),
+        ],
+        child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mindful minutes'), findsOneWidget);
+    expect(find.text('Practice score pending'), findsOneWidget);
+    expect(find.text('Next meditation'), findsOneWidget);
+    expect(find.text('10:00'), findsOneWidget);
+    expect(find.text('Welcome credits'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Weekly consistency'), 250);
+    expect(find.text('1 of 7 days practiced'), findsOneWidget);
+    expect(find.text('Your balance will appear when credits are available.'),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
