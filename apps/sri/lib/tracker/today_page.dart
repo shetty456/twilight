@@ -54,6 +54,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
   int elapsed = 0;
   bool busy = false;
   bool checkingCurrent = true;
+  bool audioLoading = false;
+  bool audioInitializationFailed = false;
   bool restoringCurrent = false;
   bool recoveryFailed = false;
   bool skipOpeningRequested = false;
@@ -78,6 +80,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
   }
 
   Future<void> _initializeAudio() async {
+    if (audioLoading || !mounted) return;
+    setState(() {
+      audioLoading = true;
+      audioInitializationFailed = false;
+    });
     try {
       await audio.initialize();
       if (mounted &&
@@ -86,12 +93,15 @@ class _TodayPageState extends ConsumerState<TodayPage>
       }
     } catch (error) {
       debugPrint('Sri audio setup failed: $error');
+      if (mounted) setState(() => audioInitializationFailed = true);
       if (mounted && message == null) {
         setState(() {
           message = 'Could not load meditation audio. Retry below.';
           messageIsError = true;
         });
       }
+    } finally {
+      if (mounted) setState(() => audioLoading = false);
     }
   }
 
@@ -435,6 +445,38 @@ class _TodayPageState extends ConsumerState<TodayPage>
   }
 
   Widget _dashboardScreen(ThemeData theme) {
+    final summary = tab == 0 ? ref.watch(summaryProvider) : null;
+    final week = tab == 0 ? ref.watch(activityWeekProvider) : null;
+    final Widget? todayStatus;
+    if (tab != 0) {
+      todayStatus = null;
+    } else if (recoveryFailed) {
+      todayStatus = _centeredStatus(
+        message ?? 'Could not check your session.',
+        action: 'Retry session check',
+        onPressed: _restoreCurrent,
+      );
+    } else if (audioInitializationFailed ||
+        (!audio.openingReady && audio.error != null)) {
+      todayStatus = _centeredStatus(
+        'Could not load meditation audio.',
+        action: 'Retry audio',
+        onPressed: _initializeAudio,
+      );
+    } else if (checkingCurrent ||
+        summary?.isLoading == true ||
+        week?.isLoading == true) {
+      todayStatus =
+          _centeredStatus('Getting your practice ready…', loading: true);
+    } else if (summary?.hasError == true || week?.hasError == true) {
+      todayStatus = _centeredStatus(
+        'Could not load your activity.',
+        action: 'Retry',
+        onPressed: refresh,
+      );
+    } else {
+      todayStatus = null;
+    }
     return Scaffold(
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
@@ -464,48 +506,68 @@ class _TodayPageState extends ConsumerState<TodayPage>
                 refresh();
                 await ref.read(summaryProvider.future);
               },
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(24, 28, 24, 48),
-                children: [
-                  if (message != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: Text(
-                        message!,
-                        style: TextStyle(
-                          color: messageIsError
-                              ? theme.colorScheme.error
-                              : theme.colorScheme.primary,
+              child: todayStatus != null
+                  ? CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: todayStatus,
                         ),
-                      ),
+                      ],
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 48),
+                      children: [
+                        if (message != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: Text(
+                              message!,
+                              style: TextStyle(
+                                color: messageIsError
+                                    ? theme.colorScheme.error
+                                    : theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        if (tab == 0) _today(theme),
+                        if (tab == 1) const ProgressContent(),
+                        if (tab == 2) const ProfileContent(),
+                      ],
                     ),
-                  if (recoveryFailed)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: _restoreCurrent,
-                        child: const Text('Retry session check'),
-                      ),
-                    ),
-                  if (!audio.openingReady && active == null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: _initializeAudio,
-                        child: const Text('Retry audio'),
-                      ),
-                    ),
-                  if (tab == 0) _today(theme),
-                  if (tab == 1) const ProgressContent(),
-                  if (tab == 2) const ProfileContent(),
-                ],
-              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _centeredStatus(
+    String text, {
+    bool loading = false,
+    String? action,
+    VoidCallback? onPressed,
+  }) =>
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (loading) ...[
+                const CircularProgressIndicator(),
+                const SizedBox(height: 20),
+              ],
+              Text(text, textAlign: TextAlign.center),
+              if (action != null) ...[
+                const SizedBox(height: 12),
+                TextButton(onPressed: onPressed, child: Text(action)),
+              ],
+            ],
+          ),
+        ),
+      );
 
   Widget _meditationScreen() => MeditationSessionScreen(
         onEnd: () => finish(true),

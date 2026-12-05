@@ -54,6 +54,11 @@ class _FlowAudioService extends MeditationAudioService {
   }
 }
 
+class _FailingAudioService extends _FlowAudioService {
+  @override
+  Future<void> initialize() async => throw StateError('Audio unavailable');
+}
+
 class _CountingRepository implements TrackerRepository {
   _CountingRepository({this.currentSession, this.firstCurrentError});
   final MeditationSession? currentSession;
@@ -143,6 +148,59 @@ class _CountingRepository implements TrackerRepository {
 }
 
 void main() {
+  testWidgets('Today loading indicator uses the screen center', (tester) async {
+    final summary = Completer<PracticeSummary>();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+        summaryProvider.overrideWith((ref) => summary.future),
+        activityWeekProvider.overrideWith((ref) async => []),
+      ],
+      child: MaterialApp(
+        theme: SriTheme.dark(),
+        home: TodayPage(audioService: _FlowAudioService()),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    final spinner = find.byType(CircularProgressIndicator);
+    expect(spinner, findsOneWidget);
+    expect(tester.getCenter(spinner).dy, greaterThan(200));
+    summary.complete(const PracticeSummary(
+      completedSessions: 0,
+      totalSeconds: 0,
+      activeDaysUtc: 0,
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Begin your path to stillness.'), findsOneWidget);
+  });
+
+  testWidgets('Today loading and audio retry are centered', (tester) async {
+    final summary = Completer<PracticeSummary>();
+    final audio = _FailingAudioService();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+        summaryProvider.overrideWith((ref) => summary.future),
+        activityWeekProvider.overrideWith((ref) async => []),
+      ],
+      child: MaterialApp(
+        theme: SriTheme.dark(),
+        home: TodayPage(audioService: audio),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Retry audio'), findsOneWidget);
+    expect(tester.getCenter(find.text('Retry audio')).dy, greaterThan(250));
+    expect(find.text('Begin your path to stillness.'), findsNothing);
+    summary.complete(const PracticeSummary(
+      completedSessions: 0,
+      totalSeconds: 0,
+      activeDaysUtc: 0,
+    ));
+  });
+
   testWidgets('session does not start while chant is loading', (tester) async {
     final chantPreparation = Completer<void>();
     final repository = _CountingRepository();
