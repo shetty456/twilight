@@ -27,8 +27,10 @@ void main() {
       expect(find.text('Grow within.'), findsOneWidget);
       expect(find.text('Phone number (include country code)'), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
-      expect(find.text('Terms of Service'), findsOneWidget);
-      expect(find.text('Privacy Policy'), findsOneWidget);
+      expect(
+        find.text('Read our Terms of Service and Privacy Policy.'),
+        findsOneWidget,
+      );
       expect(find.bySemanticsLabel('Sri peacock feather'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

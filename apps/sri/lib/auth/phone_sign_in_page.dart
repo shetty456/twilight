@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,6 +17,10 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
   static const privacyUrl = String.fromEnvironment('SRI_PRIVACY_URL');
   final phone = TextEditingController();
   final code = TextEditingController();
+  late final TapGestureRecognizer termsTap = TapGestureRecognizer()
+    ..onTap = () => openLegal('Terms of Service', termsUrl);
+  late final TapGestureRecognizer privacyTap = TapGestureRecognizer()
+    ..onTap = () => openLegal('Privacy Policy', privacyUrl);
   String? submittedPhone, developmentCode, error;
   bool busy = false;
 
@@ -34,6 +39,8 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
 
   @override
   void dispose() {
+    termsTap.dispose();
+    privacyTap.dispose();
     phone.dispose();
     code.dispose();
     super.dispose();
@@ -198,28 +205,29 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                       child: const Text('Use another number'),
                     ),
                   const SizedBox(height: 56),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    children: [
-                      TextButton(
-                        onPressed: () =>
-                            openLegal('Terms of Service', termsUrl),
-                        child: const Text('Terms of Service'),
-                      ),
-                      Text(
-                        '•',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: SriColors.muted,
+                  Text.rich(
+                    TextSpan(
+                      text: 'Read our ',
+                      children: [
+                        TextSpan(
+                          text: 'Terms of Service',
+                          style: TextStyle(color: theme.colorScheme.primary),
+                          recognizer: termsTap,
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            openLegal('Privacy Policy', privacyUrl),
-                        child: const Text('Privacy Policy'),
-                      ),
-                    ],
+                        const TextSpan(text: ' and '),
+                        TextSpan(
+                          text: 'Privacy Policy',
+                          style: TextStyle(color: theme.colorScheme.primary),
+                          recognizer: privacyTap,
+                        ),
+                        const TextSpan(text: '.'),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: SriColors.muted,
+                      height: 1.6,
+                    ),
                   ),
                 ],
               ),
