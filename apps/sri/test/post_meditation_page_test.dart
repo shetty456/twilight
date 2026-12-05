@@ -30,11 +30,7 @@ void main() {
       );
       expect(find.text('00:07'), findsOneWidget);
       expect(find.text('Time spent with yourself'), findsOneWidget);
-      expect(
-        find.text(
-            "Every moment matters. We'll help you grow at your own pace."),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Every moment matters'), findsNothing);
       expect(tester.getSize(find.byType(FilledButton)).width, 272);
       expect(
         tester.getRect(find.byType(FilledButton)).bottom,

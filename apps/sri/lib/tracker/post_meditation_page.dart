@@ -126,20 +126,20 @@ class PostMeditationPage extends StatelessWidget {
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              SizedBox(height: compact ? 20 : 28),
-                              ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 390),
-                                child: Text(
-                                  firstMeditation
-                                      ? "Every moment matters. We'll help you grow at your own pace."
-                                      : 'Carry this pause into what comes next.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                              if (!firstMeditation) ...[
+                                SizedBox(height: compact ? 20 : 28),
+                                ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 390),
+                                  child: Text(
+                                    'Carry this pause into what comes next.',
+                                    textAlign: TextAlign.center,
+                                    style: theme.textTheme.bodyLarge?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),
