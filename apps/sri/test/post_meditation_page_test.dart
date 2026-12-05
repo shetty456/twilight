@@ -42,4 +42,27 @@ void main() {
       expect(returned, isTrue);
     });
   }
+
+  testWidgets('later sittings use the same concise hierarchy', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SriTheme.dark(),
+        home: PostMeditationPage(duration: '05:12', onReturn: () {}),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1300));
+
+    expect(find.text('You made space for stillness.'), findsOneWidget);
+    expect(find.text("You've completed your meditation."), findsOneWidget);
+    expect(find.text('05:12'), findsOneWidget);
+    expect(find.text('Time spent with yourself'), findsOneWidget);
+    expect(find.text('Carry this pause into what comes next.'), findsNothing);
+    expect(tester.getSize(find.byType(FilledButton)).width, 272);
+    expect(tester.takeException(), isNull);
+  });
 }
