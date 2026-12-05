@@ -1,7 +1,36 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:auth/auth.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network/network.dart';
 import 'package:sri/tracker/tracker_repository.dart';
+
+class _Tokens implements AuthTokenStore {
+  AuthTokens? tokens = const AuthTokens(
+    access: 'old',
+    refresh: 'refresh',
+  );
+
+  @override
+  Future<AuthTokens?> read() async => tokens;
+  @override
+  Future<void> write(AuthTokens value) async => tokens = value;
+  @override
+  Future<void> clear() async => tokens = null;
+}
+
+class _Adapter implements HttpClientAdapter {
+  _Adapter(this.respond);
+  final ResponseBody Function(RequestOptions) respond;
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+          Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async =>
+      respond(options);
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   test('current handles 204 and start sends no chosen duration', () async {
@@ -88,5 +117,44 @@ void main() {
     final history = await repository.history();
     expect(requestedPages, [1, 2]);
     expect(history.map((session) => session.id), ['1', '2']);
+  });
+
+  test('current accepts empty 204 after JWT refresh', () async {
+    final tokens = _Tokens();
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/v1/'));
+    final refreshDio = Dio(BaseOptions(baseUrl: dio.options.baseUrl));
+    var currentCalls = 0;
+    dio.httpClientAdapter = _Adapter((options) {
+      currentCalls++;
+      return options.headers['Authorization'] == 'Bearer new'
+          ? ResponseBody.fromString('', 204)
+          : ResponseBody.fromString(
+              jsonEncode({'detail': 'expired'}),
+              401,
+              headers: {
+                Headers.contentTypeHeader: ['application/json']
+              },
+            );
+    });
+    refreshDio.httpClientAdapter =
+        _Adapter((options) => ResponseBody.fromString(
+              jsonEncode({'access': 'new', 'refresh': 'new-refresh'}),
+              200,
+              headers: {
+                Headers.contentTypeHeader: ['application/json']
+              },
+            ));
+    final repository = TrackerRepository(DioClient(
+      ApiConfig.forEnvironment(
+        name: 'development',
+        url: 'http://localhost:8000/api/v1/',
+      ),
+      dio: dio,
+      refreshDio: refreshDio,
+      tokenStore: tokens,
+    ));
+
+    expect(await repository.current(), isNull);
+    expect(currentCalls, 2);
   });
 }

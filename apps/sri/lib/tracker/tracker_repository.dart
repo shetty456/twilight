@@ -139,11 +139,16 @@ class TrackerRepository {
 
   Future<MeditationSession?> current() async {
     try {
-      final response = await _client.dio.get<Map<String, dynamic>>(
+      final response = await _client.dio.get<dynamic>(
         'sri/sessions/current/',
       );
       if (response.statusCode == 204 || response.data == null) return null;
-      return MeditationSession.fromJson(response.data!);
+      if (response.data is! Map) {
+        throw const FormatException('Invalid current session response');
+      }
+      return MeditationSession.fromJson(
+        Map<String, dynamic>.from(response.data as Map),
+      );
     } on DioException catch (error) {
       throw mapDioException(error);
     }
