@@ -24,10 +24,10 @@ class ActivityDay {
   final DateTime date;
   final int totalSeconds, completedSessions;
   factory ActivityDay.fromJson(Map<String, dynamic> data) => ActivityDay(
-    date: DateTime.parse(data['date'] as String),
-    totalSeconds: data['total_seconds'] as int,
-    completedSessions: data['completed_sessions'] as int,
-  );
+        date: DateTime.parse(data['date'] as String),
+        totalSeconds: data['total_seconds'] as int,
+        completedSessions: data['completed_sessions'] as int,
+      );
 }
 
 class MeditationSession {
@@ -152,17 +152,22 @@ class TrackerRepository {
 
   Future<List<MeditationSession>> history() async {
     try {
-      final response = await _client.dio.get<Map<String, dynamic>>(
-        'sri/sessions/',
-      );
-      final rows = response.data?['results'] as List<dynamic>? ?? [];
-      return rows
-          .map(
-            (row) => MeditationSession.fromJson(
+      final sessions = <MeditationSession>[];
+      var page = 1;
+      while (true) {
+        final response = await _client.dio.get<Map<String, dynamic>>(
+          'sri/sessions/',
+          queryParameters: {'page': page},
+        );
+        final data = response.data ?? const <String, dynamic>{};
+        final rows = data['results'] as List<dynamic>? ?? [];
+        sessions.addAll(rows.map((row) => MeditationSession.fromJson(
               Map<String, dynamic>.from(row as Map),
-            ),
-          )
-          .toList();
+            )));
+        if (data['next'] == null) break;
+        page++;
+      }
+      return sessions;
     } on DioException catch (error) {
       throw mapDioException(error);
     }

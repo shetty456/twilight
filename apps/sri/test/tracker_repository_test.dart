@@ -51,4 +51,42 @@ void main() {
     expect(requests.last.path, 'sri/sessions/');
     expect(requests.last.data, isEmpty);
   });
+
+  test('history follows every page before calculating progress', () async {
+    final requestedPages = <int>[];
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/v1/'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      final page = options.queryParameters['page'] as int;
+      requestedPages.add(page);
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {
+          'next': page == 1
+              ? 'http://localhost:8000/api/v1/sri/sessions/?page=2'
+              : null,
+          'results': [
+            {
+              'id': '$page',
+              'planned_seconds': null,
+              'active_seconds': 60,
+              'status': 'completed',
+              'started_at': '2026-01-01T10:00:00Z',
+            }
+          ],
+        },
+      ));
+    }));
+    final repository = TrackerRepository(DioClient(
+      ApiConfig.forEnvironment(
+        name: 'development',
+        url: 'http://localhost:8000/api/v1/',
+      ),
+      dio: dio,
+    ));
+
+    final history = await repository.history();
+    expect(requestedPages, [1, 2]);
+    expect(history.map((session) => session.id), ['1', '2']);
+  });
 }
