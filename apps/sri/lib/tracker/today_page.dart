@@ -209,6 +209,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     ref.invalidate(summaryProvider);
     ref.invalidate(historyProvider);
     ref.invalidate(activityWeekProvider);
+    ref.invalidate(rewardsSummaryProvider);
   }
 
   Future<bool> start({bool skipOpening = false}) async {
@@ -684,12 +685,17 @@ class _TodayPageState extends ConsumerState<TodayPage>
             title: 'Credits',
             icon: Icons.card_giftcard_rounded,
             iconColor: SriColors.achievementAmber,
-            child: Text(
-              'Your balance will appear when credits are available.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            child: ref.watch(rewardsSummaryProvider).when(
+                  data: (rewards) => Text(
+                    '${rewards.balance} credits available',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  loading: () => const Text('Loading balance…'),
+                  error: (_, __) => TextButton(
+                    onPressed: () => ref.invalidate(rewardsSummaryProvider),
+                    child: const Text('Could not load balance. Retry'),
+                  ),
+                ),
           ),
           const SizedBox(height: 16),
           _DashboardCard(
@@ -733,12 +739,21 @@ class _TodayPageState extends ConsumerState<TodayPage>
             title: 'Welcome credits',
             icon: Icons.card_giftcard_rounded,
             iconColor: SriColors.achievementAmber,
-            child: Text(
-              'Credits aren’t available yet. Your balance will appear here when rewards are ready.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            child: ref.watch(rewardsSummaryProvider).when(
+                  data: (rewards) => Text(
+                    rewards.welcomeAwarded
+                        ? '${rewards.welcomeAmount ?? 0} welcome credits awarded'
+                        : rewards.welcomeAmount == null
+                            ? 'Welcome credits are pending your first meditation.'
+                            : '${rewards.welcomeAmount} welcome credits after your first meditation.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  loading: () => const Text('Loading welcome credits…'),
+                  error: (_, __) => TextButton(
+                    onPressed: () => ref.invalidate(rewardsSummaryProvider),
+                    child: const Text('Could not load credits. Retry'),
+                  ),
+                ),
           ),
           const SizedBox(height: 16),
           _DashboardCard(

@@ -57,4 +57,23 @@ void main() {
     expect(later.maxSessionSeconds, 5400);
     expect(later.expiresAt, DateTime.utc(2026, 1, 1, 11, 35));
   });
+
+  test('parses session awards and reward balance', () {
+    final session = MeditationSession.fromJson({
+      'id': 'completed',
+      'planned_seconds': null,
+      'active_seconds': 120,
+      'status': 'completed',
+      'started_at': '2026-01-01T10:00:00Z',
+      'credits_earned': 2,
+    });
+    final rewards = RewardsSummary.fromJson({
+      'balance': 1002,
+      'welcome_credits': {'amount': 1000, 'status': 'awarded'},
+    });
+    expect(session.creditsEarned, 2);
+    expect(rewards.balance, 1002);
+    expect(rewards.welcomeAmount, 1000);
+    expect(rewards.welcomeAwarded, isTrue);
+  });
 }

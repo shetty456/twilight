@@ -19,6 +19,7 @@ void main() {
         id: 'recent',
         plannedSeconds: null,
         activeSeconds: 600,
+        creditsEarned: 10,
         status: 'completed',
         startedAt: now.subtract(const Duration(minutes: 12)),
         endedAt: now,
@@ -27,6 +28,7 @@ void main() {
         id: 'earlier',
         plannedSeconds: null,
         activeSeconds: 300,
+        creditsEarned: 5,
         status: 'completed',
         startedAt: earlier,
         endedAt: earlier,
@@ -62,11 +64,11 @@ void main() {
     expect(find.text('10 min'), findsWidgets);
     expect(find.text('Practice score'), findsOneWidget);
     expect(find.text('Recent 7 days'), findsOneWidget);
-    expect(find.text('Credits pending'), findsOneWidget);
+    expect(find.text('+10 credits'), findsOneWidget);
     expect(find.text('5 min'), findsNothing);
 
-    await tester.drag(find.byType(SingleChildScrollView).last,
-        const Offset(-280, 0));
+    await tester.drag(
+        find.byType(SingleChildScrollView).last, const Offset(-280, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('All time'));
     await tester.pumpAndSettle();
@@ -74,7 +76,7 @@ void main() {
     await tester.drag(
         find.byType(SingleChildScrollView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
-    expect(find.text('Credits pending'), findsNWidgets(2));
+    expect(find.text('+5 credits'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

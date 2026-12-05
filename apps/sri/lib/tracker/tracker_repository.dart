@@ -14,6 +14,28 @@ final historyProvider = FutureProvider<List<MeditationSession>>(
 final activityWeekProvider = FutureProvider<List<ActivityDay>>(
   (ref) => ref.watch(trackerRepositoryProvider).activityWeek(),
 );
+final rewardsSummaryProvider = FutureProvider<RewardsSummary>(
+  (ref) => ref.watch(trackerRepositoryProvider).rewardsSummary(),
+);
+
+class RewardsSummary {
+  const RewardsSummary(
+      {required this.balance,
+      required this.welcomeAmount,
+      required this.welcomeAwarded});
+  final int balance;
+  final int? welcomeAmount;
+  final bool welcomeAwarded;
+
+  factory RewardsSummary.fromJson(Map<String, dynamic> data) {
+    final welcome = Map<String, dynamic>.from(data['welcome_credits'] as Map);
+    return RewardsSummary(
+      balance: data['balance'] as int,
+      welcomeAmount: welcome['amount'] as int?,
+      welcomeAwarded: welcome['status'] == 'awarded',
+    );
+  }
+}
 
 class ActivityDay {
   const ActivityDay({
@@ -40,10 +62,12 @@ class MeditationSession {
     this.endedAt,
     this.expiresAt,
     this.maxSessionSeconds,
+    this.creditsEarned,
   });
   final String id;
   final int? plannedSeconds, maxSessionSeconds;
   final int activeSeconds;
+  final int? creditsEarned;
   final String status;
   final DateTime startedAt;
   final DateTime? endedAt, expiresAt;
@@ -62,6 +86,7 @@ class MeditationSession {
             ? null
             : DateTime.parse(data['expires_at'] as String),
         maxSessionSeconds: data['max_session_seconds'] as int?,
+        creditsEarned: data['credits_earned'] as int?,
       );
 }
 
@@ -145,6 +170,17 @@ class TrackerRepository {
         'sri/summary/',
       );
       return PracticeSummary.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  Future<RewardsSummary> rewardsSummary() async {
+    try {
+      final response = await _client.dio.get<Map<String, dynamic>>(
+        'sri/rewards/summary/',
+      );
+      return RewardsSummary.fromJson(response.data!);
     } on DioException catch (error) {
       throw mapDioException(error);
     }

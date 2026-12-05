@@ -132,6 +132,13 @@ class _CountingRepository implements TrackerRepository {
   }
 
   @override
+  Future<RewardsSummary> rewardsSummary() async => RewardsSummary(
+        balance: completed ? 1001 : 0,
+        welcomeAmount: 1000,
+        welcomeAwarded: completed,
+      );
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -461,8 +468,7 @@ void main() {
     expect(find.text('Welcome credits'), findsNothing);
     await tester.scrollUntilVisible(find.text('Weekly consistency'), 250);
     expect(find.text('1 of 7 days practiced'), findsOneWidget);
-    expect(find.text('Your balance will appear when credits are available.'),
-        findsOneWidget);
+    expect(find.text('0 credits available'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

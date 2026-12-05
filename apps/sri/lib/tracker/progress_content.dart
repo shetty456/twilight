@@ -54,7 +54,7 @@ class _ProgressContentState extends ConsumerState<ProgressContent> {
                 .where((session) => session.status == 'completed')
                 .toList()
               ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
-            final now = DateTime.now();
+            final now = DateTime.now().toUtc();
             final filtered = completed
                 .where((session) => _inPeriod(
                     session.endedAt ?? session.startedAt, now, period))
@@ -77,6 +77,8 @@ class _ProgressContentState extends ConsumerState<ProgressContent> {
                       Text(_duration(seconds),
                           style: theme.textTheme.headlineMedium
                               ?.copyWith(color: SriColors.primaryBlue)),
+                      Text('UTC calendar days',
+                          style: theme.textTheme.bodySmall),
                       const SizedBox(height: 18),
                       _PracticeChart(
                           sessions: filtered, period: period, now: now),
@@ -169,28 +171,28 @@ const _months = [
 ];
 
 String _dateKey(DateTime date) {
-  final local = date.toLocal();
-  return '${local.year}-${local.month}-${local.day}';
+  final utc = date.toUtc();
+  return '${utc.year}-${utc.month}-${utc.day}';
 }
 
 bool _inPeriod(DateTime date, DateTime now, PracticePeriod period) {
   if (period == PracticePeriod.all) return true;
-  final local = date.toLocal();
-  if (period == PracticePeriod.year) return local.year == now.year;
+  final utc = date.toUtc();
+  if (period == PracticePeriod.year) return utc.year == now.year;
   if (period == PracticePeriod.month) {
-    return local.year == now.year && local.month == now.month;
+    return utc.year == now.year && utc.month == now.month;
   }
-  final today = DateTime(now.year, now.month, now.day);
+  final today = DateTime.utc(now.year, now.month, now.day);
   final first = today.subtract(Duration(days: today.weekday - 1));
-  return !local.isBefore(first) &&
-      local.isBefore(today.add(const Duration(days: 1)));
+  return !utc.isBefore(first) &&
+      utc.isBefore(today.add(const Duration(days: 1)));
 }
 
 int _currentStreak(List<MeditationSession> sessions, DateTime now) {
   final days = sessions
       .map((session) => _dateKey(session.endedAt ?? session.startedAt))
       .toSet();
-  var date = DateTime(now.year, now.month, now.day);
+  var date = DateTime.utc(now.year, now.month, now.day);
   if (!days.contains(_dateKey(date))) {
     date = date.subtract(const Duration(days: 1));
   }
@@ -285,10 +287,10 @@ class _PracticeChart extends StatelessWidget {
 
   List<(String, int)> _buckets() {
     final dates =
-        sessions.map((s) => (s.endedAt ?? s.startedAt).toLocal()).toList();
+        sessions.map((s) => (s.endedAt ?? s.startedAt).toUtc()).toList();
     final values = sessions.map((s) => s.activeSeconds).toList();
     if (period == PracticePeriod.week) {
-      final first = DateTime(now.year, now.month, now.day)
+      final first = DateTime.utc(now.year, now.month, now.day)
           .subtract(Duration(days: now.weekday - 1));
       return List.generate(7, (i) {
         final day = first.add(Duration(days: i));
@@ -300,7 +302,8 @@ class _PracticeChart extends StatelessWidget {
       });
     }
     if (period == PracticePeriod.month) {
-      final weeks = ((DateTime(now.year, now.month + 1, 0).day - 1) ~/ 7) + 1;
+      final weeks =
+          ((DateTime.utc(now.year, now.month + 1, 0).day - 1) ~/ 7) + 1;
       return List.generate(weeks, (i) {
         var total = 0;
         for (var j = 0; j < dates.length; j++) {
@@ -403,7 +406,14 @@ class _HistoryRow extends StatelessWidget {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(time, style: Theme.of(context).textTheme.titleMedium),
-          Text('Credits pending', style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            session.creditsEarned == null
+                ? 'Credits pending'
+                : '+${session.creditsEarned} credits',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: SriColors.achievementAmber,
+                ),
+          ),
         ])),
         Text(_duration(session.activeSeconds),
             style: Theme.of(context).textTheme.titleMedium),
