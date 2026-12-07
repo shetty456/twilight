@@ -687,7 +687,21 @@ class _TodayPageState extends ConsumerState<TodayPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Today', style: theme.textTheme.headlineLarge),
+        if (hasPractice)
+          Text('Today', style: theme.textTheme.headlineLarge)
+        else
+          Row(
+            children: [
+              Expanded(
+                  child: Text('Today', style: theme.textTheme.headlineLarge)),
+              Image.asset(
+                'assets/images/peacock_feather.png',
+                width: 40,
+                height: 40,
+                semanticLabel: 'Sri peacock feather',
+              ),
+            ],
+          ),
         const SizedBox(height: 8),
         Text(
           summary.completedSessions == 0
@@ -822,79 +836,62 @@ class _TodayPageState extends ConsumerState<TodayPage>
             ),
           ),
         ] else ...[
-          const SizedBox(height: 12),
-          Center(
-            child: Text(
-              summary.recommendedSeconds == null
-                  ? 'Your first sitting sets your starting point.'
-                  : 'Suggested ${durationLabel(summary.recommendedSeconds!)} · stay longer if you wish.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           _DashboardCard(
-            title: 'Welcome credits',
+            title: 'Your credits',
             onTap: _openCreditHistory,
             icon: Icons.card_giftcard_rounded,
             iconColor: SriColors.achievementAmber,
             child: ref.watch(rewardsSummaryProvider).when(
-                  data: (rewards) => Text(
-                    rewards.welcomeAwarded
-                        ? '${rewards.welcomeAmount ?? 0} welcome credits awarded'
-                        : rewards.welcomeAmount == null
-                            ? 'Welcome credits are pending your first meditation.'
-                            : '${rewards.welcomeAmount} welcome credits after your first meditation.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  loading: () => const Text('Loading welcome credits…'),
+                  data: (rewards) {
+                    final policy = rewards.creditPolicy;
+                    final earnedCopy = policy == null
+                        ? 'A completed meditation can add credits.'
+                        : '${policy.creditsPerFullMinute} credit${policy.creditsPerFullMinute == 1 ? '' : 's'} per full minute, for up to ${practiceDurationText(policy.maxCreditableSeconds)} each sitting.';
+                    final deductionCopy = policy == null
+                        ? 'A missed day can reduce credits. Every change appears in your history.'
+                        : '${policy.deductionStartsAfter == 'first_completion' ? 'After your first meditation, ' : ''}a missed ${policy.dayBoundary} day may use up to ${policy.missedDayDebit} credits. Your balance stays at or above ${policy.minimumBalance}.';
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${rewards.balance} credits',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.brightness == Brightness.dark
+                                  ? SriColors.achievementAmber
+                                  : const Color(0xFF946200),
+                            )),
+                        if (!rewards.welcomeAwarded) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                              rewards.welcomeAmount == null
+                                  ? 'Welcome credits pending'
+                                  : '${rewards.welcomeAmount} welcome credits pending',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              )),
+                        ],
+                        const SizedBox(height: 16),
+                        Text('Earn · $earnedCopy',
+                            style: theme.textTheme.bodyMedium),
+                        const SizedBox(height: 8),
+                        Text('Deduct · $deductionCopy',
+                            style: theme.textTheme.bodyMedium),
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: _openCreditHistory,
+                          icon: const Icon(Icons.history_rounded),
+                          label: const Text('View credit history'),
+                        ),
+                      ],
+                    );
+                  },
+                  loading: () => const Text('Loading your credits…'),
                   error: (_, __) => TextButton(
                     onPressed: () => ref.invalidate(rewardsSummaryProvider),
                     child: const Text('Could not load credits. Retry'),
                   ),
                 ),
-          ),
-          const SizedBox(height: 16),
-          _DashboardCard(
-            title: 'Weekly practice',
-            icon: Icons.calendar_today_rounded,
-            iconColor: SriColors.progressPurple,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$activeDays of ${days.length} days practiced',
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${practiceDurationText(weekSeconds)} practiced this week',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _DashboardWeek(days: days),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          _DashboardCard(
-            title: 'Your insight',
-            icon: Icons.lightbulb_outline_rounded,
-            iconColor: SriColors.rewardCoral,
-            child: Text(
-              activeDays == 0
-                  ? 'Your first meditation will begin your path to stillness.'
-                  : activeDays == 1
-                      ? 'You made time to practice on 1 day this week. Every session counts.'
-                      : 'You made time to practice on $activeDays days this week. Keep finding moments that work for you.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
           ),
         ],
       ],

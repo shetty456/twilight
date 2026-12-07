@@ -55,10 +55,12 @@ class RewardsSummary {
   const RewardsSummary(
       {required this.balance,
       required this.welcomeAmount,
-      required this.welcomeAwarded});
+      required this.welcomeAwarded,
+      this.creditPolicy});
   final int balance;
   final int? welcomeAmount;
   final bool welcomeAwarded;
+  final CreditPolicy? creditPolicy;
 
   factory RewardsSummary.fromJson(Map<String, dynamic> data) {
     final welcome = Map<String, dynamic>.from(data['welcome_credits'] as Map);
@@ -66,8 +68,39 @@ class RewardsSummary {
       balance: data['balance'] as int,
       welcomeAmount: welcome['amount'] as int?,
       welcomeAwarded: welcome['status'] == 'awarded',
+      creditPolicy: data['credit_policy'] == null
+          ? null
+          : CreditPolicy.fromJson(
+              Map<String, dynamic>.from(data['credit_policy'] as Map),
+            ),
     );
   }
+}
+
+class CreditPolicy {
+  const CreditPolicy({
+    required this.creditsPerFullMinute,
+    required this.maxCreditableSeconds,
+    required this.missedDayDebit,
+    required this.minimumBalance,
+    required this.dayBoundary,
+    required this.deductionStartsAfter,
+  });
+  final int creditsPerFullMinute;
+  final int maxCreditableSeconds;
+  final int missedDayDebit;
+  final int minimumBalance;
+  final String dayBoundary;
+  final String deductionStartsAfter;
+
+  factory CreditPolicy.fromJson(Map<String, dynamic> data) => CreditPolicy(
+        creditsPerFullMinute: data['credits_per_full_minute'] as int,
+        maxCreditableSeconds: data['max_creditable_seconds'] as int,
+        missedDayDebit: data['missed_day_debit'] as int,
+        minimumBalance: data['minimum_balance'] as int,
+        dayBoundary: data['day_boundary'] as String,
+        deductionStartsAfter: data['deduction_starts_after'] as String,
+      );
 }
 
 class ActivityDay {

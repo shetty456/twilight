@@ -437,16 +437,53 @@ void main() {
       expect(find.text('Begin your path to stillness.'), findsOneWidget);
       expect(find.text('Sessions today'), findsOneWidget);
       expect(find.text('Start meditation'), findsOneWidget);
-      expect(find.text('Welcome credits'), findsOneWidget);
-      expect(find.text('0 of 7 days practiced'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Your insight'), 300);
-      expect(
-        find.text('Your first meditation will begin your path to stillness.'),
-        findsOneWidget,
-      );
+      await tester.scrollUntilVisible(find.text('Your credits'), 250);
+      expect(find.text('0 credits'), findsOneWidget);
+      expect(find.text('1000 welcome credits pending'), findsOneWidget);
+      expect(find.text('Earn · A completed meditation can add credits.'),
+          findsOneWidget);
+      expect(find.textContaining('Deduct · A missed day can reduce credits.'),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('welcome copy uses backend credit policy values', (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+        summaryProvider.overrideWith((ref) async => const PracticeSummary(
+              completedSessions: 0,
+              totalSeconds: 0,
+              activeDaysUtc: 0,
+            )),
+        activityWeekProvider.overrideWith((ref) async => []),
+        rewardsSummaryProvider.overrideWith((ref) async => const RewardsSummary(
+              balance: 500,
+              welcomeAmount: 500,
+              welcomeAwarded: true,
+              creditPolicy: CreditPolicy(
+                creditsPerFullMinute: 2,
+                maxCreditableSeconds: 1200,
+                missedDayDebit: 3,
+                minimumBalance: 0,
+                dayBoundary: 'UTC',
+                deductionStartsAfter: 'first_completion',
+              ),
+            )),
+      ],
+      child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: _FlowAudioService())),
+    ));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Your credits'), 250);
+    expect(find.text('500 credits'), findsOneWidget);
+    expect(find.textContaining('2 credits per full minute'), findsOneWidget);
+    expect(find.textContaining('up to 20 min'), findsOneWidget);
+    expect(find.textContaining('up to 3 credits'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('dashboard uses server score without a daily goal', (
     tester,
@@ -481,7 +518,7 @@ void main() {
     expect(find.text('Practice score'), findsOneWidget);
     expect(find.text('Next meditation'), findsOneWidget);
     expect(find.text('10:00'), findsWidgets);
-    expect(find.text('Welcome credits'), findsNothing);
+    expect(find.text('Current credit balance'), findsNothing);
     expect(find.text('Start meditation'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -523,7 +560,7 @@ void main() {
     expect(find.text('Practice score pending'), findsOneWidget);
     expect(find.text('Next meditation'), findsOneWidget);
     expect(find.text('10:00'), findsOneWidget);
-    expect(find.text('Welcome credits'), findsNothing);
+    expect(find.text('Current credit balance'), findsNothing);
     await tester.scrollUntilVisible(find.text('Weekly consistency'), 250);
     expect(find.text('1 of 7 days practiced'), findsOneWidget);
     expect(find.text('0 credits available'), findsOneWidget);
