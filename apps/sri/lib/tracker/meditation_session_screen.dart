@@ -5,6 +5,7 @@ class MeditationSessionScreen extends StatefulWidget {
   const MeditationSessionScreen({
     required this.onEnd,
     required this.elapsedLabel,
+    this.recommendationReached = false,
     this.ending = false,
     this.soundOn = false,
     this.soundLoading = false,
@@ -17,6 +18,7 @@ class MeditationSessionScreen extends StatefulWidget {
 
   final VoidCallback onEnd;
   final String elapsedLabel;
+  final bool recommendationReached;
   final bool ending;
   final bool soundOn;
   final bool soundLoading;
@@ -71,12 +73,10 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                     Align(
                       alignment: Alignment.centerRight,
                       child: IconButton(
-                        tooltip: widget.soundOn
-                            ? 'Turn sound off'
-                            : 'Turn sound on',
-                        onPressed: widget.soundLoading
-                            ? null
-                            : widget.onToggleSound,
+                        tooltip:
+                            widget.soundOn ? 'Turn sound off' : 'Turn sound on',
+                        onPressed:
+                            widget.soundLoading ? null : widget.onToggleSound,
                         icon: Icon(widget.soundOn
                             ? Icons.volume_up_outlined
                             : Icons.volume_off_outlined),
@@ -112,7 +112,9 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Take your time.',
+                              widget.recommendationReached
+                                  ? 'You can continue for as long as you like.'
+                                  : 'Take your time.',
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,

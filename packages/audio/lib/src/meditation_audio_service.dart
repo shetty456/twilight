@@ -6,8 +6,9 @@ import 'package:just_audio/just_audio.dart';
 
 /// Plays Sri's spoken cues and keeps the chant looping during a sitting.
 class MeditationAudioService extends ChangeNotifier {
-  MeditationAudioService({AudioPlayer? player})
-      : _player = player ?? AudioPlayer() {
+  MeditationAudioService({AudioPlayer? player, AudioPlayer? chimePlayer})
+      : _player = player ?? AudioPlayer(),
+        _chimePlayer = chimePlayer {
     _playingSubscription = _player.playingStream.listen((value) {
       playing = value;
       notifyListeners();
@@ -15,6 +16,8 @@ class MeditationAudioService extends ChangeNotifier {
   }
 
   final AudioPlayer _player;
+  AudioPlayer? _chimePlayer;
+  bool _chimeLoaded = false;
   int _generation = 0;
   late final StreamSubscription<bool> _playingSubscription;
   bool playing = false;
@@ -87,6 +90,19 @@ class MeditationAudioService extends ChangeNotifier {
     if (chantReady) await playPreparedChant();
   }
 
+  Future<void> playRecommendationChime() async {
+    final chime = _chimePlayer ??= AudioPlayer();
+    if (!_chimeLoaded) {
+      await chime.setAsset('assets/audio/recommendation_chime.mp3');
+      await chime.setVolume(0.7);
+      _chimeLoaded = true;
+    }
+    await chime.seek(Duration.zero);
+    unawaited(chime.play().catchError((Object error) {
+      debugPrint('Sri duration chime failed: $error');
+    }));
+  }
+
   Future<void> toggleChant() async {
     if (!chantReady) {
       await startChantLoop();
@@ -109,6 +125,7 @@ class MeditationAudioService extends ChangeNotifier {
     chantReady = false;
     chantLoading = false;
     await _player.stop();
+    if (_chimePlayer != null) await _chimePlayer!.stop();
     notifyListeners();
   }
 
@@ -126,6 +143,7 @@ class MeditationAudioService extends ChangeNotifier {
   void dispose() {
     unawaited(_playingSubscription.cancel());
     unawaited(_player.dispose());
+    if (_chimePlayer != null) unawaited(_chimePlayer!.dispose());
     super.dispose();
   }
 }

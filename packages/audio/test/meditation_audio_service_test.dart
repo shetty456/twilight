@@ -16,6 +16,12 @@ class _FakeMeditationPlayer extends AudioPlayer {
   Future<void> stop() async => playingValues.add(false);
 
   @override
+  Future<void> seek(Duration? position, {int? index}) async {}
+
+  @override
+  Future<void> setVolume(double volume) async {}
+
+  @override
   Future<void> setLoopMode(LoopMode mode) async {}
 
   @override
@@ -60,6 +66,17 @@ void main() {
 
     await audio.playPreparedChant();
     expect(player.playCalls, 1);
+    audio.dispose();
+  });
+
+  test('recommendation chime plays on its own player', () async {
+    final chant = _FakeMeditationPlayer();
+    final chime = _FakeMeditationPlayer();
+    final audio = MeditationAudioService(player: chant, chimePlayer: chime);
+
+    await audio.playRecommendationChime();
+    expect(chime.playCalls, 1);
+    expect(chant.playCalls, 0);
     audio.dispose();
   });
 }

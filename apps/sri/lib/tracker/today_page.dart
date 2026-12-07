@@ -7,6 +7,7 @@ import 'package:twilight_audio/twilight_audio.dart';
 import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
 import '../profile/profile_page.dart';
+import '../profile/profile_settings.dart';
 import 'first_meditation_intro.dart';
 import 'meditation_session_screen.dart';
 import 'post_meditation_page.dart';
@@ -52,6 +53,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
   bool? firstMeditationCompletion;
   Timer? ticker;
   int elapsed = 0;
+  bool recommendationReached = false;
+  bool recommendationChimed = false;
+  bool appInForeground = true;
   bool busy = false;
   bool checkingCurrent = true;
   bool audioLoading = false;
@@ -70,6 +74,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   @override
   void initState() {
     super.initState();
+    ref.read(recommendationChimeProvider);
     WidgetsBinding.instance.addObserver(this);
     audio.addListener(_onAudioChanged);
     unawaited(
@@ -112,12 +117,15 @@ class _TodayPageState extends ConsumerState<TodayPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _updateElapsed();
+      _updateElapsed(playChime: false);
+      appInForeground = true;
       _restoreCurrent();
+    } else {
+      appInForeground = false;
     }
   }
 
-  void _updateElapsed() {
+  void _updateElapsed({bool playChime = true}) {
     final session = active;
     if (!mounted || session == null) return;
     final now = DateTime.now();
@@ -126,13 +134,31 @@ class _TodayPageState extends ConsumerState<TodayPage>
       now,
       session.maxSessionSeconds,
     );
-    if (updated != elapsed) setState(() => elapsed = updated);
+    final recommended =
+        session.maxSessionSeconds == null ? null : session.plannedSeconds;
+    final reached = recommended != null && updated >= recommended;
+    if (updated != elapsed || reached != recommendationReached) {
+      setState(() {
+        elapsed = updated;
+        recommendationReached = reached;
+      });
+    }
+    if (reached && !recommendationChimed) {
+      recommendationChimed = true;
+      final enabled = ref.read(recommendationChimeProvider).valueOrNull == true;
+      if (playChime && appInForeground && enabled) {
+        unawaited(audio.playRecommendationChime().catchError((Object error) {
+          debugPrint('Sri duration chime failed: $error');
+        }));
+      }
+    }
     if (session.expiresAt != null && !now.isBefore(session.expiresAt!)) {
       _restoreCurrent();
     }
   }
 
   void _setActiveSession(MeditationSession session, {bool playChant = true}) {
+    final sameSession = active?.id == session.id;
     final startAudio =
         playChant && (active?.id != session.id || !audio.chantReady);
     ticker?.cancel();
@@ -143,6 +169,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
         DateTime.now(),
         session.maxSessionSeconds,
       );
+      recommendationReached = session.maxSessionSeconds != null &&
+          session.plannedSeconds != null &&
+          elapsed >= session.plannedSeconds!;
+      if (!sameSession) recommendationChimed = recommendationReached;
       message = null;
     });
     ticker = Timer.periodic(
@@ -179,6 +209,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
         setState(() {
           active = null;
           elapsed = 0;
+          recommendationReached = false;
+          recommendationChimed = false;
           if (session?.status == 'expired') {
             message = 'Your previous session expired before it was completed.';
             messageIsError = false;
@@ -363,6 +395,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
       setState(() {
         active = null;
         elapsed = 0;
+        recommendationReached = false;
+        recommendationChimed = false;
         completedSession = completed ? saved : null;
         firstMeditationCompletion = completed
             ? completedBefore == null
@@ -572,6 +606,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Widget _meditationScreen() => MeditationSessionScreen(
         onEnd: () => finish(true),
         elapsedLabel: durationLabel(elapsed),
+        recommendationReached: recommendationReached,
         ending: busy,
         soundOn: audio.playing,
         soundLoading:

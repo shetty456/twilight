@@ -101,16 +101,33 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         const SizedBox(height: 24),
         SettingsSection(
           title: 'Meditation preferences',
-          children: const [
-            SettingsRow(
+          children: [
+            const SettingsRow(
               icon: Icons.notifications_none_rounded,
               title: 'Reminders',
               subtitle: 'Coming soon',
             ),
-            SettingsRow(
+            const SettingsRow(
               icon: Icons.music_note_outlined,
               title: 'Meditation sounds',
               subtitle: 'Coming soon',
+            ),
+            SwitchListTile.adaptive(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              secondary: const Icon(Icons.notifications_active_outlined,
+                  color: SriColors.primaryBlue),
+              title: const Text('Gentle duration chime'),
+              subtitle: const Text('Once at your suggested time'),
+              value: settings.valueOrNull?.recommendationChime ?? true,
+              onChanged: settings.valueOrNull == null
+                  ? null
+                  : (enabled) async {
+                      await ref
+                          .read(profileSettingsProvider.notifier)
+                          .setRecommendationChime(enabled);
+                      ref.invalidate(recommendationChimeProvider);
+                    },
             ),
           ],
         ),
@@ -123,7 +140,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               title: 'Appearance',
               subtitle:
                   settings.valueOrNull?.appearance.name.toUpperCaseFirst() ??
-                  'Dark',
+                      'Dark',
               onTap: settings.valueOrNull == null
                   ? null
                   : () => _chooseAppearance(settings.valueOrNull!),
@@ -241,24 +258,24 @@ class SettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 12),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ),
-      _SettingsCard(
-        child: Column(
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(height: 1),
-              children[i],
-            ],
-          ],
-        ),
-      ),
-    ],
-  );
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 12),
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+          ),
+          _SettingsCard(
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  children[i],
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
 }
 
 class _SettingsCard extends StatelessWidget {
@@ -266,12 +283,12 @@ class _SettingsCard extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: child,
-    ),
-  );
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: child,
+        ),
+      );
 }
 
 class SettingsRow extends StatelessWidget {
