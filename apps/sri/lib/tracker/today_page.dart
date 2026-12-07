@@ -9,6 +9,7 @@ import '../design/sri_style.dart';
 import '../profile/profile_page.dart';
 import '../profile/profile_settings.dart';
 import 'first_meditation_intro.dart';
+import 'credit_history_page.dart';
 import 'meditation_session_screen.dart';
 import 'post_meditation_page.dart';
 import 'progress_content.dart';
@@ -252,6 +253,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
     ref.invalidate(historyProvider);
     ref.invalidate(activityWeekProvider);
     ref.invalidate(rewardsSummaryProvider);
+    ref.invalidate(creditLedgerProvider);
   }
 
   Future<bool> start({bool skipOpening = false}) async {
@@ -780,6 +782,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
           const SizedBox(height: 16),
           _DashboardCard(
             title: 'Credits',
+            onTap: _openCreditHistory,
             icon: Icons.card_giftcard_rounded,
             iconColor: SriColors.achievementAmber,
             child: ref.watch(rewardsSummaryProvider).when(
@@ -834,6 +837,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
           const SizedBox(height: 30),
           _DashboardCard(
             title: 'Welcome credits',
+            onTap: _openCreditHistory,
             icon: Icons.card_giftcard_rounded,
             iconColor: SriColors.achievementAmber,
             child: ref.watch(rewardsSummaryProvider).when(
@@ -895,6 +899,12 @@ class _TodayPageState extends ConsumerState<TodayPage>
         ],
       ],
     );
+  }
+
+  void _openCreditHistory() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const CreditHistoryPage(),
+    ));
   }
 }
 
@@ -1057,32 +1067,39 @@ class _DashboardCard extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.child,
+    this.onTap,
   });
   final String title;
   final IconData icon;
   final Color iconColor;
   final Widget child;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, color: iconColor, size: 20),
-                const SizedBox(width: 10),
-                Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            child,
-          ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: iconColor, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(title, style: theme.textTheme.titleLarge)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              child,
+            ],
+          ),
         ),
       ),
     );

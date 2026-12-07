@@ -17,6 +17,39 @@ final activityWeekProvider = FutureProvider<List<ActivityDay>>(
 final rewardsSummaryProvider = FutureProvider<RewardsSummary>(
   (ref) => ref.watch(trackerRepositoryProvider).rewardsSummary(),
 );
+final creditLedgerProvider = FutureProvider<List<CreditTransaction>>(
+  (ref) => ref.watch(trackerRepositoryProvider).creditLedger(),
+);
+
+class CreditTransaction {
+  const CreditTransaction({
+    required this.id,
+    required this.amount,
+    required this.reason,
+    required this.createdAt,
+    this.activityDate,
+    this.sessionId,
+  });
+
+  final String id;
+  final int amount;
+  final String reason;
+  final DateTime createdAt;
+  final DateTime? activityDate;
+  final String? sessionId;
+
+  factory CreditTransaction.fromJson(Map<String, dynamic> data) =>
+      CreditTransaction(
+        id: data['id'] as String,
+        amount: data['amount'] as int,
+        reason: data['reason'] as String,
+        createdAt: DateTime.parse(data['created_at'] as String),
+        activityDate: data['activity_date'] == null
+            ? null
+            : DateTime.parse(data['activity_date'] as String),
+        sessionId: data['session'] as String?,
+      );
+}
 
 class RewardsSummary {
   const RewardsSummary(
@@ -189,6 +222,29 @@ class TrackerRepository {
         'sri/rewards/summary/',
       );
       return RewardsSummary.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  Future<List<CreditTransaction>> creditLedger() async {
+    try {
+      final transactions = <CreditTransaction>[];
+      var page = 1;
+      while (true) {
+        final response = await _client.dio.get<Map<String, dynamic>>(
+          'sri/rewards/ledger/',
+          queryParameters: {'page': page},
+        );
+        final data = response.data ?? const <String, dynamic>{};
+        final rows = data['results'] as List<dynamic>? ?? [];
+        transactions.addAll(rows.map((row) => CreditTransaction.fromJson(
+              Map<String, dynamic>.from(row as Map),
+            )));
+        if (data['next'] == null) break;
+        page++;
+      }
+      return transactions;
     } on DioException catch (error) {
       throw mapDioException(error);
     }

@@ -119,6 +119,44 @@ void main() {
     expect(history.map((session) => session.id), ['1', '2']);
   });
 
+  test('credit ledger follows pages and parses signed entries', () async {
+    final pages = <int>[];
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/v1/'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      final page = options.queryParameters['page'] as int;
+      pages.add(page);
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {
+          'next': page == 1 ? '?page=2' : null,
+          'results': [
+            {
+              'id': '$page',
+              'amount': page == 1 ? 1000 : -2,
+              'reason': page == 1 ? 'welcome' : 'missed_day',
+              'session': null,
+              'activity_date': page == 1 ? null : '2026-12-06',
+              'created_at': '2026-12-07T10:00:00Z',
+            },
+          ],
+        },
+      ));
+    }));
+    final repository = TrackerRepository(DioClient(
+      ApiConfig.forEnvironment(
+        name: 'development',
+        url: 'http://localhost:8000/api/v1/',
+      ),
+      dio: dio,
+    ));
+
+    final entries = await repository.creditLedger();
+    expect(pages, [1, 2]);
+    expect(entries.map((entry) => entry.amount), [1000, -2]);
+    expect(entries.last.activityDate, DateTime(2026, 12, 6));
+  });
+
   test('current accepts empty 204 after JWT refresh', () async {
     final tokens = _Tokens();
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/v1/'));
