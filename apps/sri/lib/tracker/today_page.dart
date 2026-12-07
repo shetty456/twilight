@@ -716,11 +716,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
           child: _DashboardRings(
             todaySeconds: summary.todaySeconds,
             practiceScore: summary.practiceScore,
-            weeklyConsistency: hasPractice && days.isNotEmpty
-                ? activeDays / days.length
-                : null,
-            practicedDays: hasPractice ? activeDays : null,
-            weekDays: hasPractice ? days.length : null,
             activeSeconds: active == null ? null : elapsed,
           ),
         ),
@@ -730,7 +725,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
             Expanded(
               child: _DashboardMetric(
                 value: durationLabel(summary.todaySeconds),
-                label: hasPractice ? 'Mindful minutes' : 'Meditation today',
+                label: hasPractice ? 'Mindful time today' : 'Meditation today',
                 color: SriColors.primaryBlue,
               ),
             ),
@@ -742,8 +737,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     : '$sessionsToday',
                 label: hasPractice
                     ? summary.practiceScore == null
-                        ? 'Practice score pending'
-                        : 'Practice score'
+                        ? '7-day score pending'
+                        : '7-day practice score'
                     : 'Sessions today',
                 color: SriColors.goalGreen,
               ),
@@ -909,16 +904,10 @@ class _DashboardRings extends StatelessWidget {
   const _DashboardRings({
     required this.todaySeconds,
     required this.practiceScore,
-    this.weeklyConsistency,
-    this.practicedDays,
-    this.weekDays,
     this.activeSeconds,
   });
   final int todaySeconds;
   final PracticeScore? practiceScore;
-  final double? weeklyConsistency;
-  final int? practicedDays;
-  final int? weekDays;
   final int? activeSeconds;
 
   @override
@@ -927,14 +916,13 @@ class _DashboardRings extends StatelessWidget {
     final practicedToday = durationLabel(todaySeconds);
     final greenProgress = practiceScore != null && practiceScore!.target > 0
         ? (practiceScore!.value / practiceScore!.target).clamp(0.0, 1.0)
-        : weeklyConsistency?.clamp(0.0, 1.0) ?? 0.0;
+        : 0.0;
     final greenDescription = practiceScore != null
-        ? 'Practice score ${practiceScore!.value} of ${practiceScore!.target}.'
-        : practicedDays != null && weekDays != null
-            ? 'Practiced $practicedDays of $weekDays days this week. Practice score unavailable.'
-            : 'Practice score unavailable.';
+        ? '7-day practice score ${practiceScore!.value} of ${practiceScore!.target}.'
+        : '7-day practice score unavailable.';
     return Semantics(
-      label: '$practicedToday meditated today. $greenDescription',
+      label: '${todaySeconds > 0 ? 'Practiced today' : 'No meditation today'}. '
+          '$practicedToday mindful time today. $greenDescription',
       child: SizedBox(
         width: 260,
         height: 260,
@@ -1015,8 +1003,7 @@ class _ConcentricRingPainter extends CustomPainter {
     ring(
       size.width / 2 - 14,
       SriColors.primaryBlue,
-      0,
-      trackOpacity: practicedToday ? 0.82 : 0.2,
+      practicedToday ? 1 : 0,
     );
     ring(size.width / 2 - 43, SriColors.goalGreen, greenProgress);
   }

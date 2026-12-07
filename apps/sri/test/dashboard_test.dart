@@ -300,9 +300,9 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1100));
-    expect(find.text('Mindful minutes'), findsOneWidget);
+    expect(find.text('Mindful time today'), findsOneWidget);
     expect(find.text(durationLabel(repository.savedSeconds)), findsWidgets);
-    expect(find.text('Practice score pending'), findsOneWidget);
+    expect(find.text('7-day score pending'), findsOneWidget);
     expect(repository.summaryCalls, greaterThan(1));
     expect(tester.takeException(), isNull);
   });
@@ -498,14 +498,18 @@ void main() {
               completedSessions: 1,
               totalSeconds: 600,
               activeDaysUtc: 1,
-              todaySeconds: 600,
+              todaySeconds: 0,
               practiceScore: PracticeScore(value: 50, target: 100),
               recommendedSeconds: 600,
             ),
           ),
           activityWeekProvider.overrideWith(
             (ref) async => [
-              ActivityDay(date: today, totalSeconds: 600, completedSessions: 1),
+              ActivityDay(
+                date: today.subtract(const Duration(days: 1)),
+                totalSeconds: 600,
+                completedSessions: 1,
+              ),
             ],
           ),
         ],
@@ -515,7 +519,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('50'), findsOneWidget);
-    expect(find.text('Practice score'), findsOneWidget);
+    expect(find.text('7-day practice score'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel(RegExp(
+          'No meditation today.*7-day practice score 50 of 100',
+        )),
+        findsOneWidget);
     expect(find.text('Next meditation'), findsOneWidget);
     expect(find.text('10:00'), findsWidgets);
     expect(find.text('Current credit balance'), findsNothing);
@@ -556,8 +565,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Mindful minutes'), findsOneWidget);
-    expect(find.text('Practice score pending'), findsOneWidget);
+    expect(find.text('Mindful time today'), findsOneWidget);
+    expect(find.text('7-day score pending'), findsOneWidget);
     expect(find.text('Next meditation'), findsOneWidget);
     expect(find.text('10:00'), findsOneWidget);
     expect(find.text('Current credit balance'), findsNothing);
