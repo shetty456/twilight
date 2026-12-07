@@ -72,6 +72,9 @@ void main() {
     });
     final rewards = RewardsSummary.fromJson({
       'balance': 1002,
+      'total_earned': 1002,
+      'total_deducted': 0,
+      'total_spent': 0,
       'welcome_credits': {'amount': 1000, 'status': 'awarded'},
       'credit_policy': {
         'credits_per_full_minute': 1,
@@ -84,6 +87,8 @@ void main() {
     });
     expect(session.creditsEarned, 2);
     expect(rewards.balance, 1002);
+    expect(rewards.totalEarned, 1002);
+    expect(rewards.totalDeducted, 0);
     expect(rewards.welcomeAmount, 1000);
     expect(rewards.welcomeAwarded, isTrue);
     expect(rewards.creditPolicy?.maxCreditableSeconds, 1800);

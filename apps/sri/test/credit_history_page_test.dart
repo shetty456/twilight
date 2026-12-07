@@ -11,8 +11,13 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         rewardsSummaryProvider.overrideWith((ref) async => const RewardsSummary(
-            balance: 1003, welcomeAmount: 1000, welcomeAwarded: true)),
-        creditLedgerProvider.overrideWith((ref) async => [
+            balance: 1003,
+            welcomeAmount: 1000,
+            welcomeAwarded: true,
+            totalEarned: 1005,
+            totalDeducted: 2,
+            totalSpent: 0)),
+        filteredCreditLedgerProvider('all').overrideWith((ref) async => [
               CreditTransaction(
                   id: 'welcome',
                   amount: 1000,
@@ -29,6 +34,14 @@ void main() {
                   reason: 'missed_day',
                   createdAt: date.subtract(const Duration(days: 1))),
             ]),
+        filteredCreditLedgerProvider('deducted').overrideWith((ref) async => [
+              CreditTransaction(
+                  id: 'missed',
+                  amount: -2,
+                  reason: 'missed_day',
+                  createdAt: date.subtract(const Duration(days: 1))),
+            ]),
+        filteredCreditLedgerProvider('spent').overrideWith((ref) async => []),
       ],
       child:
           MaterialApp(theme: SriTheme.dark(), home: const CreditHistoryPage()),
@@ -67,8 +80,13 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         rewardsSummaryProvider.overrideWith((ref) async => const RewardsSummary(
-            balance: 0, welcomeAmount: 1000, welcomeAwarded: false)),
-        creditLedgerProvider.overrideWith((ref) async => []),
+            balance: 0,
+            welcomeAmount: 1000,
+            welcomeAwarded: false,
+            totalEarned: 0,
+            totalDeducted: 0,
+            totalSpent: 0)),
+        filteredCreditLedgerProvider('all').overrideWith((ref) async => []),
       ],
       child:
           MaterialApp(theme: SriTheme.light(), home: const CreditHistoryPage()),

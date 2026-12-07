@@ -138,9 +138,17 @@ class _CountingRepository implements TrackerRepository {
 
   @override
   Future<RewardsSummary> rewardsSummary() async => RewardsSummary(
-        balance: completed ? 1001 : 0,
+        balance: completed ? 1001 : 1000,
         welcomeAmount: 1000,
-        welcomeAwarded: completed,
+        welcomeAwarded: true,
+        creditPolicy: const CreditPolicy(
+          creditsPerFullMinute: 1,
+          maxCreditableSeconds: 1800,
+          missedDayDebit: 2,
+          minimumBalance: 0,
+          dayBoundary: 'UTC',
+          deductionStartsAfter: 'first_completion',
+        ),
       );
 
   @override
@@ -438,12 +446,9 @@ void main() {
       expect(find.text('Sessions today'), findsOneWidget);
       expect(find.text('Start meditation'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Your credits'), 250);
-      expect(find.text('0 credits'), findsOneWidget);
-      expect(find.text('1000 welcome credits pending'), findsOneWidget);
-      expect(find.text('Earn · A completed meditation can add credits.'),
-          findsOneWidget);
-      expect(find.textContaining('Deduct · A missed day can reduce credits.'),
-          findsOneWidget);
+      expect(find.text('1000 credits'), findsOneWidget);
+      expect(find.textContaining('1 credit per full minute'), findsOneWidget);
+      expect(find.textContaining('up to 2 credits'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -572,7 +577,7 @@ void main() {
     expect(find.text('Current credit balance'), findsNothing);
     await tester.scrollUntilVisible(find.text('Weekly consistency'), 250);
     expect(find.text('1 of 7 days practiced'), findsOneWidget);
-    expect(find.text('0 credits available'), findsOneWidget);
+    expect(find.text('1000 credits available'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

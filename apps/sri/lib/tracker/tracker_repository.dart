@@ -20,6 +20,75 @@ final rewardsSummaryProvider = FutureProvider<RewardsSummary>(
 final creditLedgerProvider = FutureProvider<List<CreditTransaction>>(
   (ref) => ref.watch(trackerRepositoryProvider).creditLedger(),
 );
+final filteredCreditLedgerProvider =
+    FutureProvider.family<List<CreditTransaction>, String>(
+  (ref, kind) => ref.watch(trackerRepositoryProvider).creditLedger(kind: kind),
+);
+final progressProvider = FutureProvider.family<PracticeProgress, String>(
+  (ref, period) => ref.watch(trackerRepositoryProvider).progress(period),
+);
+final periodHistoryProvider =
+    FutureProvider.family<List<MeditationSession>, String>((ref, period) async {
+  final progress = await ref.watch(progressProvider(period).future);
+  return ref.watch(trackerRepositoryProvider).historyForPeriod(
+        start: progress.start,
+        endExclusive: progress.endExclusive,
+      );
+});
+
+class ProgressBucket {
+  const ProgressBucket(
+      {required this.start,
+      required this.totalSeconds,
+      required this.completedSessions});
+  final DateTime start;
+  final int totalSeconds, completedSessions;
+  factory ProgressBucket.fromJson(Map<String, dynamic> data) => ProgressBucket(
+        start: DateTime.parse(data['start'] as String),
+        totalSeconds: data['total_seconds'] as int,
+        completedSessions: data['completed_sessions'] as int,
+      );
+}
+
+class PracticeProgress {
+  const PracticeProgress(
+      {required this.period,
+      required this.timezone,
+      required this.start,
+      required this.endExclusive,
+      required this.totalSeconds,
+      required this.completedSessions,
+      required this.practiceDays,
+      required this.practiceScore,
+      required this.scoreScope,
+      required this.currentStreakDays,
+      required this.buckets});
+  final String period, timezone, scoreScope;
+  final DateTime start, endExclusive;
+  final int totalSeconds, completedSessions, practiceDays, currentStreakDays;
+  final PracticeScore practiceScore;
+  final List<ProgressBucket> buckets;
+
+  factory PracticeProgress.fromJson(Map<String, dynamic> data) {
+    final score = Map<String, dynamic>.from(data['practice_score'] as Map);
+    return PracticeProgress(
+      period: data['period'] as String,
+      timezone: data['timezone'] as String,
+      start: DateTime.parse(data['start'] as String),
+      endExclusive: DateTime.parse(data['end_exclusive'] as String),
+      totalSeconds: data['total_seconds'] as int,
+      completedSessions: data['completed_sessions'] as int,
+      practiceDays: data['practice_days'] as int,
+      practiceScore: PracticeScore.fromJson(score),
+      scoreScope: score['scope'] as String,
+      currentStreakDays: data['current_streak_days'] as int,
+      buckets: (data['buckets'] as List<dynamic>)
+          .map((row) =>
+              ProgressBucket.fromJson(Map<String, dynamic>.from(row as Map)))
+          .toList(),
+    );
+  }
+}
 
 class CreditTransaction {
   const CreditTransaction({
@@ -56,11 +125,15 @@ class RewardsSummary {
       {required this.balance,
       required this.welcomeAmount,
       required this.welcomeAwarded,
-      this.creditPolicy});
+      this.creditPolicy,
+      this.totalEarned,
+      this.totalDeducted,
+      this.totalSpent});
   final int balance;
   final int? welcomeAmount;
   final bool welcomeAwarded;
   final CreditPolicy? creditPolicy;
+  final int? totalEarned, totalDeducted, totalSpent;
 
   factory RewardsSummary.fromJson(Map<String, dynamic> data) {
     final welcome = Map<String, dynamic>.from(data['welcome_credits'] as Map);
@@ -68,6 +141,9 @@ class RewardsSummary {
       balance: data['balance'] as int,
       welcomeAmount: welcome['amount'] as int?,
       welcomeAwarded: welcome['status'] == 'awarded',
+      totalEarned: data['total_earned'] as int?,
+      totalDeducted: data['total_deducted'] as int?,
+      totalSpent: data['total_spent'] as int?,
       creditPolicy: data['credit_policy'] == null
           ? null
           : CreditPolicy.fromJson(
@@ -260,14 +336,26 @@ class TrackerRepository {
     }
   }
 
-  Future<List<CreditTransaction>> creditLedger() async {
+  Future<PracticeProgress> progress(String period) async {
+    try {
+      final response = await _client.dio.get<Map<String, dynamic>>(
+        'sri/progress/',
+        queryParameters: {'period': period},
+      );
+      return PracticeProgress.fromJson(response.data!);
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  Future<List<CreditTransaction>> creditLedger({String kind = 'all'}) async {
     try {
       final transactions = <CreditTransaction>[];
       var page = 1;
       while (true) {
         final response = await _client.dio.get<Map<String, dynamic>>(
           'sri/rewards/ledger/',
-          queryParameters: {'page': page},
+          queryParameters: {'page': page, 'kind': kind},
         );
         final data = response.data ?? const <String, dynamic>{};
         final rows = data['results'] as List<dynamic>? ?? [];
@@ -291,6 +379,37 @@ class TrackerRepository {
         final response = await _client.dio.get<Map<String, dynamic>>(
           'sri/sessions/',
           queryParameters: {'page': page},
+        );
+        final data = response.data ?? const <String, dynamic>{};
+        final rows = data['results'] as List<dynamic>? ?? [];
+        sessions.addAll(rows.map((row) => MeditationSession.fromJson(
+              Map<String, dynamic>.from(row as Map),
+            )));
+        if (data['next'] == null) break;
+        page++;
+      }
+      return sessions;
+    } on DioException catch (error) {
+      throw mapDioException(error);
+    }
+  }
+
+  Future<List<MeditationSession>> historyForPeriod({
+    required DateTime start,
+    required DateTime endExclusive,
+  }) async {
+    try {
+      final sessions = <MeditationSession>[];
+      var page = 1;
+      while (true) {
+        final response = await _client.dio.get<Map<String, dynamic>>(
+          'sri/sessions/',
+          queryParameters: {
+            'page': page,
+            'status': 'completed',
+            'start': start.toUtc().toIso8601String(),
+            'end_exclusive': endExclusive.toUtc().toIso8601String(),
+          },
         );
         final data = response.data ?? const <String, dynamic>{};
         final rows = data['results'] as List<dynamic>? ?? [];

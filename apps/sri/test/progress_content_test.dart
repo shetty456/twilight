@@ -5,6 +5,22 @@ import 'package:sri/design/sri_style.dart';
 import 'package:sri/tracker/progress_content.dart';
 import 'package:sri/tracker/tracker_repository.dart';
 
+PracticeProgress _progress(String period, int seconds, int sessions, int days,
+        int score, List<ProgressBucket> buckets) =>
+    PracticeProgress(
+      period: period,
+      timezone: 'UTC',
+      start: DateTime.utc(2026, 1, 1),
+      endExclusive: DateTime.utc(2027, 1, 1),
+      totalSeconds: seconds,
+      completedSessions: sessions,
+      practiceDays: days,
+      practiceScore: PracticeScore(value: score, target: 100),
+      scoreScope: period,
+      currentStreakDays: 1,
+      buckets: buckets,
+    );
+
 void main() {
   testWidgets('empty Progress state renders in light theme', (tester) async {
     tester.view.physicalSize = const Size(320, 900);
@@ -13,14 +29,14 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        historyProvider.overrideWith((ref) async => []),
-        summaryProvider.overrideWith((ref) async => const PracticeSummary(
-          completedSessions: 0, totalSeconds: 0, activeDaysUtc: 0,
-        )),
+        progressProvider('week')
+            .overrideWith((ref) async => _progress('week', 0, 0, 0, 0, [])),
+        periodHistoryProvider('week').overrideWith((ref) async => []),
       ],
       child: MaterialApp(
         theme: SriTheme.light(),
-        home: const Scaffold(body: SingleChildScrollView(
+        home: const Scaffold(
+            body: SingleChildScrollView(
           child: ProgressContent(),
         )),
       ),
@@ -31,7 +47,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('filters completed sessions and shows actual summary data',
+  testWidgets('period filters use server totals, score, streak and history',
       (tester) async {
     tester.view.physicalSize = const Size(320, 900);
     tester.view.devicePixelRatio = 1;
@@ -39,42 +55,46 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final now = DateTime.now();
     final earlier = now.subtract(const Duration(days: 40));
-    final sessions = [
-      MeditationSession(
-        id: 'recent',
-        plannedSeconds: null,
-        activeSeconds: 600,
-        creditsEarned: 10,
-        status: 'completed',
-        startedAt: now.subtract(const Duration(minutes: 12)),
-        endedAt: now,
-      ),
-      MeditationSession(
-        id: 'earlier',
-        plannedSeconds: null,
-        activeSeconds: 300,
-        creditsEarned: 5,
-        status: 'completed',
-        startedAt: earlier,
-        endedAt: earlier,
-      ),
-      MeditationSession(
-        id: 'abandoned',
-        plannedSeconds: null,
-        activeSeconds: 100,
-        status: 'abandoned',
-        startedAt: now,
-      ),
-    ];
+    final recent = MeditationSession(
+      id: 'recent',
+      plannedSeconds: null,
+      activeSeconds: 600,
+      status: 'completed',
+      startedAt: now.subtract(const Duration(minutes: 12)),
+      endedAt: now,
+      creditsEarned: 10,
+    );
+    final old = MeditationSession(
+      id: 'earlier',
+      plannedSeconds: null,
+      activeSeconds: 300,
+      status: 'completed',
+      startedAt: earlier,
+      endedAt: earlier,
+      creditsEarned: 5,
+    );
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        historyProvider.overrideWith((ref) async => sessions),
-        summaryProvider.overrideWith((ref) async => const PracticeSummary(
-              completedSessions: 2,
-              totalSeconds: 900,
-              activeDaysUtc: 2,
-              practiceScore: PracticeScore(value: 14, target: 100),
-            )),
+        progressProvider('week')
+            .overrideWith((ref) async => _progress('week', 600, 1, 1, 14, [
+                  ProgressBucket(
+                      start: now.toUtc(),
+                      totalSeconds: 600,
+                      completedSessions: 1),
+                ])),
+        progressProvider('all')
+            .overrideWith((ref) async => _progress('all', 900, 2, 2, 50, [
+                  ProgressBucket(
+                      start: earlier.toUtc(),
+                      totalSeconds: 300,
+                      completedSessions: 1),
+                  ProgressBucket(
+                      start: now.toUtc(),
+                      totalSeconds: 600,
+                      completedSessions: 1),
+                ])),
+        periodHistoryProvider('week').overrideWith((ref) async => [recent]),
+        periodHistoryProvider('all').overrideWith((ref) async => [recent, old]),
       ],
       child: MaterialApp(
         theme: SriTheme.dark(),
@@ -85,21 +105,20 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-
     expect(find.text('10 min'), findsWidgets);
     expect(find.text('Practice score'), findsOneWidget);
-    expect(find.text('Recent 7 days'), findsOneWidget);
-    expect(find.text('Current streak'), findsOneWidget);
-    expect(find.text('Available soon'), findsOneWidget);
+    expect(find.text('week period'), findsOneWidget);
+    expect(find.text('1'), findsWidgets);
     expect(find.text('+10 credits'), findsOneWidget);
     expect(find.text('5 min'), findsNothing);
 
     await tester.drag(
-        find.byType(SingleChildScrollView).last, const Offset(-280, 0));
+        find.byType(SingleChildScrollView).at(1), const Offset(-280, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('All time'));
     await tester.pumpAndSettle();
     expect(find.text('15 min'), findsOneWidget);
+    expect(find.text('all period'), findsOneWidget);
     await tester.drag(
         find.byType(SingleChildScrollView).first, const Offset(0, -500));
     await tester.pumpAndSettle();

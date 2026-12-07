@@ -254,6 +254,13 @@ class _TodayPageState extends ConsumerState<TodayPage>
     ref.invalidate(activityWeekProvider);
     ref.invalidate(rewardsSummaryProvider);
     ref.invalidate(creditLedgerProvider);
+    for (final kind in ['all', 'earned', 'deducted', 'spent']) {
+      ref.invalidate(filteredCreditLedgerProvider(kind));
+    }
+    for (final period in ['week', 'month', 'year', 'all']) {
+      ref.invalidate(progressProvider(period));
+      ref.invalidate(periodHistoryProvider(period));
+    }
   }
 
   Future<bool> start({bool skipOpening = false}) async {

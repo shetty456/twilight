@@ -124,6 +124,7 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/v1/'));
     dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
       final page = options.queryParameters['page'] as int;
+      expect(options.queryParameters['kind'], 'all');
       pages.add(page);
       handler.resolve(Response(
         requestOptions: options,
@@ -155,6 +156,65 @@ void main() {
     expect(pages, [1, 2]);
     expect(entries.map((entry) => entry.amount), [1000, -2]);
     expect(entries.last.activityDate, DateTime(2026, 12, 6));
+  });
+
+  test('progress and history use backend period boundaries', () async {
+    final requests = <RequestOptions>[];
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8000/api/v1/'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      requests.add(options);
+      if (options.path == 'sri/progress/') {
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {
+            'period': 'month',
+            'timezone': 'UTC',
+            'start': '2026-12-01T00:00:00Z',
+            'end_exclusive': '2027-01-01T00:00:00Z',
+            'total_seconds': 600,
+            'completed_sessions': 1,
+            'practice_days': 1,
+            'practice_score': {'value': 14, 'target': 100, 'scope': 'month'},
+            'current_streak_days': 1,
+            'buckets': [
+              {
+                'start': '2026-12-07T00:00:00Z',
+                'total_seconds': 600,
+                'completed_sessions': 1
+              },
+            ],
+          },
+        ));
+      } else {
+        handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {'next': null, 'results': []},
+        ));
+      }
+    }));
+    final repository = TrackerRepository(DioClient(
+      ApiConfig.forEnvironment(
+        name: 'development',
+        url: 'http://localhost:8000/api/v1/',
+      ),
+      dio: dio,
+    ));
+
+    final progress = await repository.progress('month');
+    await repository.historyForPeriod(
+      start: progress.start,
+      endExclusive: progress.endExclusive,
+    );
+    expect(progress.practiceScore.value, 14);
+    expect(progress.currentStreakDays, 1);
+    expect(progress.buckets.single.totalSeconds, 600);
+    expect(requests.first.queryParameters['period'], 'month');
+    expect(requests.last.queryParameters['status'], 'completed');
+    expect(requests.last.queryParameters['start'], '2026-12-01T00:00:00.000Z');
+    expect(requests.last.queryParameters['end_exclusive'],
+        '2027-01-01T00:00:00.000Z');
   });
 
   test('current accepts empty 204 after JWT refresh', () async {

@@ -18,17 +18,17 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
 
   Future<void> _refresh() async {
     ref.invalidate(rewardsSummaryProvider);
-    ref.invalidate(creditLedgerProvider);
+    ref.invalidate(filteredCreditLedgerProvider(filter.name));
     await Future.wait([
       ref.read(rewardsSummaryProvider.future),
-      ref.read(creditLedgerProvider.future),
+      ref.read(filteredCreditLedgerProvider(filter.name).future),
     ]);
   }
 
   @override
   Widget build(BuildContext context) {
     final rewards = ref.watch(rewardsSummaryProvider);
-    final ledger = ref.watch(creditLedgerProvider);
+    final ledger = ref.watch(filteredCreditLedgerProvider(filter.name));
     return Scaffold(
       appBar: AppBar(title: const Text('Credits')),
       body: SafeArea(
@@ -69,20 +69,7 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
 
   Widget _content(RewardsSummary rewards, List<CreditTransaction> ledger) {
     final theme = Theme.of(context);
-    final earned = ledger
-        .where((entry) => entry.amount > 0)
-        .fold<int>(0, (sum, entry) => sum + entry.amount);
-    final deducted = ledger
-        .where((entry) => entry.amount < 0)
-        .fold<int>(0, (sum, entry) => sum - entry.amount);
-    final filtered = ledger
-        .where((entry) => switch (filter) {
-              _CreditFilter.all => true,
-              _CreditFilter.earned => entry.amount > 0,
-              _CreditFilter.deducted => entry.amount < 0,
-              _CreditFilter.spent => entry.reason == 'spent',
-            })
-        .toList()
+    final filtered = [...ledger]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final groups = <String, List<CreditTransaction>>{};
     for (final entry in filtered) {
@@ -123,14 +110,17 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
           Expanded(
               child: _TotalCard(
             label: 'Total earned',
-            amount: '+$earned',
+            amount:
+                rewards.totalEarned == null ? '—' : '+${rewards.totalEarned}',
             color: _earnedColor(theme),
           )),
           const SizedBox(width: 12),
           Expanded(
               child: _TotalCard(
             label: 'Total deducted',
-            amount: '−$deducted',
+            amount: rewards.totalDeducted == null
+                ? '—'
+                : '−${rewards.totalDeducted}',
             color: theme.colorScheme.error,
           )),
         ]),
@@ -252,9 +242,10 @@ class _TransactionRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: theme.textTheme.titleMedium),
-            Text(entry.reason == 'missed_day' && entry.activityDate != null
-                ? '$time · ${entry.activityDate!.day} ${_months[entry.activityDate!.month - 1].substring(0, 3)} (UTC)'
-                : time,
+            Text(
+                entry.reason == 'missed_day' && entry.activityDate != null
+                    ? '$time · ${entry.activityDate!.day} ${_months[entry.activityDate!.month - 1].substring(0, 3)} (UTC)'
+                    : time,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
           ],
