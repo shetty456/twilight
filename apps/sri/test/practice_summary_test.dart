@@ -11,11 +11,13 @@ void main() {
       'daily_goal_seconds': 1200,
       'practice_score': {'value': 50, 'target': 100},
       'recommended_seconds': 600,
+      'current_streak_days': 3,
     });
     expect(summary.todaySeconds, 600);
     expect(summary.practiceScore?.value, 50);
     expect(summary.practiceScore?.target, 100);
     expect(summary.recommendedSeconds, 600);
+    expect(summary.currentStreakDays, 3);
 
     final noPolicy = PracticeSummary.fromJson({
       'completed_sessions': 0,
@@ -28,6 +30,7 @@ void main() {
     });
     expect(noPolicy.practiceScore, isNull);
     expect(noPolicy.recommendedSeconds, isNull);
+    expect(noPolicy.currentStreakDays, isNull);
   });
 
   test('parses nullable cap and expiry on sessions', () {

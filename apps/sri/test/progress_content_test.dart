@@ -6,6 +6,31 @@ import 'package:sri/tracker/progress_content.dart';
 import 'package:sri/tracker/tracker_repository.dart';
 
 void main() {
+  testWidgets('empty Progress state renders in light theme', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        historyProvider.overrideWith((ref) async => []),
+        summaryProvider.overrideWith((ref) async => const PracticeSummary(
+          completedSessions: 0, totalSeconds: 0, activeDaysUtc: 0,
+        )),
+      ],
+      child: MaterialApp(
+        theme: SriTheme.light(),
+        home: const Scaffold(body: SingleChildScrollView(
+          child: ProgressContent(),
+        )),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('No meditation yet'), findsOneWidget);
+    expect(find.text('Current streak'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('filters completed sessions and shows actual summary data',
       (tester) async {
     tester.view.physicalSize = const Size(320, 900);
@@ -64,6 +89,8 @@ void main() {
     expect(find.text('10 min'), findsWidgets);
     expect(find.text('Practice score'), findsOneWidget);
     expect(find.text('Recent 7 days'), findsOneWidget);
+    expect(find.text('Current streak'), findsOneWidget);
+    expect(find.text('Available soon'), findsOneWidget);
     expect(find.text('+10 credits'), findsOneWidget);
     expect(find.text('5 min'), findsNothing);
 

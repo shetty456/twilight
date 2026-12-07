@@ -98,10 +98,12 @@ class PracticeSummary {
     this.todaySeconds = 0,
     this.practiceScore,
     this.recommendedSeconds,
+    this.currentStreakDays,
   });
   final int completedSessions, totalSeconds, activeDaysUtc, todaySeconds;
   final PracticeScore? practiceScore;
   final int? recommendedSeconds;
+  final int? currentStreakDays;
   factory PracticeSummary.fromJson(Map<String, dynamic> data) =>
       PracticeSummary(
         completedSessions: data['completed_sessions'] as int,
@@ -109,6 +111,7 @@ class PracticeSummary {
         activeDaysUtc: data['active_days_utc'] as int,
         todaySeconds: data['today_seconds'] as int,
         recommendedSeconds: data['recommended_seconds'] as int?,
+        currentStreakDays: data['current_streak_days'] as int?,
         practiceScore: data['practice_score'] == null
             ? null
             : PracticeScore.fromJson(

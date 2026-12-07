@@ -124,12 +124,30 @@ class _ProgressContentState extends ConsumerState<ProgressContent> {
                               color: SriColors.progressPurple),
                         ),
                       ),
-                      _StatCard(
-                          width: cardWidth,
-                          value: '${_currentStreak(completed, now)}',
-                          label: 'Current streak',
-                          note: 'Consecutive days',
-                          color: SriColors.achievementAmber),
+                      SizedBox(
+                        width: cardWidth,
+                        child: summary.when(
+                          data: (value) => _StatCard(
+                            value: value.currentStreakDays?.toString() ?? '—',
+                            label: 'Current streak',
+                            note: value.currentStreakDays == null
+                                ? 'Available soon'
+                                : 'UTC days',
+                            color: SriColors.achievementAmber,
+                          ),
+                          loading: () => const _StatCard(
+                            value: '…',
+                            label: 'Current streak',
+                            color: SriColors.achievementAmber,
+                          ),
+                          error: (_, __) => const _StatCard(
+                            value: '—',
+                            label: 'Current streak',
+                            note: 'Could not load',
+                            color: SriColors.achievementAmber,
+                          ),
+                        ),
+                      ),
                     ],
                   );
                 }),
@@ -186,22 +204,6 @@ bool _inPeriod(DateTime date, DateTime now, PracticePeriod period) {
   final first = today.subtract(Duration(days: today.weekday - 1));
   return !utc.isBefore(first) &&
       utc.isBefore(today.add(const Duration(days: 1)));
-}
-
-int _currentStreak(List<MeditationSession> sessions, DateTime now) {
-  final days = sessions
-      .map((session) => _dateKey(session.endedAt ?? session.startedAt))
-      .toSet();
-  var date = DateTime.utc(now.year, now.month, now.day);
-  if (!days.contains(_dateKey(date))) {
-    date = date.subtract(const Duration(days: 1));
-  }
-  var streak = 0;
-  while (days.contains(_dateKey(date))) {
-    streak++;
-    date = date.subtract(const Duration(days: 1));
-  }
-  return streak;
 }
 
 String _duration(int seconds) {
