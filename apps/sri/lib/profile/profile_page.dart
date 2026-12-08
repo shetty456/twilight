@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
+import 'profile_repository.dart';
 import 'profile_settings.dart';
 
 class ProfileContent extends ConsumerStatefulWidget {
@@ -69,10 +70,26 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
     }
   }
 
+  Future<void> _savePreference(String key, bool enabled) async {
+    try {
+      await ref
+          .read(profileRepositoryProvider)
+          .updatePreferences({key: enabled});
+      ref.invalidate(sriPreferencesProvider);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not save preference. Try again.'),
+      ));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final settings = ref.watch(profileSettingsProvider);
+    final account = ref.watch(accountProfileProvider);
+    final preferences = ref.watch(sriPreferencesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -85,27 +102,37 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           ),
         ),
         const SizedBox(height: 28),
-        settings.when(
-          data: (value) => _ProfileHeader(phone: value.phone),
+        account.when(
+          data: (value) => _ProfileHeader(profile: value),
           loading: () => const _SettingsCard(
             child: Center(child: CircularProgressIndicator()),
           ),
           error: (_, __) => _SettingsCard(
             child: TextButton(
-              onPressed: () =>
-                  ref.read(profileSettingsProvider.notifier).load(),
+              onPressed: () => ref.invalidate(accountProfileProvider),
               child: const Text('Could not load profile. Retry'),
             ),
           ),
         ),
         const SizedBox(height: 24),
+        if (preferences.hasError) ...[
+          _SettingsCard(
+              child: TextButton(
+            onPressed: () => ref.invalidate(sriPreferencesProvider),
+            child: const Text('Could not load preferences. Retry'),
+          )),
+          const SizedBox(height: 16),
+        ],
         SettingsSection(
           title: 'Meditation preferences',
           children: [
-            const SettingsRow(
+            SettingsRow(
               icon: Icons.notifications_none_rounded,
               title: 'Reminders',
-              subtitle: 'Coming soon',
+              subtitle: preferences.valueOrNull?.reminderLocalTime == null
+                  ? 'Unavailable until reminder delivery is ready'
+                  : 'Saved for ${preferences.valueOrNull!.reminderLocalTime} '
+                      '${preferences.valueOrNull!.reminderTimezone} · delivery unavailable',
             ),
             SwitchListTile.adaptive(
               contentPadding:
@@ -114,15 +141,11 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   color: SriColors.primaryBlue),
               title: const Text('Meditation sounds'),
               subtitle: const Text('Play the chant during meditation'),
-              value: settings.valueOrNull?.meditationSound ?? true,
-              onChanged: settings.valueOrNull == null
+              value: preferences.valueOrNull?.meditationSoundEnabled ?? false,
+              onChanged: preferences.valueOrNull == null
                   ? null
-                  : (enabled) async {
-                      await ref
-                          .read(profileSettingsProvider.notifier)
-                          .setMeditationSound(enabled);
-                      ref.invalidate(meditationSoundProvider);
-                    },
+                  : (enabled) =>
+                      _savePreference('meditation_sound_enabled', enabled),
             ),
             SwitchListTile.adaptive(
               contentPadding:
@@ -131,15 +154,12 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   color: SriColors.primaryBlue),
               title: const Text('Gentle duration chime'),
               subtitle: const Text('Once at your suggested time'),
-              value: settings.valueOrNull?.recommendationChime ?? true,
-              onChanged: settings.valueOrNull == null
+              value:
+                  preferences.valueOrNull?.recommendationChimeEnabled ?? false,
+              onChanged: preferences.valueOrNull == null
                   ? null
-                  : (enabled) async {
-                      await ref
-                          .read(profileSettingsProvider.notifier)
-                          .setRecommendationChime(enabled);
-                      ref.invalidate(recommendationChimeProvider);
-                    },
+                  : (enabled) =>
+                      _savePreference('recommendation_chime_enabled', enabled),
             ),
           ],
         ),
@@ -157,10 +177,16 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   ? null
                   : () => _chooseAppearance(settings.valueOrNull!),
             ),
-            const SettingsRow(
+            SettingsRow(
               icon: Icons.language_outlined,
               title: 'Language',
-              subtitle: 'English · more languages coming',
+              subtitle: preferences.when(
+                data: (value) => value.language == 'en'
+                    ? 'English · more languages coming'
+                    : value.language,
+                loading: () => 'Loading language…',
+                error: (_, __) => 'Could not load language',
+              ),
             ),
           ],
         ),
@@ -218,8 +244,8 @@ extension on String {
 }
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.phone});
-  final String? phone;
+  const _ProfileHeader({required this.profile});
+  final AccountProfile profile;
 
   @override
   Widget build(BuildContext context) {
@@ -230,22 +256,35 @@ class _ProfileHeader extends StatelessWidget {
           CircleAvatar(
             radius: 32,
             backgroundColor: SriColors.primaryBlue.withValues(alpha: 0.12),
-            child: Image.asset(
-              'assets/images/peacock_feather.png',
-              width: 48,
-              height: 48,
-              semanticLabel: 'Sri avatar',
-            ),
+            child: ClipOval(
+                child: profile.avatarUrl == null
+                    ? Image.asset('assets/images/peacock_feather.png',
+                        width: 48, height: 48, semanticLabel: 'Sri avatar')
+                    : Image.network(profile.avatarUrl!,
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Image.asset(
+                              'assets/images/peacock_feather.png',
+                              width: 48,
+                              height: 48,
+                            ))),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your profile', style: theme.textTheme.titleLarge),
+                Text(
+                    profile.name?.trim().isNotEmpty == true
+                        ? profile.name!
+                        : 'Your profile',
+                    style: theme.textTheme.titleLarge),
                 const SizedBox(height: 4),
                 Text(
-                  phone ?? 'Account details unavailable',
+                  profile.verifiedPhone ??
+                      profile.verifiedEmail ??
+                      'Account details unavailable',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

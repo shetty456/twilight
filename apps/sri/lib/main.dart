@@ -6,6 +6,7 @@ import 'design/sri_style.dart';
 import 'auth/phone_auth.dart';
 import 'auth/phone_sign_in_page.dart';
 import 'profile/profile_settings.dart';
+import 'profile/profile_repository.dart';
 import 'tracker/today_page.dart';
 import 'tracker/tracker_repository.dart';
 
@@ -39,6 +40,8 @@ class SriApp extends ConsumerWidget {
       ref.invalidate(rewardsSummaryProvider);
       ref.invalidate(creditLedgerProvider);
       ref.invalidate(profileSettingsProvider);
+      ref.invalidate(accountProfileProvider);
+      ref.invalidate(sriPreferencesProvider);
       for (final period in ['week', 'month', 'year', 'all']) {
         ref.invalidate(progressProvider(period));
         ref.invalidate(periodHistoryProvider(period));

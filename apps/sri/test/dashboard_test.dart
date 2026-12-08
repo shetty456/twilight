@@ -5,9 +5,18 @@ import 'package:core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sri/design/sri_style.dart';
+import 'package:sri/profile/profile_repository.dart';
 import 'package:sri/tracker/today_page.dart';
 import 'package:sri/tracker/tracker_repository.dart';
 import 'package:twilight_audio/twilight_audio.dart';
+
+const _testPreferences = SriPreferences(
+  meditationSoundEnabled: true,
+  recommendationChimeEnabled: true,
+  language: 'en',
+  remindersEnabled: false,
+  reminderTimezone: 'UTC',
+);
 
 class _FlowAudioService extends MeditationAudioService {
   _FlowAudioService({this.chantPreparation});
@@ -160,6 +169,7 @@ void main() {
     final summary = Completer<PracticeSummary>();
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
         trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
         summaryProvider.overrideWith((ref) => summary.future),
         activityWeekProvider.overrideWith((ref) async => []),
@@ -188,6 +198,7 @@ void main() {
     final audio = _FailingAudioService();
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
         trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
         summaryProvider.overrideWith((ref) => summary.future),
         activityWeekProvider.overrideWith((ref) async => []),
@@ -215,7 +226,10 @@ void main() {
     final audio = _FlowAudioService(chantPreparation: chantPreparation);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(
           theme: SriTheme.dark(),
           home: TodayPage(audioService: audio),
@@ -248,7 +262,10 @@ void main() {
     final audio = _FlowAudioService();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(
           theme: SriTheme.dark(),
           home: TodayPage(audioService: audio),
@@ -280,7 +297,10 @@ void main() {
     final audio = _FlowAudioService();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(
           theme: SriTheme.dark(),
           home: TodayPage(audioService: audio),
@@ -328,6 +348,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
           trackerRepositoryProvider.overrideWithValue(repository),
           summaryProvider.overrideWith(
             (ref) async => const PracticeSummary(
@@ -368,7 +389,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
       ),
     );
@@ -388,7 +412,10 @@ void main() {
     final repository = _CountingRepository();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
       ),
     );
@@ -423,6 +450,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            sriPreferencesProvider
+                .overrideWith((ref) async => _testPreferences),
             trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
             summaryProvider.overrideWith(
               (ref) async => const PracticeSummary(
@@ -452,6 +481,7 @@ void main() {
   testWidgets('welcome copy uses backend credit policy values', (tester) async {
     await tester.pumpWidget(ProviderScope(
       overrides: [
+        sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
         trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
         summaryProvider.overrideWith((ref) async => const PracticeSummary(
               completedSessions: 0,
@@ -493,6 +523,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
           trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
           summaryProvider.overrideWith(
             (ref) async => const PracticeSummary(
@@ -549,6 +580,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
           trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
           summaryProvider.overrideWith(
             (ref) async => const PracticeSummary(
@@ -591,7 +623,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(
           theme: SriTheme.dark(),
           home: TodayPage(audioService: audio),
@@ -622,7 +657,10 @@ void main() {
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [trackerRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(repository)
+        ],
         child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
       ),
     );

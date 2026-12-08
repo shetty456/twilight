@@ -7,6 +7,7 @@ import 'package:twilight_audio/twilight_audio.dart';
 import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
 import '../profile/profile_page.dart';
+import '../profile/profile_repository.dart';
 import '../profile/profile_settings.dart';
 import 'first_meditation_intro.dart';
 import 'credit_history_page.dart';
@@ -162,7 +163,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   void _setActiveSession(MeditationSession session, {bool playChant = true}) {
     final sameSession = active?.id == session.id;
     final startAudio = playChant &&
-        ref.read(meditationSoundProvider).valueOrNull != false &&
+        ref.read(meditationSoundProvider).valueOrNull == true &&
         (active?.id != session.id || !audio.chantReady);
     ticker?.cancel();
     setState(() {
@@ -292,7 +293,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
       final session = await ref.read(trackerRepositoryProvider).start();
       if (mounted) {
         _setActiveSession(session, playChant: false);
-        if (ref.read(meditationSoundProvider).valueOrNull != false) {
+        if (ref.read(meditationSoundProvider).valueOrNull == true) {
           unawaited(audio.playPreparedChant());
         }
         return true;
@@ -460,6 +461,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
     ref.listen(meditationSoundProvider, (_, next) {
       if (next.valueOrNull == false && active != null && audio.playing) {
         unawaited(audio.toggleChant());
+      } else if (next.valueOrNull == true &&
+          active != null &&
+          !audio.playing &&
+          !audio.chantLoading) {
+        unawaited(audio.startChantLoop());
       }
     });
     final theme = Theme.of(context);
@@ -644,8 +650,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Future<void> _retryChant() async {
     try {
       await audio.startChantLoop();
-      await ref.read(profileSettingsProvider.notifier).setMeditationSound(true);
-      ref.invalidate(meditationSoundProvider);
+      await ref.read(profileRepositoryProvider).updatePreferences(
+        {'meditation_sound_enabled': true},
+      );
+      ref.invalidate(sriPreferencesProvider);
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -660,10 +668,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
     try {
       final enable = !audio.playing;
       await audio.toggleChant();
-      await ref
-          .read(profileSettingsProvider.notifier)
-          .setMeditationSound(enable);
-      ref.invalidate(meditationSoundProvider);
+      await ref.read(profileRepositoryProvider).updatePreferences(
+        {'meditation_sound_enabled': enable},
+      );
+      ref.invalidate(sriPreferencesProvider);
     } catch (error) {
       if (mounted) {
         setState(() {
