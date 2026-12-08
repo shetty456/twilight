@@ -65,6 +65,10 @@ void main() {
     expect(find.text('Account and support'), findsOneWidget);
     expect(find.text('Daily goal'), findsNothing);
     expect(find.text('Edit profile'), findsNothing);
+    await tester.ensureVisible(find.text('Meditation sounds'));
+    await tester.tap(find.byType(SwitchListTile).first);
+    await tester.pumpAndSettle();
+    expect(storage.values['sri.profile.meditationSound'], 'false');
     await tester.ensureVisible(find.text('Appearance'));
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();

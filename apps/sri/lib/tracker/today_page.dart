@@ -76,6 +76,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
   void initState() {
     super.initState();
     ref.read(recommendationChimeProvider);
+    ref.read(meditationSoundProvider);
     WidgetsBinding.instance.addObserver(this);
     audio.addListener(_onAudioChanged);
     unawaited(
@@ -160,8 +161,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   void _setActiveSession(MeditationSession session, {bool playChant = true}) {
     final sameSession = active?.id == session.id;
-    final startAudio =
-        playChant && (active?.id != session.id || !audio.chantReady);
+    final startAudio = playChant &&
+        ref.read(meditationSoundProvider).valueOrNull != false &&
+        (active?.id != session.id || !audio.chantReady);
     ticker?.cancel();
     setState(() {
       active = session;
@@ -268,7 +270,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
     skipOpeningRequested = false;
     setState(() {
       busy = true;
-      message = 'Listen to the opening guidance.';
+      message = skipOpening
+          ? 'Preparing your meditation…'
+          : 'Listen to the opening guidance.';
       messageIsError = false;
     });
     try {
@@ -288,7 +292,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
       final session = await ref.read(trackerRepositoryProvider).start();
       if (mounted) {
         _setActiveSession(session, playChant: false);
-        unawaited(audio.playPreparedChant());
+        if (ref.read(meditationSoundProvider).valueOrNull != false) {
+          unawaited(audio.playPreparedChant());
+        }
         return true;
       }
     } catch (error) {
@@ -313,6 +319,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
   }
 
   void _openFirstMeditation() {
+    if ((ref.read(summaryProvider).valueOrNull?.completedSessions ?? 0) > 0) {
+      unawaited(start(skipOpening: true));
+      return;
+    }
     // Begin playback in the dashboard tap handler so Chrome retains the gesture.
     final started = start();
     setState(() {
@@ -447,6 +457,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(meditationSoundProvider, (_, next) {
+      if (next.valueOrNull == false && active != null && audio.playing) {
+        unawaited(audio.toggleChant());
+      }
+    });
     final theme = Theme.of(context);
     final Widget screen;
     if (showingIntroduction) {
@@ -629,6 +644,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Future<void> _retryChant() async {
     try {
       await audio.startChantLoop();
+      await ref.read(profileSettingsProvider.notifier).setMeditationSound(true);
+      ref.invalidate(meditationSoundProvider);
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -641,7 +658,12 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   Future<void> _toggleChant() async {
     try {
+      final enable = !audio.playing;
       await audio.toggleChant();
+      await ref
+          .read(profileSettingsProvider.notifier)
+          .setMeditationSound(enable);
+      ref.invalidate(meditationSoundProvider);
     } catch (error) {
       if (mounted) {
         setState(() {

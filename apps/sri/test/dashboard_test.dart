@@ -315,7 +315,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('returning user enters introduction, then Skip opens the sitting',
+  testWidgets('returning user starts a sitting without repeating introduction',
       (
     tester,
   ) async {
@@ -347,11 +347,7 @@ void main() {
 
     await tester.tap(find.text('Start meditation'));
     await tester.pump();
-    expect(find.text('Begin where you are.'), findsOneWidget);
-    expect(repository.startCalls, 0);
-
-    await tester.tap(find.text('Skip introduction'));
-    await tester.pump();
+    expect(find.text('Begin where you are.'), findsNothing);
     expect(repository.startCalls, 1);
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.pump(const Duration(milliseconds: 1000));

@@ -107,10 +107,22 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               title: 'Reminders',
               subtitle: 'Coming soon',
             ),
-            const SettingsRow(
-              icon: Icons.music_note_outlined,
-              title: 'Meditation sounds',
-              subtitle: 'Coming soon',
+            SwitchListTile.adaptive(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              secondary: const Icon(Icons.music_note_outlined,
+                  color: SriColors.primaryBlue),
+              title: const Text('Meditation sounds'),
+              subtitle: const Text('Play the chant during meditation'),
+              value: settings.valueOrNull?.meditationSound ?? true,
+              onChanged: settings.valueOrNull == null
+                  ? null
+                  : (enabled) async {
+                      await ref
+                          .read(profileSettingsProvider.notifier)
+                          .setMeditationSound(enabled);
+                      ref.invalidate(meditationSoundProvider);
+                    },
             ),
             SwitchListTile.adaptive(
               contentPadding:
