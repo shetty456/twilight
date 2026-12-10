@@ -7,8 +7,8 @@ import 'package:just_audio/just_audio.dart';
 /// Plays Sri's spoken cues and keeps the chant looping during a sitting.
 class MeditationAudioService extends ChangeNotifier {
   MeditationAudioService({AudioPlayer? player, AudioPlayer? chimePlayer})
-      : _player = player ?? AudioPlayer(),
-        _chimePlayer = chimePlayer {
+    : _player = player ?? AudioPlayer(),
+      _chimePlayer = chimePlayer {
     _playingSubscription = _player.playingStream.listen((value) {
       playing = value;
       notifyListeners();
@@ -76,6 +76,8 @@ class MeditationAudioService extends ChangeNotifier {
     }
     error = null;
     notifyListeners();
+    final generation = _generation;
+    await _player.setVolume(0);
     unawaited(
       _player.play().catchError((Object caught) {
         error = '$caught';
@@ -83,6 +85,15 @@ class MeditationAudioService extends ChangeNotifier {
         notifyListeners();
       }),
     );
+    unawaited(_fadeInChant(generation));
+  }
+
+  Future<void> _fadeInChant(int generation) async {
+    for (var step = 1; step <= 12; step++) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (generation != _generation || !chantReady) return;
+      await _player.setVolume(step / 12 * 0.72);
+    }
   }
 
   Future<void> startChantLoop() async {
@@ -98,19 +109,23 @@ class MeditationAudioService extends ChangeNotifier {
       _chimeLoaded = true;
     }
     await chime.seek(Duration.zero);
-    unawaited(chime.play().catchError((Object error) {
-      debugPrint('Sri duration chime failed: $error');
-    }));
+    unawaited(
+      chime.play().catchError((Object error) {
+        debugPrint('Sri duration chime failed: $error');
+      }),
+    );
   }
 
   Future<void> toggleChant() async {
     if (!chantReady) {
       await startChantLoop();
     } else if (playing) {
+      _generation++;
       await _player.pause();
     } else {
       error = null;
       notifyListeners();
+      await _player.setVolume(0.72);
       unawaited(
         _player.play().catchError((Object caught) {
           error = '$caught';

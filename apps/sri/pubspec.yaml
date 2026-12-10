@@ -33,8 +33,12 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf
   assets:
-    - assets/images/peacock_feather.png
+    - assets/images/peacock_feather_transparent.png
     - assets/audio/opening_guidance.mp3
     - assets/audio/shambho_loop.mp3
     - assets/audio/recommendation_chime.mp3

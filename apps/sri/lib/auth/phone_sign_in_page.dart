@@ -105,7 +105,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Image.asset(
-                      'assets/images/peacock_feather.png',
+                      'assets/images/peacock_feather_transparent.png',
                       width: 64,
                       height: 64,
                       semanticLabel: 'Sri peacock feather',

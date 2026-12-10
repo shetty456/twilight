@@ -137,8 +137,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
       now,
       session.maxSessionSeconds,
     );
-    final recommended =
-        session.maxSessionSeconds == null ? null : session.plannedSeconds;
+    final recommended = session.maxSessionSeconds == null
+        ? null
+        : session.plannedSeconds;
     final reached = recommended != null && updated >= recommended;
     if (updated != elapsed || reached != recommendationReached) {
       setState(() {
@@ -150,9 +151,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
       recommendationChimed = true;
       final enabled = ref.read(recommendationChimeProvider).valueOrNull == true;
       if (playChime && appInForeground && enabled) {
-        unawaited(audio.playRecommendationChime().catchError((Object error) {
-          debugPrint('Sri duration chime failed: $error');
-        }));
+        unawaited(
+          audio.playRecommendationChime().catchError((Object error) {
+            debugPrint('Sri duration chime failed: $error');
+          }),
+        );
       }
     }
     if (session.expiresAt != null && !now.isBefore(session.expiresAt!)) {
@@ -162,7 +165,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   void _setActiveSession(MeditationSession session, {bool playChant = true}) {
     final sameSession = active?.id == session.id;
-    final startAudio = playChant &&
+    final startAudio =
+        playChant &&
         ref.read(meditationSoundProvider).valueOrNull == true &&
         (active?.id != session.id || !audio.chantReady);
     ticker?.cancel();
@@ -173,7 +177,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
         DateTime.now(),
         session.maxSessionSeconds,
       );
-      recommendationReached = session.maxSessionSeconds != null &&
+      recommendationReached =
+          session.maxSessionSeconds != null &&
           session.plannedSeconds != null &&
           elapsed >= session.plannedSeconds!;
       if (!sameSession) recommendationChimed = recommendationReached;
@@ -230,7 +235,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
       if (mounted) {
         setState(() {
           recoveryFailed = true;
-          message = 'Could not check your session: '
+          message =
+              'Could not check your session: '
               '${error is AppException ? error.message : 'Unexpected response'}. '
               'Retry below.';
           messageIsError = true;
@@ -293,9 +299,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
       final session = await ref.read(trackerRepositoryProvider).start();
       if (mounted) {
         _setActiveSession(session, playChant: false);
-        if (ref.read(meditationSoundProvider).valueOrNull == true) {
-          unawaited(audio.playPreparedChant());
-        }
         return true;
       }
     } catch (error) {
@@ -320,10 +323,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
   }
 
   void _openFirstMeditation() {
-    if ((ref.read(summaryProvider).valueOrNull?.completedSessions ?? 0) > 0) {
-      unawaited(start(skipOpening: true));
-      return;
-    }
     // Begin playback in the dashboard tap handler so Chrome retains the gesture.
     final started = start();
     setState(() {
@@ -342,6 +341,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
 
   void _finishIntroduction() {
     if (!mounted) return;
+    if (active != null &&
+        ref.read(meditationSoundProvider).valueOrNull == true) {
+      unawaited(audio.playPreparedChant());
+    }
     setState(() => showingIntroduction = false);
   }
 
@@ -376,8 +379,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
   Future<void> finish(bool completed) async {
     final session = active;
     if (session == null || busy) return;
-    final completedBefore =
-        ref.read(summaryProvider).valueOrNull?.completedSessions;
+    final completedBefore = ref
+        .read(summaryProvider)
+        .valueOrNull
+        ?.completedSessions;
     final now = DateTime.now();
     if (session.expiresAt != null && !now.isBefore(session.expiresAt!)) {
       await _restoreCurrent();
@@ -402,8 +407,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
     try {
       final saved = completed
           ? await ref
-              .read(trackerRepositoryProvider)
-              .complete(session.id, actual)
+                .read(trackerRepositoryProvider)
+                .complete(session.id, actual)
           : await ref.read(trackerRepositoryProvider).abandon(session.id);
       if (!mounted) return;
       if (saved.status == 'expired') {
@@ -420,8 +425,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
         completedSession = completed ? saved : null;
         firstMeditationCompletion = completed
             ? completedBefore == null
-                ? null
-                : completedBefore == 0
+                  ? null
+                  : completedBefore == 0
             : null;
         message = completed ? null : 'Session ended.';
         messageIsError = false;
@@ -449,7 +454,8 @@ class _TodayPageState extends ConsumerState<TodayPage>
       final summary = await ref.read(summaryProvider.future);
       if (mounted && completedSession?.id == sessionId) {
         setState(
-            () => firstMeditationCompletion = summary.completedSessions == 1);
+          () => firstMeditationCompletion = summary.completedSessions == 1,
+        );
       }
     } catch (error) {
       debugPrint('Sri completion summary check failed: $error');
@@ -499,11 +505,25 @@ class _TodayPageState extends ConsumerState<TodayPage>
       );
     }
     return AnimatedSwitcher(
-      duration: Duration(milliseconds: showingIntroduction ? 550 : 1000),
-      switchInCurve: Curves.easeInOut,
-      switchOutCurve: Curves.easeInOut,
-      transitionBuilder: (child, animation) =>
-          FadeTransition(opacity: animation, child: child),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 650),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        alignment: Alignment.center,
+        children: [...previousChildren, if (currentChild != null) currentChild],
+      ),
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
       child: screen,
     );
   }
@@ -530,8 +550,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
     } else if (checkingCurrent ||
         summary?.isLoading == true ||
         week?.isLoading == true) {
-      todayStatus =
-          _centeredStatus('Getting your practice ready…', loading: true);
+      todayStatus = _centeredStatus(
+        'Getting your practice ready…',
+        loading: true,
+      );
     } else if (summary?.hasError == true || week?.hasError == true) {
       todayStatus = _centeredStatus(
         'Could not load your activity.',
@@ -547,15 +569,18 @@ class _TodayPageState extends ConsumerState<TodayPage>
         onDestinationSelected: (index) => setState(() => tab = index),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.radio_button_checked_outlined),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
             label: 'Today',
           ),
           NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart_rounded),
             label: 'Progress',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person_rounded),
             label: 'Profile',
           ),
         ],
@@ -581,7 +606,7 @@ class _TodayPageState extends ConsumerState<TodayPage>
                       ],
                     )
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(24, 28, 24, 48),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                       children: [
                         if (message != null)
                           Padding(
@@ -612,47 +637,46 @@ class _TodayPageState extends ConsumerState<TodayPage>
     bool loading = false,
     String? action,
     VoidCallback? onPressed,
-  }) =>
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (loading) ...[
-                const CircularProgressIndicator(),
-                const SizedBox(height: 20),
-              ],
-              Text(text, textAlign: TextAlign.center),
-              if (action != null) ...[
-                const SizedBox(height: 12),
-                TextButton(onPressed: onPressed, child: Text(action)),
-              ],
-            ],
-          ),
-        ),
-      );
+  }) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (loading) ...[
+            const CircularProgressIndicator(),
+            const SizedBox(height: 20),
+          ],
+          Text(text, textAlign: TextAlign.center),
+          if (action != null) ...[
+            const SizedBox(height: 12),
+            TextButton(onPressed: onPressed, child: Text(action)),
+          ],
+        ],
+      ),
+    ),
+  );
 
   Widget _meditationScreen() => MeditationSessionScreen(
-        onEnd: () => finish(true),
-        elapsedLabel: durationLabel(elapsed),
-        recommendationReached: recommendationReached,
-        ending: busy,
-        soundOn: audio.playing,
-        soundLoading:
-            audio.chantLoading || (!audio.chantReady && audio.error == null),
-        onToggleSound: _toggleChant,
-        soundError: audio.error == null ? null : "Sound could not play.",
-        onRetrySound: _retryChant,
-        message: messageIsError ? message : null,
-      );
+    onEnd: () => finish(true),
+    elapsedLabel: durationLabel(elapsed),
+    recommendationReached: recommendationReached,
+    ending: busy,
+    soundOn: audio.playing,
+    soundLoading:
+        audio.chantLoading || (!audio.chantReady && audio.error == null),
+    onToggleSound: _toggleChant,
+    soundError: audio.error == null ? null : "Sound could not play.",
+    onRetrySound: _retryChant,
+    message: messageIsError ? message : null,
+  );
 
   Future<void> _retryChant() async {
     try {
       await audio.startChantLoop();
-      await ref.read(profileRepositoryProvider).updatePreferences(
-        {'meditation_sound_enabled': true},
-      );
+      await ref.read(profileRepositoryProvider).updatePreferences({
+        'meditation_sound_enabled': true,
+      });
       ref.invalidate(sriPreferencesProvider);
     } catch (error) {
       if (mounted) {
@@ -668,9 +692,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
     try {
       final enable = !audio.playing;
       await audio.toggleChant();
-      await ref.read(profileRepositoryProvider).updatePreferences(
-        {'meditation_sound_enabled': enable},
-      );
+      await ref.read(profileRepositoryProvider).updatePreferences({
+        'meditation_sound_enabled': enable,
+      });
       ref.invalidate(sriPreferencesProvider);
     } catch (error) {
       if (mounted) {
@@ -697,13 +721,13 @@ class _TodayPageState extends ConsumerState<TodayPage>
   }
 
   Widget _dashboardError(String text) => Center(
-        child: Column(
-          children: [
-            Text(text),
-            TextButton(onPressed: refresh, child: const Text('Retry')),
-          ],
-        ),
-      );
+    child: Column(
+      children: [
+        Text(text),
+        TextButton(onPressed: refresh, child: const Text('Retry')),
+      ],
+    ),
+  );
 
   Widget _dashboard(
     ThemeData theme,
@@ -713,33 +737,11 @@ class _TodayPageState extends ConsumerState<TodayPage>
     final hasPractice = summary.completedSessions > 0;
     final activeDays = days.where((day) => day.completedSessions > 0).length;
     final weekSeconds = days.fold<int>(0, (sum, day) => sum + day.totalSeconds);
-    final todayUtc = DateTime.now().toUtc();
-    final sessionsToday = days
-        .where((day) =>
-            day.date.year == todayUtc.year &&
-            day.date.month == todayUtc.month &&
-            day.date.day == todayUtc.day)
-        .fold<int>(0, (count, day) => count + day.completedSessions);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasPractice)
-          Text('Today', style: theme.textTheme.headlineLarge)
-        else
-          Row(
-            children: [
-              Expanded(
-                  child: Text('Today', style: theme.textTheme.headlineLarge)),
-              Image.asset(
-                'assets/images/peacock_feather.png',
-                width: 40,
-                height: 40,
-                semanticLabel: 'Sri peacock feather',
-              ),
-            ],
-          ),
-        const SizedBox(height: 8),
+        Text('Today', style: theme.textTheme.headlineLarge),
+        const SizedBox(height: 4),
         Text(
           summary.completedSessions == 0
               ? 'Begin your path to stillness.'
@@ -748,46 +750,28 @@ class _TodayPageState extends ConsumerState<TodayPage>
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(height: 22),
-        Center(
-          child: _DashboardRings(
-            todaySeconds: summary.todaySeconds,
-            practiceScore: summary.practiceScore,
-            activeSeconds: active == null ? null : elapsed,
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (MediaQuery.sizeOf(context).height * 0.52).clamp(
+              330.0,
+              420.0,
+            ),
+          ),
+          child: Center(
+            child: _DashboardRings(
+              todaySeconds: summary.todaySeconds,
+              practiceScore: summary.practiceScore,
+              activeSeconds: active == null ? null : elapsed,
+            ),
           ),
         ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
-            Expanded(
-              child: _DashboardMetric(
-                value: durationLabel(summary.todaySeconds),
-                label: hasPractice ? 'Mindful time today' : 'Meditation today',
-                color: SriColors.primaryBlue,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _DashboardMetric(
-                value: hasPractice
-                    ? summary.practiceScore?.value.toString() ?? '—'
-                    : '$sessionsToday',
-                label: hasPractice
-                    ? summary.practiceScore == null
-                        ? '7-day score pending'
-                        : '7-day practice score'
-                    : 'Sessions today',
-                color: SriColors.goalGreen,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
         Center(
           child: SizedBox(
             width: 420,
             child: FilledButton.icon(
-              onPressed: busy ||
+              onPressed:
+                  busy ||
                       checkingCurrent ||
                       recoveryFailed ||
                       !audio.openingReady
@@ -799,10 +783,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
           ),
         ),
         if (hasPractice) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _DashboardCard(
             title: 'Next meditation',
-            icon: Icons.timelapse_rounded,
+            icon: Icons.timelapse_outlined,
             iconColor: SriColors.primaryBlue,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -825,13 +809,15 @@ class _TodayPageState extends ConsumerState<TodayPage>
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           _DashboardCard(
             title: 'Credits',
             onTap: _openCreditHistory,
-            icon: Icons.card_giftcard_rounded,
+            icon: Icons.card_giftcard_outlined,
             iconColor: SriColors.achievementAmber,
-            child: ref.watch(rewardsSummaryProvider).when(
+            child: ref
+                .watch(rewardsSummaryProvider)
+                .when(
                   data: (rewards) => Text(
                     '${rewards.balance} credits available',
                     style: theme.textTheme.titleLarge,
@@ -843,10 +829,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
                   ),
                 ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           _DashboardCard(
             title: 'Weekly consistency',
-            icon: Icons.calendar_today_rounded,
+            icon: Icons.calendar_today_outlined,
             iconColor: SriColors.goalGreen,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -862,19 +848,21 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 _DashboardWeek(days: days),
               ],
             ),
           ),
         ] else ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           _DashboardCard(
             title: 'Your credits',
             onTap: _openCreditHistory,
-            icon: Icons.card_giftcard_rounded,
+            icon: Icons.card_giftcard_outlined,
             iconColor: SriColors.achievementAmber,
-            child: ref.watch(rewardsSummaryProvider).when(
+            child: ref
+                .watch(rewardsSummaryProvider)
+                .when(
                   data: (rewards) {
                     final policy = rewards.creditPolicy;
                     final earnedCopy = policy == null
@@ -886,29 +874,36 @@ class _TodayPageState extends ConsumerState<TodayPage>
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${rewards.balance} credits',
-                            style: theme.textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.brightness == Brightness.dark
-                                  ? SriColors.achievementAmber
-                                  : const Color(0xFF946200),
-                            )),
+                        Text(
+                          '${rewards.balance} credits',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: theme.brightness == Brightness.dark
+                                ? SriColors.achievementAmber
+                                : const Color(0xFF946200),
+                          ),
+                        ),
                         if (!rewards.welcomeAwarded) ...[
                           const SizedBox(height: 4),
                           Text(
-                              rewards.welcomeAmount == null
-                                  ? 'Welcome credits pending'
-                                  : '${rewards.welcomeAmount} welcome credits pending',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              )),
+                            rewards.welcomeAmount == null
+                                ? 'Welcome credits pending'
+                                : '${rewards.welcomeAmount} welcome credits pending',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ],
                         const SizedBox(height: 16),
-                        Text('Earn · $earnedCopy',
-                            style: theme.textTheme.bodyMedium),
+                        Text(
+                          'Earn · $earnedCopy',
+                          style: theme.textTheme.bodyMedium,
+                        ),
                         const SizedBox(height: 8),
-                        Text('Deduct · $deductionCopy',
-                            style: theme.textTheme.bodyMedium),
+                        Text(
+                          'Deduct · $deductionCopy',
+                          style: theme.textTheme.bodyMedium,
+                        ),
                         const SizedBox(height: 8),
                         TextButton.icon(
                           onPressed: _openCreditHistory,
@@ -931,9 +926,9 @@ class _TodayPageState extends ConsumerState<TodayPage>
   }
 
   void _openCreditHistory() {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => const CreditHistoryPage(),
-    ));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const CreditHistoryPage()));
   }
 }
 
@@ -957,46 +952,91 @@ class _DashboardRings extends StatelessWidget {
     final greenDescription = practiceScore != null
         ? '7-day practice score ${practiceScore!.value} of ${practiceScore!.target}.'
         : '7-day practice score unavailable.';
-    return Semantics(
-      label: '${todaySeconds > 0 ? 'Practiced today' : 'No meditation today'}. '
-          '$practicedToday mindful time today. $greenDescription',
-      child: SizedBox(
-        width: 260,
-        height: 260,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            CustomPaint(
-              size: const Size.square(260),
-              painter: _ConcentricRingPainter(
-                greenProgress: greenProgress,
-                practicedToday: todaySeconds > 0,
-              ),
-            ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
+    return Column(
+      children: [
+        Semantics(
+          label:
+              '${todaySeconds > 0 ? 'Practiced today' : 'No meditation today'}. '
+              '$practicedToday mindful time today. $greenDescription',
+          child: SizedBox(
+            width: 252,
+            height: 252,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                Text(
-                  activeSeconds == null
-                      ? practicedToday
-                      : durationLabel(activeSeconds!),
-                  style: theme.textTheme.displayMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: theme.colorScheme.onSurface,
+                CustomPaint(
+                  size: const Size.square(252),
+                  painter: _ConcentricRingPainter(
+                    greenProgress: greenProgress,
+                    practicedToday: todaySeconds > 0,
                   ),
                 ),
-                Text(
-                  activeSeconds == null ? 'PRACTICED TODAY' : 'IN SESSION',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    letterSpacing: 1.6,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                Image.asset(
+                  'assets/images/peacock_feather_transparent.png',
+                  width: 132,
+                  height: 132,
+                  excludeFromSemantics: true,
                 ),
               ],
             ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 18),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      activeSeconds == null
+                          ? practicedToday
+                          : durationLabel(activeSeconds!),
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: SriColors.primaryBlue,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      activeSeconds == null
+                          ? 'Mindful time today'
+                          : 'In session',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      practiceScore?.value.toString() ?? '—',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        color: SriColors.goalGreen,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      practiceScore == null
+                          ? '7-day score pending'
+                          : '7-day practice score',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1012,8 +1052,12 @@ class _ConcentricRingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    void ring(double radius, Color color, double progress,
-        {double trackOpacity = 0.2}) {
+    void ring(
+      double radius,
+      Color color,
+      double progress, {
+      double trackOpacity = 0.2,
+    }) {
       final rect = Rect.fromCircle(center: center, radius: radius);
       canvas.drawCircle(
         center,
@@ -1021,7 +1065,7 @@ class _ConcentricRingPainter extends CustomPainter {
         Paint()
           ..color = color.withValues(alpha: trackOpacity)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 16,
+          ..strokeWidth = 10,
       );
       if (progress <= 0) return;
       canvas.drawArc(
@@ -1032,54 +1076,19 @@ class _ConcentricRingPainter extends CustomPainter {
         Paint()
           ..color = color
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 16
+          ..strokeWidth = 10
           ..strokeCap = StrokeCap.round,
       );
     }
 
-    ring(
-      size.width / 2 - 14,
-      SriColors.primaryBlue,
-      practicedToday ? 1 : 0,
-    );
-    ring(size.width / 2 - 43, SriColors.goalGreen, greenProgress);
+    ring(size.width / 2 - 10, SriColors.primaryBlue, practicedToday ? 1 : 0);
+    ring(size.width / 2 - 34, SriColors.goalGreen, greenProgress);
   }
 
   @override
   bool shouldRepaint(covariant _ConcentricRingPainter old) =>
       old.greenProgress != greenProgress ||
       old.practicedToday != practicedToday;
-}
-
-class _DashboardMetric extends StatelessWidget {
-  const _DashboardMetric({
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-  final String value, label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.headlineMedium?.copyWith(color: color),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _DashboardCard extends StatelessWidget {
@@ -1103,21 +1112,26 @@ class _DashboardCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(icon, color: iconColor, size: 20),
-                  const SizedBox(width: 10),
                   Expanded(
-                      child: Text(title, style: theme.textTheme.titleLarge)),
+                    child: Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(icon, color: iconColor, size: 18),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               child,
             ],
           ),

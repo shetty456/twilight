@@ -147,18 +147,18 @@ class _CountingRepository implements TrackerRepository {
 
   @override
   Future<RewardsSummary> rewardsSummary() async => RewardsSummary(
-        balance: completed ? 1001 : 1000,
-        welcomeAmount: 1000,
-        welcomeAwarded: true,
-        creditPolicy: const CreditPolicy(
-          creditsPerFullMinute: 1,
-          maxCreditableSeconds: 1800,
-          missedDayDebit: 2,
-          minimumBalance: 0,
-          dayBoundary: 'UTC',
-          deductionStartsAfter: 'first_completion',
-        ),
-      );
+    balance: completed ? 1001 : 1000,
+    welcomeAmount: 1000,
+    welcomeAwarded: true,
+    creditPolicy: const CreditPolicy(
+      creditsPerFullMinute: 1,
+      maxCreditableSeconds: 1800,
+      missedDayDebit: 2,
+      minimumBalance: 0,
+      dayBoundary: 'UTC',
+      deductionStartsAfter: 'first_completion',
+    ),
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -167,28 +167,32 @@ class _CountingRepository implements TrackerRepository {
 void main() {
   testWidgets('Today loading indicator uses the screen center', (tester) async {
     final summary = Completer<PracticeSummary>();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-        trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
-        summaryProvider.overrideWith((ref) => summary.future),
-        activityWeekProvider.overrideWith((ref) async => []),
-      ],
-      child: MaterialApp(
-        theme: SriTheme.dark(),
-        home: TodayPage(audioService: _FlowAudioService()),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+          summaryProvider.overrideWith((ref) => summary.future),
+          activityWeekProvider.overrideWith((ref) async => []),
+        ],
+        child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: _FlowAudioService()),
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
     final spinner = find.byType(CircularProgressIndicator);
     expect(spinner, findsOneWidget);
     expect(tester.getCenter(spinner).dy, greaterThan(200));
-    summary.complete(const PracticeSummary(
-      completedSessions: 0,
-      totalSeconds: 0,
-      activeDaysUtc: 0,
-    ));
+    summary.complete(
+      const PracticeSummary(
+        completedSessions: 0,
+        totalSeconds: 0,
+        activeDaysUtc: 0,
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Begin your path to stillness.'), findsOneWidget);
   });
@@ -196,28 +200,32 @@ void main() {
   testWidgets('Today loading and audio retry are centered', (tester) async {
     final summary = Completer<PracticeSummary>();
     final audio = _FailingAudioService();
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-        trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
-        summaryProvider.overrideWith((ref) => summary.future),
-        activityWeekProvider.overrideWith((ref) async => []),
-      ],
-      child: MaterialApp(
-        theme: SriTheme.dark(),
-        home: TodayPage(audioService: audio),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+          summaryProvider.overrideWith((ref) => summary.future),
+          activityWeekProvider.overrideWith((ref) async => []),
+        ],
+        child: MaterialApp(
+          theme: SriTheme.dark(),
+          home: TodayPage(audioService: audio),
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump();
     expect(find.text('Retry audio'), findsOneWidget);
     expect(tester.getCenter(find.text('Retry audio')).dy, greaterThan(250));
     expect(find.text('Begin your path to stillness.'), findsNothing);
-    summary.complete(const PracticeSummary(
-      completedSessions: 0,
-      totalSeconds: 0,
-      activeDaysUtc: 0,
-    ));
+    summary.complete(
+      const PracticeSummary(
+        completedSessions: 0,
+        totalSeconds: 0,
+        activeDaysUtc: 0,
+      ),
+    );
   });
 
   testWidgets('session does not start while chant is loading', (tester) async {
@@ -228,7 +236,7 @@ void main() {
       ProviderScope(
         overrides: [
           sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
+          trackerRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(
           theme: SriTheme.dark(),
@@ -264,7 +272,7 @@ void main() {
       ProviderScope(
         overrides: [
           sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
+          trackerRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(
           theme: SriTheme.dark(),
@@ -283,62 +291,60 @@ void main() {
     await tester.pump();
     expect(repository.startCalls, 1);
     expect(find.text('Begin where you are.'), findsOneWidget);
+    expect(audio.playing, isFalse);
     await tester.pump(const Duration(milliseconds: 1000));
     await tester.pump(const Duration(milliseconds: 1000));
     expect(find.text('End meditation'), findsOneWidget);
+    expect(audio.playing, isTrue);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-      'completion shows saved moment and refreshes exact dashboard time', (
-    tester,
-  ) async {
-    final repository = _CountingRepository();
-    final audio = _FlowAudioService();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
-        ],
-        child: MaterialApp(
-          theme: SriTheme.dark(),
-          home: TodayPage(audioService: audio),
+    'completion shows saved moment and refreshes exact dashboard time',
+    (tester) async {
+      final repository = _CountingRepository();
+      final audio = _FlowAudioService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sriPreferencesProvider.overrideWith(
+              (ref) async => _testPreferences,
+            ),
+            trackerRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: MaterialApp(
+            theme: SriTheme.dark(),
+            home: TodayPage(audioService: audio),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Start meditation'));
-    await tester.pump();
-    await tester.tap(find.text('Skip introduction'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1000));
-    await tester.pump(const Duration(milliseconds: 1000));
-    await tester.tap(find.text('End meditation'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1100));
+      await tester.tap(find.text('Start meditation'));
+      await tester.pump();
+      await tester.tap(find.text('Skip introduction'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.tap(find.text('End meditation'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1100));
 
-    expect(repository.completed, isTrue);
-    expect(find.text('A beautiful beginning.'), findsOneWidget);
-    expect(
-      find.text(durationLabel(repository.savedSeconds)),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1100));
-    expect(find.text('Mindful time today'), findsOneWidget);
-    expect(find.text(durationLabel(repository.savedSeconds)), findsWidgets);
-    expect(find.text('7-day score pending'), findsOneWidget);
-    expect(repository.summaryCalls, greaterThan(1));
-    expect(tester.takeException(), isNull);
-  });
+      expect(repository.completed, isTrue);
+      expect(find.text('A beautiful beginning.'), findsOneWidget);
+      expect(find.text(durationLabel(repository.savedSeconds)), findsOneWidget);
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(find.text('Mindful time today'), findsOneWidget);
+      expect(find.text(durationLabel(repository.savedSeconds)), findsOneWidget);
+      expect(find.text('7-day score pending'), findsOneWidget);
+      expect(repository.summaryCalls, greaterThan(1));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('returning user starts a sitting without repeating introduction',
-      (
-    tester,
-  ) async {
+  testWidgets('returning user hears guidance and can skip it', (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -368,10 +374,12 @@ void main() {
 
     await tester.tap(find.text('Start meditation'));
     await tester.pump();
-    expect(find.text('Begin where you are.'), findsNothing);
+    expect(find.text('Begin where you are.'), findsOneWidget);
+    expect(repository.startCalls, 0);
+    await tester.tap(find.text('Skip introduction'));
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump(const Duration(milliseconds: 1000));
     expect(repository.startCalls, 1);
-    await tester.pump(const Duration(milliseconds: 1000));
-    await tester.pump(const Duration(milliseconds: 1000));
     expect(find.text('End meditation'), findsOneWidget);
     expect(find.text('Start meditation'), findsNothing);
     expect(tester.getSize(find.byType(Scaffold)), const Size(1280, 800));
@@ -391,7 +399,7 @@ void main() {
       ProviderScope(
         overrides: [
           sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
+          trackerRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
       ),
@@ -414,7 +422,7 @@ void main() {
       ProviderScope(
         overrides: [
           sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
+          trackerRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
       ),
@@ -450,8 +458,9 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            sriPreferencesProvider
-                .overrideWith((ref) async => _testPreferences),
+            sriPreferencesProvider.overrideWith(
+              (ref) async => _testPreferences,
+            ),
             trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
             summaryProvider.overrideWith(
               (ref) async => const PracticeSummary(
@@ -468,7 +477,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Begin your path to stillness.'), findsOneWidget);
-      expect(find.text('Sessions today'), findsOneWidget);
+      expect(find.text('Mindful time today'), findsOneWidget);
       expect(find.text('Start meditation'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Your credits'), 250);
       expect(find.text('1000 credits'), findsOneWidget);
@@ -479,17 +488,21 @@ void main() {
   }
 
   testWidgets('welcome copy uses backend credit policy values', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-        trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
-        summaryProvider.overrideWith((ref) async => const PracticeSummary(
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
+          trackerRepositoryProvider.overrideWithValue(_CountingRepository()),
+          summaryProvider.overrideWith(
+            (ref) async => const PracticeSummary(
               completedSessions: 0,
               totalSeconds: 0,
               activeDaysUtc: 0,
-            )),
-        activityWeekProvider.overrideWith((ref) async => []),
-        rewardsSummaryProvider.overrideWith((ref) async => const RewardsSummary(
+            ),
+          ),
+          activityWeekProvider.overrideWith((ref) async => []),
+          rewardsSummaryProvider.overrideWith(
+            (ref) async => const RewardsSummary(
               balance: 500,
               welcomeAmount: 500,
               welcomeAwarded: true,
@@ -501,12 +514,15 @@ void main() {
                 dayBoundary: 'UTC',
                 deductionStartsAfter: 'first_completion',
               ),
-            )),
-      ],
-      child: MaterialApp(
+            ),
+          ),
+        ],
+        child: MaterialApp(
           theme: SriTheme.dark(),
-          home: TodayPage(audioService: _FlowAudioService())),
-    ));
+          home: TodayPage(audioService: _FlowAudioService()),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Your credits'), 250);
     expect(find.text('500 credits'), findsOneWidget);
@@ -553,10 +569,11 @@ void main() {
     expect(find.text('50'), findsOneWidget);
     expect(find.text('7-day practice score'), findsOneWidget);
     expect(
-        find.bySemanticsLabel(RegExp(
-          'No meditation today.*7-day practice score 50 of 100',
-        )),
-        findsOneWidget);
+      find.bySemanticsLabel(
+        RegExp('No meditation today.*7-day practice score 50 of 100'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Next meditation'), findsOneWidget);
     expect(find.text('10:00'), findsWidgets);
     expect(find.text('Current credit balance'), findsNothing);
@@ -571,8 +588,11 @@ void main() {
     final days = List.generate(
       7,
       (index) => ActivityDay(
-        date: DateTime.utc(today.year, today.month, today.day)
-            .subtract(Duration(days: 6 - index)),
+        date: DateTime.utc(
+          today.year,
+          today.month,
+          today.day,
+        ).subtract(Duration(days: 6 - index)),
         totalSeconds: index == 6 ? 125 : 0,
         completedSessions: index == 6 ? 1 : 0,
       ),
@@ -625,7 +645,7 @@ void main() {
       ProviderScope(
         overrides: [
           sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
+          trackerRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(
           theme: SriTheme.dark(),
@@ -659,7 +679,7 @@ void main() {
       ProviderScope(
         overrides: [
           sriPreferencesProvider.overrideWith((ref) async => _testPreferences),
-          trackerRepositoryProvider.overrideWithValue(repository)
+          trackerRepositoryProvider.overrideWithValue(repository),
         ],
         child: MaterialApp(theme: SriTheme.dark(), home: const TodayPage()),
       ),

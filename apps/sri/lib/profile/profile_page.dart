@@ -215,7 +215,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 applicationName: 'Sri',
                 applicationVersion: '0.1.0',
                 applicationIcon: Image.asset(
-                  'assets/images/peacock_feather.png',
+                  'assets/images/peacock_feather_transparent.png',
                   width: 48,
                   height: 48,
                 ),
@@ -258,14 +258,14 @@ class _ProfileHeader extends StatelessWidget {
             backgroundColor: SriColors.primaryBlue.withValues(alpha: 0.12),
             child: ClipOval(
                 child: profile.avatarUrl == null
-                    ? Image.asset('assets/images/peacock_feather.png',
+                    ? Image.asset('assets/images/peacock_feather_transparent.png',
                         width: 48, height: 48, semanticLabel: 'Sri avatar')
                     : Image.network(profile.avatarUrl!,
                         width: 64,
                         height: 64,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Image.asset(
-                              'assets/images/peacock_feather.png',
+                              'assets/images/peacock_feather_transparent.png',
                               width: 48,
                               height: 48,
                             ))),

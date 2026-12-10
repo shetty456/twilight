@@ -95,7 +95,7 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                                     ? const AlwaysStoppedAnimation(1)
                                     : _scale,
                                 child: Image.asset(
-                                  'assets/images/peacock_feather.png',
+                                  'assets/images/peacock_feather_transparent.png',
                                   width: compact ? 144 : 184,
                                   height: compact ? 144 : 184,
                                   excludeFromSemantics: true,

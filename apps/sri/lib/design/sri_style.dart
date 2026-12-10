@@ -6,14 +6,14 @@ abstract final class SriColors {
   static const progressPurple = Color(0xFFA78BFA);
   static const achievementAmber = Color(0xFFFBBF24);
   static const rewardCoral = Color(0xFFFB7185);
-  static const darkBackground = Color(0xFF101114);
-  static const darkSurface = Color(0xFF1C1E23);
+  static const darkBackground = Color(0xFF202124);
+  static const darkSurface = Color(0xFF303134);
   static const primaryText = Color(0xFFF5F7FA);
 
   // Compatibility aliases for existing tracker widgets.
   static const forest = primaryBlue;
   static const sage = goalGreen;
-  static const mist = Color(0xFF292D36);
+  static const mist = Color(0xFF3C4043);
   static const cream = Color(0xFFF5F7FA);
   static const ink = darkBackground;
   static const muted = Color(0xFFA9B1BF);
@@ -43,7 +43,7 @@ abstract final class SriTheme {
           error: dark ? const Color(0xFFFF8C9B) : const Color(0xFFBA1A1A),
         );
     OutlineInputBorder fieldBorder(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: color),
     );
     return ThemeData(
@@ -51,19 +51,23 @@ abstract final class SriTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
-      fontFamily: 'Roboto',
+      fontFamily: 'GoogleSansFlex',
       appBarTheme: AppBarTheme(
         backgroundColor: background,
         scrolledUnderElevation: 0,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: dark ? SriColors.mist : const Color(0xFFE1E9FF),
+        height: 64,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        indicatorColor: Colors.transparent,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -84,34 +88,34 @@ abstract final class SriTheme {
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 56),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(12),
           ),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
       textTheme: const TextTheme(
         displayLarge: TextStyle(
-          fontSize: 72,
+          fontSize: 70,
           fontWeight: FontWeight.w300,
           letterSpacing: -3,
         ),
         displayMedium: TextStyle(
-          fontSize: 48,
+          fontSize: 46,
           fontWeight: FontWeight.w300,
           letterSpacing: -2,
         ),
         headlineLarge: TextStyle(
-          fontSize: 35,
+          fontSize: 33,
           fontWeight: FontWeight.w600,
           letterSpacing: -1,
         ),
         headlineMedium: TextStyle(
-          fontSize: 28,
+          fontSize: 26,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.5,
         ),
-        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        bodyLarge: TextStyle(fontSize: 16, height: 1.45),
+        titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        bodyLarge: TextStyle(fontSize: 15, height: 1.45),
       ),
     );
   }

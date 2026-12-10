@@ -109,14 +109,19 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
-                      28, compact ? 8 : 16, 28, compact ? 24 : 32),
+                    28,
+                    compact ? 8 : 16,
+                    28,
+                    compact ? 24 : 32,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       SizedBox(height: compact ? 28 : 48),
                       Padding(
-                        padding:
-                            EdgeInsets.symmetric(vertical: compact ? 12 : 48),
+                        padding: EdgeInsets.symmetric(
+                          vertical: compact ? 12 : 48,
+                        ),
                         child: Column(
                           children: [
                             AnimatedSlide(
@@ -135,7 +140,7 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                                       ? const AlwaysStoppedAnimation(1)
                                       : _scale,
                                   child: Image.asset(
-                                    'assets/images/peacock_feather.png',
+                                    'assets/images/peacock_feather_transparent.png',
                                     width: compact ? 112 : 152,
                                     height: compact ? 112 : 152,
                                     excludeFromSemantics: true,
@@ -160,10 +165,11 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                               opacity: _leaving ? 0 : 1,
                               duration: const Duration(milliseconds: 650),
                               child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 380),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 380,
+                                ),
                                 child: Text(
-                                  'Find a comfortable place. Close your eyes, relax and meditate for as long as feels natural.',
+                                  'Find a comfortable seat. Rest your hands softly. Gently close your eyes and breathe naturally.',
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
@@ -183,8 +189,9 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                               Text(
                                 _error!,
                                 textAlign: TextAlign.center,
-                                style:
-                                    TextStyle(color: theme.colorScheme.error),
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
                               ),
                               const SizedBox(height: 12),
                             ],
@@ -213,9 +220,11 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                                           Text('Loading sound'),
                                         ],
                                       )
-                                    : Text(_skipping
-                                        ? 'Starting…'
-                                        : 'Skip introduction'),
+                                    : Text(
+                                        _skipping
+                                            ? 'Starting…'
+                                            : 'Skip introduction',
+                                      ),
                               ),
                             ),
                             const SizedBox(height: 14),

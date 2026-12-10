@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../design/sri_style.dart';
@@ -25,15 +23,24 @@ class PostMeditationPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final dark = theme.brightness == Brightness.dark;
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxHeight < 700;
-            final ringSize = compact ? 168.0 : 224.0;
-            return SizedBox(
+            return Container(
               width: constraints.maxWidth,
               height: constraints.maxHeight,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: dark
+                      ? const [Color(0xFF34352D), SriColors.darkBackground]
+                      : const [Color(0xFFFFF7E8), Color(0xFFF5F7FA)],
+                ),
+              ),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   24,
@@ -49,40 +56,41 @@ class PostMeditationPage extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Semantics(
-                                label: 'Meditation completed',
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween(begin: 0, end: 1),
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 1300),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (context, value, child) => SizedBox(
-                                    width: ringSize,
-                                    height: ringSize,
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        CustomPaint(
-                                          size: Size.square(ringSize),
-                                          painter: _CompletionRingsPainter(
-                                            progress: value,
-                                            track: theme.colorScheme.onSurface
-                                                .withValues(alpha: 0.12),
-                                          ),
-                                        ),
-                                        Transform.scale(
-                                          scale: 0.94 + 0.06 * value,
-                                          child: child,
-                                        ),
-                                      ],
+                              TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: 1),
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 700),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, value, child) => Opacity(
+                                  opacity: value,
+                                  child: Transform.translate(
+                                    offset: Offset(0, 18 * (1 - value)),
+                                    child: Transform.scale(
+                                      scale: 0.88 + 0.12 * value,
+                                      child: child,
                                     ),
                                   ),
-                                  child: Image.asset(
-                                    'assets/images/peacock_feather.png',
-                                    width: compact ? 66 : 88,
-                                    height: compact ? 66 : 88,
-                                    semanticLabel: 'Sri peacock feather',
+                                ),
+                                child: Semantics(
+                                  label: 'Meditation completed',
+                                  child: Container(
+                                    width: compact ? 104 : 128,
+                                    height: compact ? 104 : 128,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: SriColors.achievementAmber
+                                          .withValues(
+                                            alpha: dark ? 0.16 : 0.22,
+                                          ),
+                                    ),
+                                    child: Icon(
+                                      Icons.check_rounded,
+                                      size: compact ? 56 : 68,
+                                      color: dark
+                                          ? SriColors.achievementAmber
+                                          : const Color(0xFF9A6500),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -107,23 +115,47 @@ class PostMeditationPage extends StatelessWidget {
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                              SizedBox(height: compact ? 22 : 32),
-                              Text(
-                                duration,
-                                style: theme.textTheme.displayMedium?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                  fontFeatures: [
-                                    const FontFeature.tabularFigures(),
-                                  ],
+                              SizedBox(height: compact ? 28 : 40),
+                              Container(
+                                width: double.infinity,
+                                constraints: const BoxConstraints(
+                                  maxWidth: 320,
                                 ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Time spent with yourself',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 20,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.surface.withValues(
+                                    alpha: 0.82,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      duration,
+                                      style: theme.textTheme.headlineMedium
+                                          ?.copyWith(
+                                            color: theme.colorScheme.onSurface,
+                                            fontWeight: FontWeight.w600,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Time spent with yourself',
+                                      textAlign: TextAlign.center,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -145,8 +177,9 @@ class PostMeditationPage extends StatelessWidget {
                         width: double.infinity,
                         child: FilledButton(
                           onPressed: returning ? null : onReturn,
-                          child:
-                              Text(returning ? 'Updating Today…' : 'Continue'),
+                          child: Text(
+                            returning ? 'Updating Today…' : 'Continue',
+                          ),
                         ),
                       ),
                     ),
@@ -159,48 +192,4 @@ class PostMeditationPage extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CompletionRingsPainter extends CustomPainter {
-  const _CompletionRingsPainter({
-    required this.progress,
-    required this.track,
-  });
-
-  final double progress;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    void ring(double radius, double width, Color color) {
-      final rect = Rect.fromCircle(center: center, radius: radius);
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          ..color = track
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width,
-      );
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        math.pi * 2 * progress,
-        false,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    ring(size.width / 2 - 12, 11, SriColors.primaryBlue);
-    ring(size.width / 2 - 39, 10, SriColors.goalGreen);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CompletionRingsPainter old) =>
-      progress != old.progress || track != old.track;
 }
