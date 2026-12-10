@@ -72,15 +72,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
 
   Future<void> _savePreference(String key, bool enabled) async {
     try {
-      await ref
-          .read(profileRepositoryProvider)
-          .updatePreferences({key: enabled});
+      await ref.read(profileRepositoryProvider).updatePreferences({
+        key: enabled,
+      });
       ref.invalidate(sriPreferencesProvider);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Could not save preference. Try again.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save preference. Try again.')),
+      );
     }
   }
 
@@ -117,10 +117,11 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
         const SizedBox(height: 24),
         if (preferences.hasError) ...[
           _SettingsCard(
-              child: TextButton(
-            onPressed: () => ref.invalidate(sriPreferencesProvider),
-            child: const Text('Could not load preferences. Retry'),
-          )),
+            child: TextButton(
+              onPressed: () => ref.invalidate(sriPreferencesProvider),
+              child: const Text('Could not load preferences. Retry'),
+            ),
+          ),
           const SizedBox(height: 16),
         ],
         SettingsSection(
@@ -132,34 +133,44 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               subtitle: preferences.valueOrNull?.reminderLocalTime == null
                   ? 'Unavailable until reminder delivery is ready'
                   : 'Saved for ${preferences.valueOrNull!.reminderLocalTime} '
-                      '${preferences.valueOrNull!.reminderTimezone} · delivery unavailable',
+                        '${preferences.valueOrNull!.reminderTimezone} · delivery unavailable',
             ),
             SwitchListTile.adaptive(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              secondary: const Icon(Icons.music_note_outlined,
-                  color: SriColors.primaryBlue),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 4,
+              ),
+              secondary: const Icon(
+                Icons.music_note_outlined,
+                color: SriColors.primaryBlue,
+              ),
               title: const Text('Meditation sounds'),
               subtitle: const Text('Play the chant during meditation'),
               value: preferences.valueOrNull?.meditationSoundEnabled ?? false,
               onChanged: preferences.valueOrNull == null
                   ? null
                   : (enabled) =>
-                      _savePreference('meditation_sound_enabled', enabled),
+                        _savePreference('meditation_sound_enabled', enabled),
             ),
             SwitchListTile.adaptive(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              secondary: const Icon(Icons.notifications_active_outlined,
-                  color: SriColors.primaryBlue),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: 4,
+              ),
+              secondary: const Icon(
+                Icons.notifications_active_outlined,
+                color: SriColors.primaryBlue,
+              ),
               title: const Text('Gentle duration chime'),
               subtitle: const Text('Once at your suggested time'),
               value:
                   preferences.valueOrNull?.recommendationChimeEnabled ?? false,
               onChanged: preferences.valueOrNull == null
                   ? null
-                  : (enabled) =>
-                      _savePreference('recommendation_chime_enabled', enabled),
+                  : (enabled) => _savePreference(
+                      'recommendation_chime_enabled',
+                      enabled,
+                    ),
             ),
           ],
         ),
@@ -172,7 +183,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
               title: 'Appearance',
               subtitle:
                   settings.valueOrNull?.appearance.name.toUpperCaseFirst() ??
-                      'Dark',
+                  'Dark',
               onTap: settings.valueOrNull == null
                   ? null
                   : () => _chooseAppearance(settings.valueOrNull!),
@@ -223,6 +234,17 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   const Text(
                     'A quiet place to track your meditation practice.',
                   ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Meditation audio: “Shambho” by Sounds of Isha. © Isha Foundation.',
+                  ),
+                  TextButton(
+                    onPressed: () => _openUrl(
+                      'Shambho',
+                      'https://isha.sadhguru.org/en/blog/article/mystic-chants-shambho',
+                    ),
+                    child: const Text('About the chant'),
+                  ),
                 ],
               ),
             ),
@@ -257,18 +279,25 @@ class _ProfileHeader extends StatelessWidget {
             radius: 32,
             backgroundColor: SriColors.primaryBlue.withValues(alpha: 0.12),
             child: ClipOval(
-                child: profile.avatarUrl == null
-                    ? Image.asset('assets/images/peacock_feather_transparent.png',
-                        width: 48, height: 48, semanticLabel: 'Sri avatar')
-                    : Image.network(profile.avatarUrl!,
-                        width: 64,
-                        height: 64,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Image.asset(
-                              'assets/images/peacock_feather_transparent.png',
-                              width: 48,
-                              height: 48,
-                            ))),
+              child: profile.avatarUrl == null
+                  ? Image.asset(
+                      'assets/images/peacock_feather_transparent.png',
+                      width: 48,
+                      height: 48,
+                      semanticLabel: 'Sri avatar',
+                    )
+                  : Image.network(
+                      profile.avatarUrl!,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Image.asset(
+                        'assets/images/peacock_feather_transparent.png',
+                        width: 48,
+                        height: 48,
+                      ),
+                    ),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -276,10 +305,11 @@ class _ProfileHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    profile.name?.trim().isNotEmpty == true
-                        ? profile.name!
-                        : 'Your profile',
-                    style: theme.textTheme.titleLarge),
+                  profile.name?.trim().isNotEmpty == true
+                      ? profile.name!
+                      : 'Your profile',
+                  style: theme.textTheme.titleLarge,
+                ),
                 const SizedBox(height: 4),
                 Text(
                   profile.verifiedPhone ??
@@ -309,24 +339,24 @@ class SettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-          ),
-          _SettingsCard(
-            child: Column(
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  children[i],
-                ],
-              ],
-            ),
-          ),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 4, bottom: 12),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      ),
+      _SettingsCard(
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const Divider(height: 1),
+              children[i],
+            ],
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _SettingsCard extends StatelessWidget {
@@ -334,12 +364,12 @@ class _SettingsCard extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: child,
-        ),
-      );
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: child,
+    ),
+  );
 }
 
 class SettingsRow extends StatelessWidget {

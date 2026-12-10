@@ -959,13 +959,13 @@ class _DashboardRings extends StatelessWidget {
               '${todaySeconds > 0 ? 'Practiced today' : 'No meditation today'}. '
               '$practicedToday mindful time today. $greenDescription',
           child: SizedBox(
-            width: 252,
-            height: 252,
+            width: 232,
+            height: 232,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 CustomPaint(
-                  size: const Size.square(252),
+                  size: const Size.square(232),
                   painter: _ConcentricRingPainter(
                     greenProgress: greenProgress,
                     practicedToday: todaySeconds > 0,
@@ -973,8 +973,8 @@ class _DashboardRings extends StatelessWidget {
                 ),
                 Image.asset(
                   'assets/images/peacock_feather_transparent.png',
-                  width: 132,
-                  height: 132,
+                  width: 120,
+                  height: 120,
                   excludeFromSemantics: true,
                 ),
               ],

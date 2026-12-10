@@ -72,14 +72,29 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                   children: [
                     Align(
                       alignment: Alignment.centerRight,
-                      child: IconButton(
-                        tooltip:
-                            widget.soundOn ? 'Turn sound off' : 'Turn sound on',
-                        onPressed:
-                            widget.soundLoading ? null : widget.onToggleSound,
-                        icon: Icon(widget.soundOn
-                            ? Icons.volume_up_outlined
-                            : Icons.volume_off_outlined),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          IconButton(
+                            tooltip: widget.soundOn
+                                ? 'Turn sound off'
+                                : 'Turn sound on',
+                            onPressed: widget.soundLoading
+                                ? null
+                                : widget.onToggleSound,
+                            icon: Icon(
+                              widget.soundOn
+                                  ? Icons.volume_up_outlined
+                                  : Icons.volume_off_outlined,
+                            ),
+                          ),
+                          Text(
+                            'Shambho · Sounds of Isha',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     Expanded(
@@ -157,8 +172,9 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                               Text(
                                 widget.soundError!,
                                 textAlign: TextAlign.center,
-                                style:
-                                    TextStyle(color: theme.colorScheme.error),
+                                style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                ),
                               ),
                               if (widget.onRetrySound != null)
                                 TextButton(
@@ -184,9 +200,11 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                         width: double.infinity,
                         child: FilledButton(
                           onPressed: widget.ending ? null : widget.onEnd,
-                          child: Text(widget.ending
-                              ? 'Ending meditation…'
-                              : 'End meditation'),
+                          child: Text(
+                            widget.ending
+                                ? 'Ending meditation…'
+                                : 'End meditation',
+                          ),
                         ),
                       ),
                     ),

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 abstract final class SriColors {
-  static const primaryBlue = Color(0xFF4285FF);
-  static const goalGreen = Color(0xFF34D399);
+  static const primaryBlue = Color(0xFF4285F4);
+  static const goalGreen = Color(0xFF32CDA5);
   static const progressPurple = Color(0xFFA78BFA);
   static const achievementAmber = Color(0xFFFBBF24);
   static const rewardCoral = Color(0xFFFB7185);
