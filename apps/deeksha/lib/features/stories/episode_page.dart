@@ -18,10 +18,12 @@ class EpisodePage extends ConsumerStatefulWidget {
     required this.episode,
     required this.series,
     this.playback,
+    this.autoplay = false,
   });
   final StoryEpisode episode;
   final StorySeries series;
   final StoryPlaybackSession? playback;
+  final bool autoplay;
 
   @override
   ConsumerState<EpisodePage> createState() => _EpisodePageState();
@@ -63,6 +65,7 @@ class _EpisodePageState extends ConsumerState<EpisodePage>
       widget.series,
       widget.episode,
       knownEpisodes: ref.read(episodesProvider(widget.series.id)).valueOrNull,
+      autoplay: widget.autoplay,
     );
     if (mounted) _refresh();
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:network/network.dart';
 import 'package:storage/storage.dart';
 import 'package:deeksha/config/providers.dart';
 import 'package:deeksha/data/origin_google_auth_repository.dart';
@@ -43,6 +44,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          apiConfigProvider.overrideWithValue(ApiConfig.fromBuildEnvironment()),
           seriesProvider.overrideWith(
             (ref) async => const [
               StorySeries(id: 'one', title: 'Evening Stories'),
@@ -117,16 +119,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Continue listening'), findsOneWidget);
-    expect(find.text('Episode 1 · First Chapter'), findsOneWidget);
+    expect(find.text('First Chapter'), findsOneWidget);
+    expect(find.byTooltip('Play'), findsOneWidget);
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
-    expect(find.text('Continue listening'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Continue listening')).dy,
-      lessThan(
-        tester.getTopLeft(find.byKey(const ValueKey('featured-story'))).dy,
-      ),
-    );
+    expect(find.text('Continue listening'), findsNothing);
+    expect(find.byTooltip('Play'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

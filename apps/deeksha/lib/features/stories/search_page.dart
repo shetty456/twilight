@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui/ui.dart';
 
-import '../../app.dart';
 import '../../config/providers.dart';
-import 'series_page.dart';
-import 'story_artwork.dart';
+import 'story_cards.dart';
+import 'story_launch.dart';
 import 'story_loading.dart';
 import 'story_request_error.dart';
 
@@ -17,7 +16,14 @@ class SearchPage extends ConsumerStatefulWidget {
 }
 
 class _SearchPageState extends ConsumerState<SearchPage> {
+  final TextEditingController _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,8 +35,21 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
               child: AppTextField(
+                key: const ValueKey('story-search-field'),
+                controller: _search,
                 hint: 'Search stories',
                 prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _search.clear();
+                          setState(() => _query = '');
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                size: AppTextFieldSize.small,
                 autofocus: false,
                 textInputAction: TextInputAction.search,
                 onChanged: (value) => setState(() => _query = value.trim()),
@@ -77,37 +96,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         itemCount: results.length,
                         itemBuilder: (context, index) {
                           final item = results[index];
-                          return InkWell(
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => SeriesPage(series: item),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AspectRatio(
-                                  aspectRatio: 3 / 4,
-                                  child: StoryArtwork(
-                                    thumbnail:
-                                        item.thumbnailUrl ?? item.thumbnail,
-                                    borderRadius: 10,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  item.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: VelaColors.ink,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          return StoryPosterCard(
+                            width: tileWidth,
+                            series: item,
+                            onTap: () => openSeries(context, item),
+                            onPlay: () => startSeries(context, ref, item),
                           );
                         },
                       );

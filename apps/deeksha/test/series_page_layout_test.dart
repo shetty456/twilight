@@ -20,7 +20,7 @@ class _MemoryStorage implements StorageService {
 }
 
 void main() {
-  testWidgets('Story details uses a compact poster and leaves scroll space', (
+  testWidgets('Story details leads with artwork and leaves scroll space', (
     tester,
   ) async {
     const description =
@@ -62,16 +62,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final poster = find.byType(StoryArtwork).first;
+    final poster = find.byKey(const ValueKey('series-hero'));
     final size = tester.getSize(poster);
-    expect(size, const Size(75, 100));
-    expect(size.width / size.height, closeTo(3 / 4, 0.001));
+    expect(size.width / size.height, closeTo(4 / 3, 0.001));
     expect(
       tester.getTopLeft(find.text('A Story')).dx,
-      greaterThan(tester.getTopRight(poster).dx),
+      tester.getTopLeft(poster).dx,
     );
+    expect(
+      tester.getTopLeft(find.text('A Story')).dy,
+      greaterThan(tester.getBottomLeft(poster).dy),
+    );
+    expect(find.text('Start listening'), findsOneWidget);
     expect(find.text('Story details'), findsNothing);
-    expect(find.byType(BackButton), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
     expect(
       tester.getTopLeft(find.text(description)).dy,
       greaterThan(tester.getBottomLeft(find.text('A Story')).dy),
@@ -84,7 +89,14 @@ void main() {
 
     await tester.drag(find.byType(ListView), const Offset(0, -800));
     await tester.pumpAndSettle();
-    final episode = find.byType(ListTile).last;
+    final episode = find.byKey(const ValueKey('episode-card-chapter-one'));
+    final artwork = find.descendant(
+      of: episode,
+      matching: find.byType(StoryArtwork),
+    );
+    final artworkSize = tester.getSize(artwork);
+    expect(artworkSize.width / artworkSize.height, closeTo(4 / 3, 0.001));
+    expect(find.text('Episode 1'), findsOneWidget);
     expect(700 - tester.getBottomLeft(episode).dy, greaterThan(50));
     expect(tester.takeException(), isNull);
   });

@@ -8,6 +8,7 @@ import 'package:deeksha/stories/models/story_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:network/network.dart';
 import 'package:storage/storage.dart';
 
 class _MemoryStorage implements StorageService {
@@ -32,6 +33,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          apiConfigProvider.overrideWithValue(ApiConfig.fromBuildEnvironment()),
           seriesProvider.overrideWith(
             (ref) async => const [
               StorySeries(id: 'plain', title: 'Plain Story'),
@@ -78,6 +80,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          apiConfigProvider.overrideWithValue(ApiConfig.fromBuildEnvironment()),
           seriesProvider.overrideWith(
             (ref) async => const [
               StorySeries(id: 'one', title: 'Evening Stories'),

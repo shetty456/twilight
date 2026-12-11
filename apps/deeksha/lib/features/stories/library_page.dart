@@ -8,19 +8,14 @@ import '../../app.dart';
 import '../../config/providers.dart';
 import '../../stories/models/story_models.dart';
 import '../listener/listener_library.dart';
-import 'episode_page.dart';
-import 'series_page.dart';
 import 'story_artwork.dart';
 import 'story_cards.dart';
 import 'story_loading.dart';
+import 'story_launch.dart';
 import 'story_request_error.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
-
-  void _openSeries(BuildContext context, StorySeries series) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => SeriesPage(series: series)));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,54 +70,20 @@ class HomePage extends ConsumerWidget {
                   final otherStories = series
                       .where((item) => item.id != featured.id)
                       .toList();
-                  final firstEpisode = ref
-                      .watch(episodesProvider(featured.id))
-                      .valueOrNull
-                      ?.firstOrNull;
+                  final popularStories = otherStories
+                      .where((item) => item.isFeatured)
+                      .toList();
+                  final moreStories = otherStories
+                      .where((item) => !item.isFeatured)
+                      .toList();
                   return [
-                    if (recent.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      const _SectionTitle('Continue listening'),
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: SizedBox(
-                          height: 116,
-                          child: RecentListenCard(
-                            listen: recent.first,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => EpisodePage(
-                                  series: recent.first.series,
-                                  episode: recent.first.episode,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                       child: _FeaturedStory(
                         series: featured,
                         saved: library?.isSaved(featured.id) ?? false,
-                        onOpen: () => _openSeries(context, featured),
-                        onStart: () {
-                          if (firstEpisode == null) {
-                            _openSeries(context, featured);
-                          } else {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => EpisodePage(
-                                  series: featured,
-                                  episode: firstEpisode,
-                                ),
-                              ),
-                            );
-                          }
-                        },
+                        onOpen: () => openSeries(context, featured),
+                        onStart: () => startSeries(context, ref, featured),
                         onSave: libraryState.hasError
                             ? null
                             : () => ref
@@ -130,33 +91,24 @@ class HomePage extends ConsumerWidget {
                                   .toggleSaved(featured),
                       ),
                     ),
-                    if (otherStories.isNotEmpty) ...[
+                    if (popularStories.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      const _SectionTitle('Popular stories'),
+                      const SizedBox(height: 12),
+                      _StoryShelf(
+                        stories: popularStories,
+                        onOpen: (item) => openSeries(context, item),
+                        onPlay: (item) => startSeries(context, ref, item),
+                      ),
+                    ],
+                    if (moreStories.isNotEmpty) ...[
                       const SizedBox(height: 28),
                       const _SectionTitle('More stories'),
                       const SizedBox(height: 12),
-                      LayoutBuilder(
-                        builder: (context, constraints) {
-                          final cardWidth =
-                              (constraints.maxWidth - 20 - 14 * 2) * 3 / 7;
-                          return SizedBox(
-                            height: cardWidth * 4 / 3 + 48,
-                            child: ListView.separated(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                              ),
-                              scrollDirection: Axis.horizontal,
-                              itemCount: otherStories.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 14),
-                              itemBuilder: (context, index) => StoryPosterCard(
-                                width: cardWidth,
-                                series: otherStories[index],
-                                onTap: () =>
-                                    _openSeries(context, otherStories[index]),
-                              ),
-                            ),
-                          );
-                        },
+                      _StoryShelf(
+                        stories: moreStories,
+                        onOpen: (item) => openSeries(context, item),
+                        onPlay: (item) => startSeries(context, ref, item),
                       ),
                     ],
                     const SizedBox(height: 32),
@@ -180,6 +132,40 @@ class HomePage extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _StoryShelf extends StatelessWidget {
+  const _StoryShelf({
+    required this.stories,
+    required this.onOpen,
+    required this.onPlay,
+  });
+
+  final List<StorySeries> stories;
+  final ValueChanged<StorySeries> onOpen;
+  final Future<void> Function(StorySeries) onPlay;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final cardWidth = (constraints.maxWidth - 20 - 14 * 2) * 3 / 7;
+      return SizedBox(
+        height: cardWidth * 4 / 3 + 48,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          scrollDirection: Axis.horizontal,
+          itemCount: stories.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 14),
+          itemBuilder: (context, index) => StoryPosterCard(
+            width: cardWidth,
+            series: stories[index],
+            onTap: () => onOpen(stories[index]),
+            onPlay: () => onPlay(stories[index]),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 StorySeries _selectFeaturedStory(
@@ -221,7 +207,7 @@ class _FeaturedStory extends StatelessWidget {
   final StorySeries series;
   final bool saved;
   final VoidCallback onOpen;
-  final VoidCallback onStart;
+  final Future<void> Function() onStart;
   final VoidCallback? onSave;
 
   @override
@@ -330,7 +316,7 @@ class _FeaturedStory extends StatelessWidget {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        AppButton(
+                        AsyncAppButton(
                           size: AppButtonSize.small,
                           key: const ValueKey('featured-listen'),
                           onPressed: onStart,

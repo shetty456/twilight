@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_spacing.dart';
+import 'app_button.dart';
 
 /// Runs one async action at a time and shows progress until it finishes.
 class AsyncAppButton extends StatefulWidget {
@@ -9,11 +10,13 @@ class AsyncAppButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.size = AppButtonSize.large,
   });
 
   final String label;
   final Future<void> Function()? onPressed;
   final IconData? icon;
+  final AppButtonSize size;
 
   @override
   State<AsyncAppButton> createState() => _AsyncAppButtonState();
@@ -33,16 +36,13 @@ class _AsyncAppButtonState extends State<AsyncAppButton> {
   }
 
   @override
-  Widget build(BuildContext context) => FilledButton.icon(
-        onPressed: _busy || widget.onPressed == null ? null : _run,
-        icon: _busy
-            ? const SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(widget.icon ?? Icons.arrow_forward),
-        label: Text(widget.label),
-      );
+  Widget build(BuildContext context) => AppButton(
+    label: widget.label,
+    icon: widget.icon ?? Icons.arrow_forward,
+    size: widget.size,
+    isLoading: _busy,
+    onPressed: _busy || widget.onPressed == null ? null : _run,
+  );
 }
 
 class AppProgress extends StatelessWidget {
@@ -53,16 +53,16 @@ class AppProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LinearProgressIndicator(value: value),
-          if (label != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(label!, style: Theme.of(context).textTheme.bodyMedium),
-          ],
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      LinearProgressIndicator(value: value),
+      if (label != null) ...[
+        const SizedBox(height: AppSpacing.sm),
+        Text(label!, style: Theme.of(context).textTheme.bodyMedium),
+      ],
+    ],
+  );
 }
 
 /// Blocks interaction while a screen-level operation is running.
@@ -80,28 +80,28 @@ class AppLoadingOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(
-        children: [
-          child,
-          if (loading) ...[
-            const ModalBarrier(dismissible: false, color: Colors.black38),
-            Center(
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(),
-                      if (message != null) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        Text(message!),
-                      ],
-                    ],
-                  ),
-                ),
+    children: [
+      child,
+      if (loading) ...[
+        const ModalBarrier(dismissible: false, color: Colors.black38),
+        Center(
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  if (message != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(message!),
+                  ],
+                ],
               ),
             ),
-          ],
-        ],
-      );
+          ),
+        ),
+      ],
+    ],
+  );
 }

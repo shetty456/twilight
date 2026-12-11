@@ -65,6 +65,37 @@ void main() {
     expect(key.currentState!.validate(), isTrue);
   });
 
+  testWidgets('compact text field matches the small button height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              AppTextField(
+                hint: 'Search',
+                size: AppTextFieldSize.small,
+                prefixIcon: Icon(Icons.search),
+              ),
+              AppButton(
+                label: 'Action',
+                onPressed: null,
+                size: AppButtonSize.small,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(AppTextField)).height, 40);
+    expect(
+      tester.getSize(find.byType(AppTextField)).height,
+      tester.getSize(find.byType(AppButton)).height,
+    );
+  });
+
   testWidgets('shared phone screen owns the OTP steps', (tester) async {
     String? requestedPhone;
     String? verifiedCode;

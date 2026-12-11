@@ -5,37 +5,83 @@ import '../listener/listener_library.dart';
 import '../../stories/models/story_models.dart';
 import 'story_artwork.dart';
 
-class StoryPosterCard extends StatelessWidget {
+class StoryPosterCard extends StatefulWidget {
   const StoryPosterCard({
     super.key,
     required this.width,
     required this.series,
     required this.onTap,
+    this.onPlay,
   });
 
   final double width;
   final StorySeries series;
   final VoidCallback onTap;
+  final Future<void> Function()? onPlay;
+
+  @override
+  State<StoryPosterCard> createState() => _StoryPosterCardState();
+}
+
+class _StoryPosterCardState extends State<StoryPosterCard> {
+  bool _starting = false;
+
+  Future<void> _play() async {
+    if (_starting || widget.onPlay == null) return;
+    setState(() => _starting = true);
+    try {
+      await widget.onPlay!();
+    } finally {
+      if (mounted) setState(() => _starting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: width,
+    width: widget.width,
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AspectRatio(
             aspectRatio: 3 / 4,
-            child: StoryArtwork(
-              thumbnail: series.thumbnailUrl ?? series.thumbnail,
-              borderRadius: 10,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                StoryArtwork(
+                  thumbnail:
+                      widget.series.thumbnailUrl ?? widget.series.thumbnail,
+                  borderRadius: 10,
+                ),
+                if (widget.onPlay != null)
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: SizedBox.square(
+                      dimension: 40,
+                      child: IconButton.filled(
+                        key: ValueKey('play-${widget.series.id}'),
+                        tooltip: 'Listen to ${widget.series.title}',
+                        onPressed: _starting ? null : _play,
+                        icon: _starting
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.play_arrow_rounded),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            series.title,
+            widget.series.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(

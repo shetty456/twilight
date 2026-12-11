@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ui/ui.dart';
 
 import '../../app.dart';
+import '../stories/episode_page.dart';
 import '../stories/library_page.dart';
 import '../stories/search_page.dart';
+import '../stories/story_artwork.dart';
 import '../stories/story_loading.dart';
+import '../stories/story_playback.dart';
+import 'listener_library.dart';
 import 'profile_page.dart';
 
 class ListenerShellLoading extends StatelessWidget {
@@ -17,31 +23,156 @@ class ListenerShellLoading extends StatelessWidget {
   );
 }
 
-class ListenerShell extends StatefulWidget {
+class ListenerShell extends ConsumerStatefulWidget {
   const ListenerShell({super.key});
 
   @override
-  State<ListenerShell> createState() => _ListenerShellState();
+  ConsumerState<ListenerShell> createState() => _ListenerShellState();
 }
 
-class _ListenerShellState extends State<ListenerShell> {
+class _ListenerShellState extends ConsumerState<ListenerShell> {
   int _index = 0;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: IndexedStack(
-      index: _index,
-      children: [
-        const HomePage(),
-        const SearchPage(),
-        ProfilePage(onExplore: () => setState(() => _index = 0)),
-      ],
-    ),
-    bottomNavigationBar: _ListenerNavigationBar(
-      selectedIndex: _index,
-      onSelect: (index) => setState(() => _index = index),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final playback = ref.watch(storyPlaybackProvider);
+    final recent = ref
+        .watch(listenerLibraryProvider)
+        .valueOrNull
+        ?.recent
+        .firstOrNull;
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: [
+          const HomePage(),
+          const SearchPage(),
+          ProfilePage(onExplore: () => setState(() => _index = 0)),
+        ],
+      ),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedBuilder(
+            animation: playback.queue,
+            builder: (context, _) {
+              final series = playback.series ?? recent?.series;
+              final episode = playback.series == null
+                  ? recent?.episode
+                  : playback.currentEpisode;
+              if (series == null || episode == null) {
+                return const SizedBox.shrink();
+              }
+              final active =
+                  playback.series?.id == series.id &&
+                  playback.currentEpisode?.id == episode.id;
+              final duration = active
+                  ? playback.queue.duration.inMilliseconds
+                  : (recent?.durationSeconds ?? 0) * 1000;
+              final position = active
+                  ? playback.queue.position.inMilliseconds
+                  : (recent?.positionSeconds ?? 0) * 1000;
+              final progress = duration > 0
+                  ? (position / duration).clamp(0.0, 1.0)
+                  : 0.0;
+              void open() => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => EpisodePage(
+                    series: series,
+                    episode: episode,
+                    autoplay: !active,
+                  ),
+                ),
+              );
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                child: AppCard(
+                  onTap: open,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 60,
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 8),
+                            SizedBox.square(
+                              dimension: 44,
+                              child: StoryArtwork(
+                                thumbnail:
+                                    series.thumbnailUrl ?? series.thumbnail,
+                                borderRadius: 6,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    series.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    episode.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: VelaColors.plum,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: active && playback.queue.playing
+                                  ? 'Pause'
+                                  : 'Play',
+                              onPressed: () async {
+                                if (!active || !playback.queue.ready) {
+                                  open();
+                                } else if (playback.queue.playing) {
+                                  await playback.pause();
+                                } else {
+                                  playback.queue.play();
+                                }
+                              },
+                              icon: Icon(
+                                active && playback.queue.playing
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                        ),
+                      ),
+                      LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 2,
+                        backgroundColor: VelaColors.blush,
+                        color: VelaColors.apricot,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          _ListenerNavigationBar(
+            selectedIndex: _index,
+            onSelect: (index) => setState(() => _index = index),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ListenerNavigationBar extends StatelessWidget {

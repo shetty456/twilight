@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+enum AppTextFieldSize { small, medium, large }
+
 class AppTextField extends StatelessWidget {
   const AppTextField({
     super.key,
@@ -22,6 +24,7 @@ class AppTextField extends StatelessWidget {
     this.inputFormatters,
     this.autofillHints,
     this.textInputAction,
+    this.size = AppTextFieldSize.large,
   });
 
   final TextEditingController? controller;
@@ -42,10 +45,16 @@ class AppTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
+  final AppTextFieldSize size;
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    final height = switch (size) {
+      AppTextFieldSize.small => 40.0,
+      AppTextFieldSize.medium => 48.0,
+      AppTextFieldSize.large => 64.0,
+    };
+    final field = TextFormField(
       controller: controller,
       obscureText: obscureText,
       validator: validator,
@@ -65,7 +74,26 @@ class AppTextField extends StatelessWidget {
         errorText: errorText,
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,
+        isDense: size == AppTextFieldSize.large ? null : true,
+        contentPadding:
+            size == AppTextFieldSize.large
+                ? null
+                : const EdgeInsets.symmetric(horizontal: 12),
+        prefixIconConstraints:
+            size == AppTextFieldSize.large
+                ? null
+                : BoxConstraints(minWidth: height, minHeight: height),
+        suffixIconConstraints:
+            size == AppTextFieldSize.large
+                ? null
+                : BoxConstraints(minWidth: height, minHeight: height),
       ),
     );
+    if (size == AppTextFieldSize.large ||
+        errorText != null ||
+        validator != null) {
+      return field;
+    }
+    return SizedBox(height: height, child: field);
   }
 }
