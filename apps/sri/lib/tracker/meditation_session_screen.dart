@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui/ui.dart';
 
 /// The quiet, full-screen view shown while a sitting is in progress.
 class MeditationSessionScreen extends StatefulWidget {
@@ -198,13 +199,11 @@ class _MeditationSessionScreenState extends State<MeditationSessionScreen>
                       constraints: const BoxConstraints(maxWidth: 420),
                       child: SizedBox(
                         width: double.infinity,
-                        child: FilledButton(
+                        child: AppButton(
+                          label: 'End meditation',
+                          expanded: true,
                           onPressed: widget.ending ? null : widget.onEnd,
-                          child: Text(
-                            widget.ending
-                                ? 'Ending meditation…'
-                                : 'End meditation',
-                          ),
+                          isLoading: widget.ending,
                         ),
                       ),
                     ),

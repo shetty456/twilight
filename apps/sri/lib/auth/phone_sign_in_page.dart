@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:ui/ui.dart';
 import '../design/sri_style.dart';
 import 'phone_auth.dart';
 
@@ -138,7 +139,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    TextField(
+                    AppTextField(
                       controller: phone,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.done,
@@ -148,13 +149,11 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                         ),
                       ],
                       autofillHints: const [AutofillHints.telephoneNumber],
-                      decoration: const InputDecoration(
-                        hintText: '+91 98765 43210',
-                      ),
+                      hint: '+91 98765 43210',
                       onSubmitted: (_) => submit(),
                     ),
                   ] else
-                    TextField(
+                    AppTextField(
                       controller: code,
                       autofocus: true,
                       keyboardType: TextInputType.number,
@@ -163,9 +162,7 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                         LengthLimitingTextInputFormatter(4),
                       ],
                       autofillHints: const [AutofillHints.oneTimeCode],
-                      decoration: const InputDecoration(
-                        labelText: '4-digit code',
-                      ),
+                      label: '4-digit code',
                       onSubmitted: (_) => submit(),
                     ),
                   if (developmentCode != null) ...[
@@ -180,18 +177,11 @@ class _PhoneSignInPageState extends ConsumerState<PhoneSignInPage> {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  FilledButton(
+                  AppButton(
+                    label: 'Continue',
                     onPressed: busy ? null : submit,
-                    child: busy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text('Continue'),
+                    isLoading: busy,
+                    expanded: true,
                   ),
                   if (submittedPhone != null)
                     TextButton(

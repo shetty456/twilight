@@ -15,6 +15,34 @@ void main() {
     expect(dark.colorScheme.brightness, Brightness.dark);
     expect(light.colorScheme.primary, isNot(equals(dark.colorScheme.primary)));
     expect(light.colorScheme.surface, isNot(equals(dark.colorScheme.surface)));
+    expect(light.scaffoldBackgroundColor, AppColors.lightBackground);
+    expect(light.colorScheme.surface, AppColors.lightSurface);
+    expect(dark.scaffoldBackgroundColor, AppColors.darkBackground);
+    expect(dark.colorScheme.surface, AppColors.darkSurface);
+  });
+
+  test('shared controls use the Sri geometry with app supplied colors', () {
+    final theme = AppTheme.dark(
+      config: const AppThemeConfig(primaryColor: Colors.teal),
+    );
+    final filled = theme.filledButtonTheme.style!;
+    final outlined = theme.outlinedButtonTheme.style!;
+    final input = theme.inputDecorationTheme;
+
+    expect(filled.backgroundColor!.resolve({}), theme.colorScheme.primary);
+    expect(filled.minimumSize!.resolve({}), const Size(0, 56));
+    expect(
+      (filled.shape!.resolve({}) as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(AppSpacing.radiusMd),
+    );
+    expect(
+      (outlined.shape!.resolve({}) as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(AppSpacing.radiusMd),
+    );
+    expect(
+      (input.enabledBorder! as OutlineInputBorder).borderRadius,
+      BorderRadius.circular(AppSpacing.radiusMd),
+    );
   });
 
   testWidgets('AppTextField participates in Form validation', (tester) async {
@@ -37,27 +65,24 @@ void main() {
     expect(key.currentState!.validate(), isTrue);
   });
 
-  testWidgets(
-    'primary button and text field share the regular control height',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: const Scaffold(
-            body: Column(
-              children: [
-                AppTextField(label: 'Phone number'),
-                AppButton(label: 'Continue', onPressed: null, expanded: true),
-              ],
-            ),
+  testWidgets('shared controls use the regular Sri dimensions', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              AppTextField(label: 'Phone number'),
+              AppButton(label: 'Continue', onPressed: null, expanded: true),
+            ],
           ),
         ),
-      );
+      ),
+    );
 
-      expect(tester.getSize(find.byType(AppButton)).height, 56);
-      expect(tester.getSize(find.byType(AppTextField)).height, 56);
-    },
-  );
+    expect(tester.getSize(find.byType(AppButton)).height, 56);
+    expect(tester.getSize(find.byType(AppTextField)).height, 64);
+  });
 
   testWidgets('compact buttons use the small corner radius', (tester) async {
     await tester.pumpWidget(

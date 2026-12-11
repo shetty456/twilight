@@ -4,6 +4,7 @@ import 'package:core/core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:twilight_audio/twilight_audio.dart';
+import 'package:ui/ui.dart';
 import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
 import '../profile/profile_page.dart';
@@ -769,7 +770,10 @@ class _TodayPageState extends ConsumerState<TodayPage>
         Center(
           child: SizedBox(
             width: 420,
-            child: FilledButton.icon(
+            child: AppButton(
+              label: 'Start meditation',
+              icon: Icons.play_arrow_rounded,
+              expanded: true,
               onPressed:
                   busy ||
                       checkingCurrent ||
@@ -777,8 +781,6 @@ class _TodayPageState extends ConsumerState<TodayPage>
                       !audio.openingReady
                   ? null
                   : _openFirstMeditation,
-              icon: const Icon(Icons.play_arrow_rounded, size: 24),
-              label: const Text('Start meditation'),
             ),
           ),
         ),
@@ -1108,34 +1110,28 @@ class _DashboardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
-                  Icon(icon, color: iconColor, size: 18),
-                ],
+                ),
               ),
-              const SizedBox(height: 8),
-              child,
+              Icon(icon, color: iconColor, size: 18),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          child,
+        ],
       ),
     );
   }

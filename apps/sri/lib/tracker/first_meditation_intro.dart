@@ -201,10 +201,6 @@ class _FirstMeditationIntroState extends State<FirstMeditationIntro>
                                 onPressed: _skipping || widget.preparingSession
                                     ? null
                                     : _skip,
-                                style: OutlinedButton.styleFrom(
-                                  shape: const StadiumBorder(),
-                                  minimumSize: const Size(0, 56),
-                                ),
                                 child: widget.preparingSession
                                     ? const Row(
                                         mainAxisSize: MainAxisSize.min,

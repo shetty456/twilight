@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ui/ui.dart';
 
 import '../design/sri_style.dart';
 
@@ -175,11 +176,11 @@ class PostMeditationPage extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 420),
                       child: SizedBox(
                         width: double.infinity,
-                        child: FilledButton(
+                        child: AppButton(
+                          label: 'Continue',
+                          expanded: true,
                           onPressed: returning ? null : onReturn,
-                          child: Text(
-                            returning ? 'Updating Today…' : 'Continue',
-                          ),
+                          isLoading: returning,
                         ),
                       ),
                     ),

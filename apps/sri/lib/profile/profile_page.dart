@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:ui/ui.dart';
 import '../auth/phone_auth.dart';
 import '../design/sri_style.dart';
 import 'profile_repository.dart';
@@ -363,12 +364,9 @@ class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.child});
   final Widget child;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: child,
-    ),
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: child,
   );
 }
 

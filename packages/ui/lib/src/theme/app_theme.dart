@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_control_styles.dart';
 import 'app_text_styles.dart';
 import 'app_spacing.dart';
 
@@ -31,15 +32,23 @@ abstract final class AppTheme {
     AppThemeConfig config,
     Color? primaryColor,
   ) {
+    final dark = brightness == Brightness.dark;
+    final background =
+        dark ? AppColors.darkBackground : AppColors.lightBackground;
+    final surface = dark ? AppColors.darkSurface : AppColors.lightSurface;
     final scheme = ColorScheme.fromSeed(
       seedColor: primaryColor ?? config.primaryColor,
       brightness: brightness,
+    ).copyWith(
+      surface: surface,
+      onSurface: dark ? AppColors.darkForeground : AppColors.lightForeground,
+      outlineVariant: dark ? AppColors.darkOutline : AppColors.lightOutline,
     );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: config.fontFamily,
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: background,
       textTheme: TextTheme(
         displayLarge: AppTextStyles.headline1.copyWith(color: scheme.onSurface),
         displayMedium: AppTextStyles.headline2.copyWith(
@@ -56,57 +65,22 @@ abstract final class AppTheme {
         labelLarge: AppTextStyles.button.copyWith(color: scheme.onPrimary),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: background,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: AppTextStyles.title.copyWith(color: scheme.onSurface),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: scheme.surface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        constraints: const BoxConstraints(minHeight: 56),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 56),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          textStyle: AppTextStyles.button,
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 56),
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          textStyle: AppTextStyles.button,
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, 44),
-          textStyle: AppTextStyles.button,
-        ),
-      ),
+      inputDecorationTheme: AppControlStyles.inputs(scheme),
+      filledButtonTheme: AppControlStyles.filledButtons(scheme),
+      outlinedButtonTheme: AppControlStyles.outlinedButtons(scheme),
+      textButtonTheme: AppControlStyles.textButtons(scheme),
       cardTheme: CardThemeData(
         color: scheme.surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
     );

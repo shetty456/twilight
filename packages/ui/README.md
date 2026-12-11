@@ -19,7 +19,7 @@ MaterialApp(
 );
 ```
 
-The existing `AppTheme.light(primaryColor: ...)` API remains available. Shared widgets read colors and text styles from `Theme.of(context)`; apps should prefer the theme's `ColorScheme` over fixed colors.
+The existing `AppTheme.light(primaryColor: ...)` API remains available. The shared theme supplies charcoal dark surfaces, a matching light surface palette, and common button and field geometry. Apps can supply their brand color and font, and can override a control only for a deliberate product-specific need. Shared widgets read colors and text styles from `Theme.of(context)`; apps should prefer the theme's `ColorScheme` over fixed colors.
 
 ## Components
 
@@ -40,5 +40,7 @@ For form validation, place `AppTextField` or `AppDropdown` inside a `Form` and p
 `AppSkeletonCard` and `AppSkeletonGrid` provide ready-made placeholders when a screen cannot render its real layout without data.
 
 Use `AppBottomSheet.show(context, builder: ...)` for app-specific sheet content. It handles keyboard insets, scrolling, height, safe area, and the drag handle. `AppConfirmationSheet.show` uses the same shell for decisions and accepts optional warning text and extra content.
+
+Build product-specific card content inside `AppCard` rather than creating another `Card` plus padding and tap handling. `AppCard` supports `padding`, `margin`, and `onTap`; the shared theme supplies its surface and corner shape.
 
 Use `AsyncAppButton` for actions that return a `Future`; it disables itself until the action completes. `AppLoadingOverlay` blocks a screen during a longer operation. `AppOfflineBanner` receives connection state from the app or network package. `AppAvatar` displays an initial or icon when the image URL is absent or fails to load.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ui/ui.dart';
 
 import '../design/sri_style.dart';
 import 'tracker_repository.dart';
@@ -54,18 +55,18 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
   }
 
   Widget _status(Widget child) => ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [SizedBox(height: 440, child: Center(child: child))],
-      );
+    physics: const AlwaysScrollableScrollPhysics(),
+    children: [SizedBox(height: 440, child: Center(child: child))],
+  );
 
   Widget _retry() => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('Could not load credits.'),
-          const SizedBox(height: 8),
-          TextButton(onPressed: _refresh, child: const Text('Retry')),
-        ],
-      );
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text('Could not load credits.'),
+      const SizedBox(height: 8),
+      TextButton(onPressed: _refresh, child: const Text('Retry')),
+    ],
+  );
 
   Widget _content(RewardsSummary rewards, List<CreditTransaction> ledger) {
     final theme = Theme.of(context);
@@ -83,47 +84,55 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
       children: [
         Text('Your credits', style: theme.textTheme.headlineLarge),
         const SizedBox(height: 8),
-        Text('A record of credits added and used.',
-            style: theme.textTheme.bodyLarge
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          'A record of credits added and used.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 24),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Current balance', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 8),
-                Text('${rewards.balance}',
-                    style: theme.textTheme.displayMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: SriColors.primaryBlue)),
-                Text('credits', style: theme.textTheme.bodyMedium),
-              ],
-            ),
+        AppCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Current balance', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Text(
+                '${rewards.balance}',
+                style: theme.textTheme.displayMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: SriColors.primaryBlue,
+                ),
+              ),
+              Text('credits', style: theme.textTheme.bodyMedium),
+            ],
           ),
         ),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(
+        Row(
+          children: [
+            Expanded(
               child: _TotalCard(
-            label: 'Total earned',
-            amount:
-                rewards.totalEarned == null ? '—' : '+${rewards.totalEarned}',
-            color: _earnedColor(theme),
-          )),
-          const SizedBox(width: 12),
-          Expanded(
+                label: 'Total earned',
+                amount: rewards.totalEarned == null
+                    ? '—'
+                    : '+${rewards.totalEarned}',
+                color: _earnedColor(theme),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: _TotalCard(
-            label: 'Total deducted',
-            amount: rewards.totalDeducted == null
-                ? '—'
-                : '−${rewards.totalDeducted}',
-            color: theme.colorScheme.error,
-          )),
-        ]),
+                label: 'Total deducted',
+                amount: rewards.totalDeducted == null
+                    ? '—'
+                    : '−${rewards.totalDeducted}',
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 28),
         Text('Transactions', style: theme.textTheme.titleLarge),
         const SizedBox(height: 16),
@@ -135,7 +144,9 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
               ButtonSegment(value: _CreditFilter.all, label: Text('All')),
               ButtonSegment(value: _CreditFilter.earned, label: Text('Earned')),
               ButtonSegment(
-                  value: _CreditFilter.deducted, label: Text('Deducted')),
+                value: _CreditFilter.deducted,
+                label: Text('Deducted'),
+              ),
               ButtonSegment(value: _CreditFilter.spent, label: Text('Spent')),
             ],
             selected: {filter},
@@ -145,8 +156,7 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
         ),
         const SizedBox(height: 18),
         if (filtered.isEmpty)
-          Card(
-              child: Padding(
+          AppCard(
             padding: const EdgeInsets.all(24),
             child: Text(switch (filter) {
               _CreditFilter.all => 'No credit transactions yet.',
@@ -154,23 +164,23 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
               _CreditFilter.deducted => 'No deductions yet.',
               _CreditFilter.spent => 'No credits spent yet.',
             }),
-          ))
+          )
         else
           for (final group in groups.entries) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
               child: Text(group.key, style: theme.textTheme.titleMedium),
             ),
-            Card(
+            AppCard(
               margin: const EdgeInsets.only(bottom: 16),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(children: [
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                children: [
                   for (var i = 0; i < group.value.length; i++) ...[
                     if (i > 0) const Divider(height: 1),
                     _TransactionRow(entry: group.value[i]),
                   ],
-                ]),
+                ],
               ),
             ),
           ],
@@ -180,27 +190,30 @@ class _CreditHistoryPageState extends ConsumerState<CreditHistoryPage> {
 }
 
 class _TotalCard extends StatelessWidget {
-  const _TotalCard(
-      {required this.label, required this.amount, required this.color});
+  const _TotalCard({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
   final String label, amount;
   final Color color;
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(amount,
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineMedium
-                    ?.copyWith(color: color)),
-            const SizedBox(height: 4),
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-          ]),
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          amount,
+          style: Theme.of(
+            context,
+          ).textTheme.headlineMedium?.copyWith(color: color),
         ),
-      );
+        const SizedBox(height: 4),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    ),
+  );
 }
 
 class _TransactionRow extends StatelessWidget {
@@ -216,8 +229,8 @@ class _TransactionRow extends StatelessWidget {
     final color = isWelcome
         ? _welcomeColor(theme)
         : entry.amount >= 0
-            ? _earnedColor(theme)
-            : theme.colorScheme.error;
+        ? _earnedColor(theme)
+        : theme.colorScheme.error;
     final label = switch (entry.reason) {
       'welcome' => 'Welcome credits',
       'session' => 'Meditation session',
@@ -228,33 +241,43 @@ class _TransactionRow extends StatelessWidget {
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(children: [
-        Icon(
+      child: Row(
+        children: [
+          Icon(
             isWelcome
                 ? Icons.stars_rounded
                 : entry.amount >= 0
-                    ? Icons.add_circle_outline
-                    : Icons.remove_circle_outline,
-            color: color),
-        const SizedBox(width: 12),
-        Expanded(
+                ? Icons.add_circle_outline
+                : Icons.remove_circle_outline,
+            color: color,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: theme.textTheme.titleMedium),
-            Text(
-                entry.reason == 'missed_day' && entry.activityDate != null
-                    ? '$time · ${entry.activityDate!.day} ${_months[entry.activityDate!.month - 1].substring(0, 3)} (UTC)'
-                    : time,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          ],
-        )),
-        const SizedBox(width: 8),
-        Text('${entry.amount > 0 ? '+' : ''}${entry.amount}',
-            style: theme.textTheme.titleMedium
-                ?.copyWith(color: color, fontWeight: FontWeight.w700)),
-      ]),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: theme.textTheme.titleMedium),
+                Text(
+                  entry.reason == 'missed_day' && entry.activityDate != null
+                      ? '$time · ${entry.activityDate!.day} ${_months[entry.activityDate!.month - 1].substring(0, 3)} (UTC)'
+                      : time,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${entry.amount > 0 ? '+' : ''}${entry.amount}',
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

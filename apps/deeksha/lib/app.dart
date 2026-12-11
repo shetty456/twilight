@@ -47,32 +47,33 @@ class DeekshaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final title = ref.watch(productNameProvider);
     final base = AppTheme.dark(primaryColor: VelaColors.action);
+    final scheme = base.colorScheme.copyWith(
+      primary: VelaColors.action,
+      onPrimary: VelaColors.onAction,
+      primaryContainer: VelaColors.raised,
+      onPrimaryContainer: VelaColors.ink,
+      secondary: VelaColors.apricot,
+      onSecondary: VelaColors.cream,
+      secondaryContainer: VelaColors.raised,
+      onSecondaryContainer: VelaColors.ink,
+      surface: VelaColors.cream,
+      onSurface: VelaColors.ink,
+      surfaceDim: VelaColors.cream,
+      surfaceBright: VelaColors.raised,
+      surfaceContainerLowest: VelaColors.cream,
+      surfaceContainerLow: VelaColors.surface,
+      surfaceContainer: VelaColors.surface,
+      surfaceContainerHigh: VelaColors.raised,
+      surfaceContainerHighest: VelaColors.raised,
+      onSurfaceVariant: VelaColors.plum,
+      outline: const Color(0xFF6A5363),
+      outlineVariant: const Color(0xFF483846),
+      inverseSurface: VelaColors.ink,
+      onInverseSurface: VelaColors.cream,
+      surfaceTint: Colors.transparent,
+    );
     final theme = base.copyWith(
-      colorScheme: base.colorScheme.copyWith(
-        primary: VelaColors.action,
-        onPrimary: VelaColors.onAction,
-        primaryContainer: VelaColors.raised,
-        onPrimaryContainer: VelaColors.ink,
-        secondary: VelaColors.apricot,
-        onSecondary: VelaColors.cream,
-        secondaryContainer: VelaColors.raised,
-        onSecondaryContainer: VelaColors.ink,
-        surface: VelaColors.cream,
-        onSurface: VelaColors.ink,
-        surfaceDim: VelaColors.cream,
-        surfaceBright: VelaColors.raised,
-        surfaceContainerLowest: VelaColors.cream,
-        surfaceContainerLow: VelaColors.surface,
-        surfaceContainer: VelaColors.surface,
-        surfaceContainerHigh: VelaColors.raised,
-        surfaceContainerHighest: VelaColors.raised,
-        onSurfaceVariant: VelaColors.plum,
-        outline: const Color(0xFF6A5363),
-        outlineVariant: const Color(0xFF483846),
-        inverseSurface: VelaColors.ink,
-        onInverseSurface: VelaColors.cream,
-        surfaceTint: Colors.transparent,
-      ),
+      colorScheme: scheme,
       scaffoldBackgroundColor: VelaColors.cream,
       appBarTheme: const AppBarTheme(
         backgroundColor: VelaColors.cream,
@@ -109,58 +110,29 @@ class DeekshaApp extends ConsumerWidget {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: VelaColors.surface,
-        labelStyle: const TextStyle(color: VelaColors.plum),
-        floatingLabelStyle: const TextStyle(color: VelaColors.ink),
-        hintStyle: const TextStyle(color: VelaColors.plum),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF8A6C7E)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF8A6C7E)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: VelaColors.ink, width: 2),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 18,
-        ),
-      ),
+      inputDecorationTheme:
+          AppControlStyles.inputs(
+            scheme,
+            fillColor: VelaColors.surface,
+            enabledBorderColor: const Color(0xFF8A6C7E),
+            focusedBorderColor: VelaColors.ink,
+          ).copyWith(
+            labelStyle: const TextStyle(color: VelaColors.plum),
+            floatingLabelStyle: const TextStyle(color: VelaColors.ink),
+            hintStyle: const TextStyle(color: VelaColors.plum),
+          ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: VelaColors.ink,
         selectionColor: VelaColors.blush,
         selectionHandleColor: VelaColors.apricot,
       ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: VelaColors.action,
-          foregroundColor: VelaColors.onAction,
-          minimumSize: const Size(0, 56),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-        ),
+      filledButtonTheme: AppControlStyles.filledButtons(scheme),
+      outlinedButtonTheme: AppControlStyles.outlinedButtons(
+        scheme,
+        foregroundColor: VelaColors.apricot,
+        borderColor: const Color(0xFF6A4C5A),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: VelaColors.apricot,
-          side: const BorderSide(color: Color(0xFF6A4C5A)),
-          minimumSize: const Size(0, 56),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-          ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-        ),
-      ),
+      textButtonTheme: AppControlStyles.textButtons(scheme),
     );
     return MaterialApp(
       title: title,
