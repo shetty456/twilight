@@ -12,6 +12,69 @@ enum AppOtpStyle { field, boxes }
 typedef AppRequestCode = Future<String?> Function(String phone);
 typedef AppVerifyCode = Future<void> Function(String phone, String code);
 
+/// Shared entry point for choosing an available sign-in method.
+class AppAuthMethodScreen extends StatelessWidget {
+  const AppAuthMethodScreen({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onGoogleTap,
+    this.onPhoneTap,
+    this.phoneUnavailableMessage,
+    this.onTermsTap,
+    this.onPrivacyTap,
+  });
+
+  final Widget icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onGoogleTap;
+  final VoidCallback? onPhoneTap;
+  final String? phoneUnavailableMessage;
+  final VoidCallback? onTermsTap;
+  final VoidCallback? onPrivacyTap;
+
+  @override
+  Widget build(BuildContext context) => AppAuthShell(
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
+    centered: false,
+    footer:
+        onTermsTap == null && onPrivacyTap == null
+            ? null
+            : AppAuthLegal(onTermsTap: onTermsTap, onPrivacyTap: onPrivacyTap),
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          label: 'Continue with Google',
+          onPressed: onGoogleTap,
+          expanded: true,
+        ),
+        const SizedBox(height: 12),
+        AppButton(
+          key: const ValueKey('phone-sign-in-choice'),
+          onPressed: onPhoneTap,
+          variant: AppButtonVariant.secondary,
+          icon: Icons.phone_outlined,
+          label: 'Continue with phone',
+          expanded: true,
+        ),
+        if (phoneUnavailableMessage != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            phoneUnavailableMessage!,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
 /// Shared auth layout. Product identity and authentication actions come from the app.
 class AppAuthShell extends StatelessWidget {
   const AppAuthShell({

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:core/core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:network/network.dart';
 import 'package:storage/storage.dart';
 import 'design/sri_style.dart';
 import 'auth/phone_auth.dart';
 import 'auth/phone_sign_in_page.dart';
+import 'auth/google_sign_in_page.dart';
+import 'package:ui/ui.dart';
 import 'profile/profile_settings.dart';
 import 'profile/profile_repository.dart';
 import 'tracker/today_page.dart';
@@ -54,14 +58,55 @@ class SriApp extends ConsumerWidget {
       title: 'Sri',
       theme: SriTheme.light(),
       darkTheme: SriTheme.dark(),
-      themeMode: ref.watch(profileSettingsProvider).valueOrNull?.appearance ??
+      themeMode:
+          ref.watch(profileSettingsProvider).valueOrNull?.appearance ??
           ThemeMode.dark,
       debugShowCheckedModeBanner: false,
-      home: ref.watch(sriSessionProvider).when(
-            data: (signedIn) =>
-                signedIn ? const TodayPage() : const PhoneSignInPage(),
+      home: ref
+          .watch(sriSessionProvider)
+          .when(
+            data: (signedIn) => signedIn
+                ? const TodayPage()
+                : Builder(
+                    builder: (context) {
+                      final api = ref.watch(apiConfigProvider);
+                      final googleAvailable =
+                          !kIsWeb &&
+                          (defaultTargetPlatform != TargetPlatform.iOS ||
+                              const String.fromEnvironment(
+                                'GOOGLE_IOS_CLIENT_ID',
+                              ).isNotEmpty);
+                      return AppAuthMethodScreen(
+                        icon: Image.asset(
+                          'assets/images/peacock_feather_transparent.png',
+                          width: 64,
+                          height: 64,
+                        ),
+                        title: 'Grow within.',
+                        subtitle: 'Sign in to keep your practice close.',
+                        onGoogleTap: googleAvailable
+                            ? () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SriGoogleSignInPage(),
+                                ),
+                              )
+                            : null,
+                        onPhoneTap: api.environment.isDevelopment
+                            ? () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const PhoneSignInPage(),
+                                ),
+                              )
+                            : null,
+                        phoneUnavailableMessage: api.environment.isDevelopment
+                            ? null
+                            : 'Phone sign-in will be available when SMS is ready.',
+                      );
+                    },
+                  ),
             loading: () => const Scaffold(
-                body: Center(child: CircularProgressIndicator())),
+              body: Center(child: CircularProgressIndicator()),
+            ),
             error: (_, __) => Scaffold(
               body: Center(
                 child: TextButton(

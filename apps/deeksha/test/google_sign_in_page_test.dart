@@ -87,7 +87,9 @@ class _Adapter implements HttpClientAdapter {
   ResponseBody _json(Object data) => ResponseBody.fromString(
     jsonEncode(data),
     200,
-    headers: {Headers.contentTypeHeader: ['application/json']},
+    headers: {
+      Headers.contentTypeHeader: ['application/json'],
+    },
   );
 
   @override
@@ -106,20 +108,24 @@ void main() {
     final dio = Dio(BaseOptions(baseUrl: config.baseUrl))
       ..httpClientAdapter = _Adapter();
     final library = ListenerLibraryController(Future.value(_MemoryStorage()));
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        apiConfigProvider.overrideWithValue(config),
-        authTokenStoreProvider.overrideWithValue(tokens),
-        dioClientProvider.overrideWithValue(
-          DioClient(config, dio: dio, tokenStore: tokens),
-        ),
-        googleIdentityProvider.overrideWithValue(_Google()),
-        listenerLibraryProvider.overrideWith((ref) => library),
-      ],
-      child: const DeekshaApp(),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiConfigProvider.overrideWithValue(config),
+          authTokenStoreProvider.overrideWithValue(tokens),
+          dioClientProvider.overrideWithValue(
+            DioClient(config, dio: dio, tokenStore: tokens),
+          ),
+          googleIdentityProvider.overrideWithValue(_Google()),
+          listenerLibraryProvider.overrideWith((ref) => library),
+        ],
+        child: const DeekshaApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('google-sign-in')));
     await tester.pumpAndSettle();
     expect(find.byType(ListenerShell), findsOneWidget);
@@ -131,7 +137,7 @@ void main() {
     expect(find.text('listener@example.com'), findsOneWidget);
   });
 
-  testWidgets('logged-out app opens Google sign-in by default', (tester) async {
+  testWidgets('logged-out app offers Google and phone sign-in', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -148,8 +154,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(GoogleSignInPage), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue with phone'), findsOneWidget);
+    expect(find.byType(GoogleSignInPage), findsNothing);
     expect(find.byType(PhoneSignInPage), findsNothing);
+    await tester.tap(find.text('Continue with phone'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PhoneSignInPage), findsOneWidget);
   });
 
   for (final height in [568.0, 844.0]) {

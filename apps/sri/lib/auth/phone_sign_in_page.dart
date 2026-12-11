@@ -38,8 +38,12 @@ class PhoneSignInPage extends ConsumerWidget {
     ),
     title: 'Grow within.',
     onRequestCode: (phone) => ref.read(phoneAuthProvider).requestCode(phone),
-    onVerifyCode: (phone, code) =>
-        ref.read(sriSessionProvider.notifier).verify(phone, code),
+    onVerifyCode: (phone, code) async {
+      await ref.read(sriSessionProvider.notifier).verify(phone, code);
+      if (context.mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    },
     onTermsTap: () => _openLegal(context, 'Terms of Service', termsUrl),
     onPrivacyTap: () => _openLegal(context, 'Privacy Policy', privacyUrl),
   );

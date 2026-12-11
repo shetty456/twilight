@@ -46,9 +46,7 @@ final storiesRepositoryProvider = Provider<OriginStoriesRepository>((ref) {
 final sessionProvider =
     StateNotifierProvider<SessionController, AsyncValue<bool>>((ref) {
       return SessionController(
-        ProductConfig.googleAuthEnabled
-            ? ref.watch(googleAuthRepositoryProvider)
-            : null,
+        ref.watch(googleAuthRepositoryProvider),
         ref.watch(phoneAuthRepositoryProvider),
         ref,
       );
@@ -64,7 +62,7 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
     restore();
   }
 
-  final OriginGoogleAuthRepository? _repository;
+  final OriginGoogleAuthRepository _repository;
   final OriginPhoneAuthRepository _phoneRepository;
   final Ref _ref;
 
@@ -76,13 +74,11 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
 
   Future<void> restore() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      _repository?.hasSession ?? _phoneRepository.hasSession,
-    );
+    state = await AsyncValue.guard(_phoneRepository.hasSession);
   }
 
   Future<bool> signInWithGoogle() async {
-    final completed = await _repository!.signIn();
+    final completed = await _repository.signIn();
     if (!completed) return false;
     _refreshStories();
     _ref.invalidate(signedInProfileProvider);
@@ -98,11 +94,7 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
   }
 
   Future<void> signOut() async {
-    if (_repository case final google?) {
-      await google.signOut();
-    } else {
-      await _phoneRepository.signOut();
-    }
+    await _repository.signOut();
     _ref.invalidate(signedInProfileProvider);
     state = const AsyncData(false);
   }

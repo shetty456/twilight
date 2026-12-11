@@ -50,7 +50,14 @@ class GoogleSignInPage extends ConsumerWidget {
       unavailableMessage: kIsWeb
           ? 'Google sign-in is not yet available on the web.'
           : 'Google sign-in is being configured.',
-      onSignIn: () => ref.read(sessionProvider.notifier).signInWithGoogle(),
+      onSignIn: () async {
+        final completed = await ref
+            .read(sessionProvider.notifier)
+            .signInWithGoogle();
+        if (completed && context.mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      },
     );
   }
 }

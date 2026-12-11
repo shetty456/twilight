@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:core/core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:network/network.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:ui/ui.dart';
 
@@ -157,9 +160,52 @@ class _AuthGate extends ConsumerWidget {
         .when(
           data: (signedIn) => signedIn
               ? const ListenerShell()
-              : ProductConfig.googleAuthEnabled
-              ? const GoogleSignInPage()
-              : const PhoneSignInPage(),
+              : Builder(
+                  builder: (context) {
+                    final config = ref.watch(apiConfigProvider);
+                    final googleAvailable =
+                        ProductConfig.googleAuthEnabled &&
+                        ProductConfig.googleServerClientId.isNotEmpty &&
+                        !kIsWeb &&
+                        (defaultTargetPlatform != TargetPlatform.iOS ||
+                            ProductConfig.googleIosClientId.isNotEmpty);
+                    return AppAuthMethodScreen(
+                      icon: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: const BoxDecoration(
+                          color: VelaColors.blush,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.nightlight_round,
+                          size: 30,
+                          color: VelaColors.apricot,
+                        ),
+                      ),
+                      title: 'Settle in.',
+                      subtitle:
+                          'Welcome to Deeksha. Sign in to save the stories you love.',
+                      onGoogleTap: googleAvailable
+                          ? () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const GoogleSignInPage(),
+                              ),
+                            )
+                          : null,
+                      onPhoneTap: config.environment.isDevelopment
+                          ? () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const PhoneSignInPage(),
+                              ),
+                            )
+                          : null,
+                      phoneUnavailableMessage: config.environment.isDevelopment
+                          ? null
+                          : 'Phone sign-in will be available when SMS is ready.',
+                    );
+                  },
+                ),
           loading: () => const ListenerShellLoading(),
           error: (_, __) => Scaffold(
             body: SafeArea(

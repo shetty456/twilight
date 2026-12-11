@@ -50,8 +50,12 @@ class PhoneSignInPage extends ConsumerWidget {
             ? code
             : null;
       },
-      onVerifyCode: (phone, code) =>
-          ref.read(sessionProvider.notifier).verify(phone, code),
+      onVerifyCode: (phone, code) async {
+        await ref.read(sessionProvider.notifier).verify(phone, code);
+        if (context.mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      },
     );
   }
 }
