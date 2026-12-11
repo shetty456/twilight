@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_fonts.dart';
 import 'app_control_styles.dart';
 import 'app_text_styles.dart';
 import 'app_spacing.dart';
@@ -9,7 +10,7 @@ import 'app_spacing.dart';
 class AppThemeConfig {
   const AppThemeConfig({
     this.primaryColor = AppColors.primary,
-    this.fontFamily,
+    this.fontFamily = AppFonts.googleSansFlex,
   });
 
   final Color primaryColor;

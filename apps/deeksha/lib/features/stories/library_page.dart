@@ -330,23 +330,17 @@ class _FeaturedStory extends StatelessWidget {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        FilledButton.icon(
+                        AppButton(
+                          size: AppButtonSize.small,
                           key: const ValueKey('featured-listen'),
                           onPressed: onStart,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                          label: const Text('Listen'),
+                          icon: Icons.play_arrow_rounded,
+                          label: 'Listen',
                         ),
                         const SizedBox(width: 8),
                         SizedBox(
-                          width: 48,
-                          height: 48,
+                          width: 40,
+                          height: 40,
                           child: IconButton(
                             tooltip: saved
                                 ? 'Remove from My Library'

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui/ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../app.dart';
 import '../../config/providers.dart';
@@ -27,7 +28,20 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  static const privacyUrl = String.fromEnvironment('DEEKSHA_PRIVACY_URL');
+  static const supportEmail = String.fromEnvironment('DEEKSHA_SUPPORT_EMAIL');
   bool _busy = false;
+
+  Future<void> _openUrl(String label, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'mailto') &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return;
+    }
+    if (!mounted) return;
+    AppSnackbar.show(context, '$label is not available yet.');
+  }
 
   Future<void> _signOut() async {
     if (ref.read(listenerLibraryProvider).hasError) {
@@ -76,47 +90,110 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final recentCount = libraryState.isLoading || libraryState.hasError
         ? null
         : library?.recent.length ?? 0;
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
           children: [
+            Text('Profile', style: theme.textTheme.headlineLarge),
+            const SizedBox(height: 6),
+            Text(
+              'Your stories, your listening.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: VelaColors.plum,
+              ),
+            ),
+            const SizedBox(height: 24),
             _ProfileHeader(
-              savedCount: savedCount,
-              recentCount: recentCount,
               profile: profileState.valueOrNull,
               profileLoading: profileState.isLoading,
-              libraryError: libraryState.hasError,
-              completion: widget.profileCompletion,
+            ),
+            const SizedBox(height: 24),
+            const _SectionTitle('Your listening'),
+            AppCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ProfileStat(
+                          count: savedCount,
+                          label: 'Series saved',
+                          unavailable: libraryState.hasError,
+                        ),
+                      ),
+                      Container(width: 1, height: 40, color: VelaColors.blush),
+                      Expanded(
+                        child: _ProfileStat(
+                          count: recentCount,
+                          label: 'Recent listens',
+                          unavailable: libraryState.hasError,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (widget.profileCompletion case final completion?) ...[
+                    const Divider(height: 28, color: VelaColors.blush),
+                    Row(
+                      children: [
+                        const Expanded(child: Text('Profile completion')),
+                        Text('${(completion * 100).round()}%'),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: completion,
+                      minHeight: 5,
+                      borderRadius: BorderRadius.circular(3),
+                      backgroundColor: VelaColors.blush,
+                      color: VelaColors.apricot,
+                    ),
+                  ],
+                ],
+              ),
             ),
             const SizedBox(height: 24),
             LibrarySections(onExplore: widget.onExplore),
-            const Divider(height: 36, color: VelaColors.blush),
-            Text(
-              'Account',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: VelaColors.ink,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton.icon(
-                onPressed: _busy ? null : _signOut,
-                style: TextButton.styleFrom(
-                  alignment: Alignment.centerLeft,
-                  foregroundColor: VelaColors.ink,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+            const SizedBox(height: 24),
+            AppSettingsSection(
+              title: 'Account and support',
+              children: [
+                AppSettingsRow(
+                  icon: Icons.lock_outline_rounded,
+                  title: 'Privacy',
+                  onTap: () => _openUrl('Privacy Policy', privacyUrl),
                 ),
-                icon: const Icon(Icons.logout_rounded, size: 20),
-                label: Text(_busy ? 'Signing out…' : 'Sign out'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Your library is stored on this device.',
-              style: TextStyle(color: VelaColors.plum, fontSize: 13),
+                AppSettingsRow(
+                  icon: Icons.help_outline_rounded,
+                  title: 'Help',
+                  onTap: () => _openUrl(
+                    'Help',
+                    supportEmail.isEmpty ? '' : 'mailto:$supportEmail',
+                  ),
+                ),
+                AppSettingsRow(
+                  icon: Icons.info_outline_rounded,
+                  title: 'About Deeksha',
+                  onTap: () => showAboutDialog(
+                    context: context,
+                    applicationName: 'Deeksha',
+                    applicationVersion: '0.1.0',
+                    applicationIcon: const Icon(
+                      Icons.nightlight_round,
+                      size: 40,
+                    ),
+                    children: const [Text('Stories for a quieter moment.')],
+                  ),
+                ),
+                AppSettingsRow(
+                  icon: Icons.logout_rounded,
+                  title: _busy ? 'Signing out…' : 'Sign out',
+                  subtitle: 'Your library is stored on this device.',
+                  onTap: _busy ? null : _signOut,
+                ),
+              ],
             ),
           ],
         ),
@@ -125,22 +202,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({
-    required this.savedCount,
-    required this.recentCount,
-    required this.profile,
-    required this.profileLoading,
-    required this.libraryError,
-    this.completion,
-  });
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+  final String title;
 
-  final int? savedCount;
-  final int? recentCount;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 12),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  );
+}
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.profile, required this.profileLoading});
+
   final SignedInProfile? profile;
   final bool profileLoading;
-  final bool libraryError;
-  final double? completion;
 
   @override
   Widget build(BuildContext context) {
@@ -148,100 +225,59 @@ class _ProfileHeader extends StatelessWidget {
     final photoUrl = profile?.photoUrl;
     final hasPhoto =
         photoUrl != null && Uri.tryParse(photoUrl)?.scheme == 'https';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-      decoration: BoxDecoration(
-        color: VelaColors.surface,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
         children: [
           CircleAvatar(
-            radius: 46,
+            radius: 32,
             backgroundColor: VelaColors.blush,
             child: hasPhoto
                 ? ClipOval(
                     child: Image.network(
                       photoUrl,
-                      width: 92,
-                      height: 92,
+                      width: 64,
+                      height: 64,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.person_rounded,
                         color: VelaColors.apricot,
-                        size: 52,
+                        size: 36,
                       ),
                     ),
                   )
                 : const Icon(
                     Icons.person_rounded,
                     color: VelaColors.apricot,
-                    size: 52,
+                    size: 36,
                   ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            name == null || name.isEmpty ? 'Your profile' : name,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: VelaColors.ink,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 4),
-          if (profileLoading)
-            const AppSkeletonLines(width: 174)
-          else
-            Text(
-              profile?.email ?? profile?.phone ?? 'Your account',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: VelaColors.plum),
-            ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _ProfileStat(
-                  count: savedCount,
-                  label: 'Series saved',
-                  unavailable: libraryError,
-                ),
-              ),
-              Container(width: 1, height: 40, color: VelaColors.blush),
-              Expanded(
-                child: _ProfileStat(
-                  count: recentCount,
-                  label: 'Recent listens',
-                  unavailable: libraryError,
-                ),
-              ),
-            ],
-          ),
-          if (completion != null) ...[
-            const Divider(height: 36, color: VelaColors.blush),
-            Row(
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
-                  child: Text(
-                    'Profile completion',
-                    style: TextStyle(color: VelaColors.ink),
-                  ),
-                ),
                 Text(
-                  '${(completion! * 100).round()}%',
-                  style: const TextStyle(color: VelaColors.plum),
+                  name == null || name.isEmpty ? 'Your profile' : name,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(color: VelaColors.ink),
                 ),
+                const SizedBox(height: 4),
+                if (profileLoading)
+                  const AppSkeletonLines(width: 174)
+                else
+                  Text(
+                    profile?.email ?? profile?.phone ?? 'Your account',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: VelaColors.plum),
+                  ),
               ],
             ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: completion,
-              minHeight: 5,
-              borderRadius: BorderRadius.circular(3),
-              backgroundColor: VelaColors.blush,
-              color: VelaColors.apricot,
-            ),
-          ],
+          ),
         ],
       ),
     );

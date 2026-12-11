@@ -51,7 +51,7 @@ abstract final class SriTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
-      fontFamily: 'GoogleSansFlex',
+      fontFamily: AppFonts.googleSansFlex,
       appBarTheme: AppBarTheme(
         backgroundColor: background,
         scrolledUnderElevation: 0,

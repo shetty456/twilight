@@ -125,10 +125,10 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           ),
           const SizedBox(height: 16),
         ],
-        SettingsSection(
+        AppSettingsSection(
           title: 'Meditation preferences',
           children: [
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.notifications_none_rounded,
               title: 'Reminders',
               subtitle: preferences.valueOrNull?.reminderLocalTime == null
@@ -176,10 +176,10 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           ],
         ),
         const SizedBox(height: 24),
-        SettingsSection(
+        AppSettingsSection(
           title: 'App preferences',
           children: [
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.brightness_6_outlined,
               title: 'Appearance',
               subtitle:
@@ -189,7 +189,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                   ? null
                   : () => _chooseAppearance(settings.valueOrNull!),
             ),
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.language_outlined,
               title: 'Language',
               subtitle: preferences.when(
@@ -203,15 +203,15 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
           ],
         ),
         const SizedBox(height: 24),
-        SettingsSection(
+        AppSettingsSection(
           title: 'Account and support',
           children: [
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.lock_outline_rounded,
               title: 'Privacy',
               onTap: () => _openUrl('Privacy Policy', privacyUrl),
             ),
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.help_outline_rounded,
               title: 'Help',
               onTap: () => _openUrl(
@@ -219,7 +219,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 supportEmail.isEmpty ? '' : 'mailto:$supportEmail',
               ),
             ),
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.info_outline_rounded,
               title: 'About Sri',
               onTap: () => showAboutDialog(
@@ -249,7 +249,7 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 ],
               ),
             ),
-            SettingsRow(
+            AppSettingsRow(
               icon: Icons.logout_rounded,
               title: 'Sign out',
               onTap: () => ref.read(sriSessionProvider.notifier).signOut(),
@@ -329,37 +329,6 @@ class _ProfileHeader extends StatelessWidget {
   }
 }
 
-class SettingsSection extends StatelessWidget {
-  const SettingsSection({
-    super.key,
-    required this.title,
-    required this.children,
-  });
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 12),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ),
-      _SettingsCard(
-        child: Column(
-          children: [
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const Divider(height: 1),
-              children[i],
-            ],
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.child});
   final Widget child;
@@ -368,38 +337,4 @@ class _SettingsCard extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     child: child,
   );
-}
-
-class SettingsRow extends StatelessWidget {
-  const SettingsRow({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      leading: Icon(icon, color: SriColors.primaryBlue),
-      title: Text(title),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right_rounded),
-      onTap: onTap,
-    );
-  }
 }

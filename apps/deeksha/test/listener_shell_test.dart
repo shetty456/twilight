@@ -75,7 +75,16 @@ void main() {
     expect(find.text('Deeksha Listener'), findsOneWidget);
     expect(find.text('listener@example.com'), findsOneWidget);
     expect(find.text('Saved stories'), findsOneWidget);
-    expect(tester.widget<CircleAvatar>(find.byType(CircleAvatar)).radius, 46);
+    await tester.scrollUntilVisible(
+      find.text('Account and support'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Account and support'), findsOneWidget);
+    expect(find.text('Privacy'), findsOneWidget);
+    expect(find.text('Help'), findsOneWidget);
+    expect(find.text('About Deeksha'), findsOneWidget);
+    expect(tester.widget<CircleAvatar>(find.byType(CircleAvatar)).radius, 32);
     expect(find.text('Profile completion'), findsNothing);
     expect(find.text('My Library'), findsNothing);
     await tester.scrollUntilVisible(

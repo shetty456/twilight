@@ -57,6 +57,7 @@ class SeriesPage extends ConsumerWidget {
               children: [
                 Expanded(
                   child: AppButton(
+                    size: AppButtonSize.small,
                     label: 'Start story',
                     icon: Icons.play_arrow_rounded,
                     expanded: true,
@@ -72,8 +73,8 @@ class SeriesPage extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 SizedBox(
-                  width: 56,
-                  height: 56,
+                  width: 40,
+                  height: 40,
                   child: IconButton.filledTonal(
                     tooltip: saved
                         ? 'Remove from My Library'
@@ -95,6 +96,7 @@ class SeriesPage extends ConsumerWidget {
             const SizedBox(height: 30),
           ] else ...[
             AppButton(
+              size: AppButtonSize.small,
               label: saved ? 'Remove from My Library' : 'Save to My Library',
               icon: saved
                   ? Icons.bookmark_rounded

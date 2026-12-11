@@ -30,7 +30,11 @@ class LibrarySections extends ConsumerWidget {
                 style: TextStyle(color: VelaColors.plum),
               ),
               const SizedBox(height: 16),
-              AppButton(label: 'Explore stories', onPressed: onExplore),
+              AppButton(
+                label: 'Explore stories',
+                onPressed: onExplore,
+                size: AppButtonSize.small,
+              ),
             ],
           );
         }

@@ -114,12 +114,12 @@ void main() {
     final listenSize = tester.getSize(
       find.byKey(const ValueKey('featured-listen')),
     );
-    expect(listenSize.height, 48);
+    expect(listenSize.height, 40);
     expect(listenSize.width, lessThan(featuredSize.width / 2));
     expect(find.byTooltip('Save to My Library'), findsOneWidget);
     expect(
       tester.getSize(find.byTooltip('Save to My Library')),
-      const Size(48, 48),
+      const Size(40, 40),
     );
     expect(find.text('More stories'), findsOneWidget);
     expect(find.text('See all'), findsNothing);

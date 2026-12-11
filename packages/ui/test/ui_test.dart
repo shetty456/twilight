@@ -119,6 +119,64 @@ void main() {
     );
   });
 
+  testWidgets('shared auth choice routes available methods', (tester) async {
+    var googleTaps = 0;
+    var phoneTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppAuthMethodScreen(
+          icon: const Icon(Icons.spa),
+          title: 'Welcome',
+          subtitle: 'Choose how to continue.',
+          onGoogleTap: () => googleTaps++,
+          onPhoneTap: () => phoneTaps++,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Continue with Google'));
+    await tester.tap(find.text('Continue with phone'));
+    expect(googleTaps, 1);
+    expect(phoneTaps, 1);
+    final primary = tester.getSize(
+      find.ancestor(
+        of: find.text('Continue with Google'),
+        matching: find.byType(AppButton),
+      ),
+    );
+    final secondary = tester.getSize(
+      find.byKey(const ValueKey('phone-sign-in-choice')),
+    );
+    expect(primary.height, secondary.height);
+    expect(secondary.height, 56);
+  });
+
+  testWidgets('shared settings section groups rows and handles actions', (
+    tester,
+  ) async {
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppSettingsSection(
+            title: 'Account and support',
+            children: [
+              AppSettingsRow(
+                icon: Icons.lock_outline,
+                title: 'Privacy',
+                onTap: () => opened = true,
+              ),
+              const AppSettingsRow(icon: Icons.info_outline, title: 'About'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(AppCard), findsOneWidget);
+    expect(find.byType(Divider), findsOneWidget);
+    await tester.tap(find.text('Privacy'));
+    expect(opened, isTrue);
+  });
+
   testWidgets('shared controls use the regular Sri dimensions', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -148,12 +206,12 @@ void main() {
               AppButton(
                 label: 'Primary',
                 onPressed: null,
-                size: AppButtonSize.compact,
+                size: AppButtonSize.small,
               ),
               AppButton(
                 label: 'Secondary',
                 onPressed: null,
-                size: AppButtonSize.compact,
+                size: AppButtonSize.small,
                 variant: AppButtonVariant.secondary,
               ),
             ],
@@ -169,7 +227,52 @@ void main() {
       final shape = button.style!.shape!.resolve({}) as RoundedRectangleBorder;
       expect(shape.borderRadius, BorderRadius.circular(AppSpacing.radiusSm));
     }
-    expect(tester.getSize(find.byType(AppButton).first).height, 44);
+    expect(tester.getSize(find.byType(AppButton).first).height, 40);
+  });
+
+  testWidgets('button sizes are 40, 48, and 56 pixels', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              AppButton(
+                label: 'Small',
+                onPressed: null,
+                size: AppButtonSize.small,
+              ),
+              AppButton(
+                label: 'Medium',
+                onPressed: null,
+                size: AppButtonSize.medium,
+              ),
+              AppButton(
+                label: 'Large',
+                onPressed: null,
+                size: AppButtonSize.large,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final (label, height) in [
+      ('Small', 40.0),
+      ('Medium', 48.0),
+      ('Large', 56.0),
+    ]) {
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.text(label),
+                matching: find.byType(AppButton),
+              ),
+            )
+            .height,
+        height,
+      );
+    }
   });
 
   testWidgets('AppSkeleton enables automatic skeleton painting', (
