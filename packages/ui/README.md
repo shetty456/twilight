@@ -26,6 +26,7 @@ The existing `AppTheme.light(primaryColor: ...)` API remains available. The shar
 | Group | Public APIs |
 | --- | --- |
 | Actions | `AppButton`, `AppButtonVariant` |
+| Authentication | `AppPhoneSignInScreen`, `AppGoogleSignInScreen`, `AppAuthShell`, `AppAuthLegal` |
 | Forms | `AppTextField`, `AppTextArea`, `AppDropdown`, `AppCheckbox`, `AppRadio`, `AppSwitch` |
 | Content | `AppCard`, `AppChip`, `AppBadge`, `AppDivider` |
 | States | `LoadingWidget`, `AppEmptyState`, `AppErrorState` |
@@ -35,6 +36,8 @@ The existing `AppTheme.light(primaryColor: ...)` API remains available. The shar
 | Operations | `AsyncAppButton`, `AppProgress`, `AppLoadingOverlay`, `AppOfflineBanner`, `AppAvatar` |
 
 For form validation, place `AppTextField` or `AppDropdown` inside a `Form` and pass a `validator`. Provide all user-facing copy at the call site so each app can localize it.
+
+Use the shared authentication screens for phone OTP and Google sign-in. Pass an app icon, title, subtitle, legal-link callbacks, and repository actions. Phone screens can select a plain or four-box OTP input and an optional resend cooldown. Keep provider wiring and post-sign-in navigation in the app; add new presentation variants to the shared screen API instead of copying a screen.
 
 `AppSkeleton(isLoading: true, child: yourScreen)` turns an existing layout into a shimmer skeleton. For lists, provide sample items while loading or use `AppSkeletonList`, because an empty list has no widgets to transform. The shared UI package uses `skeletonizer` for this effect.
 `AppSkeletonCard` and `AppSkeletonGrid` provide ready-made placeholders when a screen cannot render its real layout without data.

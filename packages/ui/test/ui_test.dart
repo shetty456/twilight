@@ -65,6 +65,60 @@ void main() {
     expect(key.currentState!.validate(), isTrue);
   });
 
+  testWidgets('shared phone screen owns the OTP steps', (tester) async {
+    String? requestedPhone;
+    String? verifiedCode;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: AppPhoneSignInScreen(
+          icon: const Icon(Icons.spa),
+          title: 'Grow within.',
+          onRequestCode: (phone) async {
+            requestedPhone = phone;
+            return null;
+          },
+          onVerifyCode: (phone, code) async => verifiedCode = code,
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '+91 98765 43210');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(requestedPhone, '+919876543210');
+    expect(find.text('Enter the code sent to +919876543210.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '1234');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(verifiedCode, '1234');
+  });
+
+  testWidgets('shared Google screen shows unavailable state', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: AppGoogleSignInScreen(
+          icon: const Icon(Icons.spa),
+          googleLogo: const Icon(Icons.login),
+          title: 'Welcome',
+          subtitle: 'Keep your place.',
+          enabled: false,
+          unavailableMessage: 'Sign-in is being configured.',
+          onSignIn: () async {},
+        ),
+      ),
+    );
+    expect(find.text('Sign-in is being configured.'), findsOneWidget);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const ValueKey('google-sign-in')))
+          .onPressed,
+      isNull,
+    );
+  });
+
   testWidgets('shared controls use the regular Sri dimensions', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
