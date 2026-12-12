@@ -6,7 +6,7 @@ import 'origin_profile_repository.dart';
 
 import '../config/providers.dart';
 import 'profile_form_page.dart';
-import 'profile_models.dart';
+import 'profile_avatar.dart';
 import 'profile_providers.dart';
 
 class MyProfilePage extends ConsumerWidget {
@@ -28,8 +28,7 @@ class MyProfilePage extends ConsumerWidget {
             : ListView(padding: const EdgeInsets.all(20), children: [
                 AppCard(
                     child: Column(children: [
-                  Text(avatarGlyph(profile.avatarId),
-                      style: const TextStyle(fontSize: 72)),
+                  ProfileAvatar(avatarId: profile.avatarId, size: 72),
                   const SizedBox(height: 8),
                   Text(profile.displayName,
                       style: Theme.of(context).textTheme.headlineSmall),
@@ -96,7 +95,10 @@ class MyProfilePage extends ConsumerWidget {
                         if (confirmed == true) {
                           await ref.read(sessionProvider.notifier).signOut();
                           ref.invalidate(myProfileProvider);
-                          if (context.mounted) Navigator.of(context).pop();
+                          if (context.mounted &&
+                              Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
                         }
                       }),
                   AppSettingsRow(
@@ -105,7 +107,10 @@ class MyProfilePage extends ConsumerWidget {
                       onTap: () async {
                         try {
                           await ref.read(sessionProvider.notifier).signOut();
-                          if (context.mounted) Navigator.of(context).pop();
+                          if (context.mounted &&
+                              Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
                         } catch (_) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(

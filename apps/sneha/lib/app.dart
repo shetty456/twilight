@@ -7,7 +7,7 @@ import 'package:ui/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'config/providers.dart';
-import 'profile/my_profile_page.dart';
+import 'people/authenticated_shell.dart';
 import 'profile/profile_form_page.dart';
 import 'profile/profile_providers.dart';
 
@@ -130,35 +130,7 @@ class _ProfileGate extends ConsumerWidget {
         ))),
         data: (profile) => profile == null || !profile.isComplete
             ? const ProfileFormPage()
-            : const _Home(),
-      );
-}
-
-class _Home extends ConsumerWidget {
-  const _Home();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('Sneha'), actions: [
-          IconButton(
-              tooltip: 'My profile',
-              icon: const Icon(Icons.person_outline),
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => const MyProfilePage()))),
-        ]),
-        body: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.favorite_outline, color: _rose, size: 52),
-          const SizedBox(height: 20),
-          const Text('You’re signed in.'),
-          const SizedBox(height: 24),
-          AppButton(
-              label: 'My profile',
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                      builder: (_) => const MyProfilePage()))),
-        ])),
+            : const AuthenticatedShell(),
       );
 }
 
