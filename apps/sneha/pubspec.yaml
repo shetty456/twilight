@@ -25,6 +25,7 @@ dependencies:
   storage:
     path: ../../packages/storage
   url_launcher: ^6.3.1
+  shared_preferences: ^2.5.3
 
 dev_dependencies:
   flutter_test:
