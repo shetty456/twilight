@@ -1,4 +1,3 @@
-import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
 
@@ -22,32 +21,43 @@ class _AvatarSelectionPageState extends State<AvatarSelectionPage> {
             child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(children: [
-            const Text('Pick a character that feels like you.'),
+            const Text('Choose the face that feels like you.'),
             const SizedBox(height: 12),
-            Text(avatarGlyph(selected), style: const TextStyle(fontSize: 72)),
-            const SizedBox(height: 12),
+            Text(avatarGlyph(selected), style: const TextStyle(fontSize: 76)),
+            const SizedBox(height: 16),
             Expanded(
-                child: LayoutBuilder(
-                    builder: (context, constraints) => EmojiPicker(
-                          onEmojiSelected: (_, emoji) =>
-                              setState(() => selected = emoji.emoji),
-                          config: Config(
-                            height: constraints.maxHeight,
-                            emojiViewConfig: EmojiViewConfig(
-                                backgroundColor:
-                                    Theme.of(context).colorScheme.surface,
-                                columns: 7),
-                            categoryViewConfig: CategoryViewConfig(
-                                backgroundColor:
-                                    Theme.of(context).colorScheme.surface,
-                                indicatorColor:
-                                    Theme.of(context).colorScheme.primary),
-                            searchViewConfig: SearchViewConfig(
-                                backgroundColor:
-                                    Theme.of(context).colorScheme.surface),
-                          ),
-                        ))),
-            const SizedBox(height: 12),
+                child: GridView.builder(
+              itemCount: faceAvatars.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3, mainAxisSpacing: 12, crossAxisSpacing: 12),
+              itemBuilder: (context, index) {
+                final emoji = faceAvatars[index];
+                final isSelected = selected == emoji.emoji;
+                return AppCard(
+                  onTap: () => setState(() => selected = emoji.emoji),
+                  child: Center(
+                      child: Semantics(
+                    label: emoji.name,
+                    selected: isSelected,
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected
+                              ? Theme.of(context).colorScheme.primary
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                      ),
+                      child: Text(emoji.emoji,
+                          style: const TextStyle(fontSize: 40)),
+                    ),
+                  )),
+                );
+              },
+            )),
+            const SizedBox(height: 16),
             AppButton(
                 label: 'Confirm',
                 expanded: true,

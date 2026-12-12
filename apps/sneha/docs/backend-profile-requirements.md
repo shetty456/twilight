@@ -26,22 +26,22 @@ These route names and status codes are proposals for backend review, not current
 
 Create request:
 ```json
-{"display_name":"Sky","avatar_id":"🦋","date_of_birth":"2000-05-14","bio":"Tea and long walks"}
+{"display_name":"Sky","avatar_id":"😊","date_of_birth":"2000-05-14","bio":"Tea and long walks"}
 ```
 
 Private profile response / local mock fixture:
 ```json
-{"user_id":"user-123","display_name":"Sky","avatar_id":"🦋","date_of_birth":"2000-05-14","bio":"Tea and long walks","is_complete":true,"created_at":"2026-12-12T10:00:00Z","updated_at":"2026-12-12T10:00:00Z"}
+{"user_id":"user-123","display_name":"Sky","avatar_id":"😊","date_of_birth":"2000-05-14","bio":"Tea and long walks","is_complete":true,"created_at":"2026-12-12T10:00:00Z","updated_at":"2026-12-12T10:00:00Z"}
 ```
 
 Update request:
 ```json
-{"display_name":"Sky Bird","avatar_id":"🐼","bio":"Coffee and music"}
+{"display_name":"Sky Bird","avatar_id":"🥰","bio":"Coffee and music"}
 ```
 
 Public profile response / mock fixture:
 ```json
-{"user_id":"user-123","display_name":"Sky Bird","avatar_id":"🐼","bio":"Coffee and music"}
+{"user_id":"user-123","display_name":"Sky Bird","avatar_id":"🥰","bio":"Coffee and music"}
 ```
 
 Missing profile fixture: `404` with `{"code":"profile_not_found","detail":"Profile not found."}`. Invalid age fixture: `400` with `{"code":"underage","detail":"You must be at least 18 years old."}`. Ownership fixture: `403` with `{"code":"forbidden","detail":"Not allowed."}`. Confirm actual error envelope and stable codes; the frontend currently uses generic errors for unavailable profile writes.
@@ -51,7 +51,7 @@ Missing profile fixture: `404` with `{"code":"profile_not_found","detail":"Profi
 - Nickname: required, trimmed, maximum 60 characters; uniqueness and moderation rules to confirm. This is a pseudonym, not a legal name.
 - Date of birth: required on create; at least 18 years old as of server date; never editable or public. Confirm minimum accepted date and timezone rule.
 - Bio: optional, maximum 150 characters; trim and sanitize for display.
-- Avatar: one of a Unicode emoji from the `emoji_picker_flutter` catalog. The client provides a random starter emoji and allows choosing from the full picker. Legacy `avatar_1` through `avatar_6` are displayed for existing local mock profiles. Confirm whether the backend accepts emoji strings or requires a separate stable avatar ID/catalog.
+- Avatar: one of a Unicode emoji from the face expressions in the `emoji_picker_flutter` catalog. The client provides a random starter emoji and offers a card grid of face expressions. Legacy `avatar_1` through `avatar_6` are displayed for existing local mock profiles. Confirm whether the backend accepts emoji strings or requires a separate stable avatar ID/catalog.
 - Timestamps: UTC ISO 8601; backend generated. User ID: backend generated/read from authenticated principal.
 - CORS: allow the local Sneha web origin for `/sneha` and existing auth routes. Existing build configuration supplies `API_BASE_URL` and `APP_ENV`; no new frontend secret is required.
 

@@ -84,28 +84,12 @@ class ProfileDraft {
   }
 }
 
-const starterAvatars = [
-  '🦊',
-  '🐼',
-  '🦋',
-  '🐻',
-  '🌻',
-  '🐧',
-  '🐨',
-  '🐸',
-  '🦄',
-  '🐙',
-  '🐯',
-  '🦁',
-  '🐵',
-  '🐬',
-  '🌈',
-  '✨',
-  '🪷',
-  '🍄',
-  '🐝',
-  '🦜'
-];
+/// Playful face expressions from the emoji catalog.
+final faceAvatars = defaultEmojiSet
+    .expand((category) => category.emoji)
+    .where((emoji) => emoji.name.contains('Face'))
+    .toList(growable: false);
+final faceAvatarValues = faceAvatars.map((emoji) => emoji.emoji).toSet();
 const legacyAvatars = {
   'avatar_1': '🦊',
   'avatar_2': '🐼',
@@ -115,7 +99,7 @@ const legacyAvatars = {
   'avatar_6': '🐧',
 };
 String randomStarterAvatar() =>
-    starterAvatars[Random().nextInt(starterAvatars.length)];
+    faceAvatars[Random().nextInt(faceAvatars.length)].emoji;
 String avatarGlyph(String id) => legacyAvatars[id] ?? id;
 bool isValidAvatar(String value) =>
     legacyAvatars.containsKey(value) ||

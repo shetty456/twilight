@@ -6,9 +6,10 @@ import 'package:sneha/profile/profile_repository.dart';
 void main() {
   test('random default is an allowed starter avatar', () {
     for (var i = 0; i < 100; i++) {
-      expect(starterAvatars, contains(randomStarterAvatar()));
+      expect(faceAvatarValues, contains(randomStarterAvatar()));
     }
-    expect(isValidAvatar('🦄'), isTrue);
+    expect(faceAvatars.length, greaterThan(30));
+    expect(isValidAvatar('😊'), isTrue);
   });
 
   test('requires an adult nickname profile', () {
