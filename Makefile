@@ -59,3 +59,6 @@ build-ipa: check-app ## Build iOS release archive for selected app
 
 run-sneha-local: ## Run Sneha against localhost:8000 (Android emulator uses 10.0.2.2)
 	$(MAKE) run APP=sneha API_BASE_URL="http://$(if $(filter android,$(PLATFORM)),10.0.2.2,localhost):8000/api/v1/"
+
+run-sneha-web: ## Run Sneha in Chrome against localhost:8000
+	cd apps/sneha && $(FLUTTER) run -d chrome --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/
