@@ -8,7 +8,6 @@ import 'package:skeletonizer/skeletonizer.dart';
 import 'package:ui/ui.dart';
 
 import 'config/providers.dart';
-import 'features/auth/google_sign_in_page.dart';
 import 'features/auth/phone_sign_in_page.dart';
 import 'config/product_config.dart';
 import 'features/listener/listener_shell.dart';
@@ -187,11 +186,11 @@ class _AuthGate extends ConsumerWidget {
                       subtitle:
                           'Welcome to Deeksha. Sign in to save the stories you love.',
                       onGoogleTap: googleAvailable
-                          ? () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const GoogleSignInPage(),
-                              ),
-                            )
+                          ? () async {
+                              await ref
+                                  .read(sessionProvider.notifier)
+                                  .signInWithGoogle();
+                            }
                           : null,
                       onPhoneTap: config.environment.isDevelopment
                           ? () => Navigator.of(context).push(

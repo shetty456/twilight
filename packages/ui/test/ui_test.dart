@@ -159,12 +159,13 @@ void main() {
           icon: const Icon(Icons.spa),
           title: 'Welcome',
           subtitle: 'Choose how to continue.',
-          onGoogleTap: () => googleTaps++,
+          onGoogleTap: () async => googleTaps++,
           onPhoneTap: () => phoneTaps++,
         ),
       ),
     );
     await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Continue with phone'));
     expect(googleTaps, 1);
     expect(phoneTaps, 1);

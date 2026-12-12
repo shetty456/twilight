@@ -63,14 +63,15 @@ void main() {
     await tester.pumpAndSettle();
 
     final poster = find.byKey(const ValueKey('series-hero'));
+    final detailTitle = find.text('A Story').last;
     final size = tester.getSize(poster);
     expect(size.width / size.height, closeTo(4 / 3, 0.001));
     expect(
-      tester.getTopLeft(find.text('A Story')).dx,
+      tester.getTopLeft(detailTitle).dx,
       tester.getTopLeft(poster).dx,
     );
     expect(
-      tester.getTopLeft(find.text('A Story')).dy,
+      tester.getTopLeft(detailTitle).dy,
       greaterThan(tester.getBottomLeft(poster).dy),
     );
     expect(find.text('Start listening'), findsOneWidget);
@@ -79,7 +80,7 @@ void main() {
     expect(find.byType(AppBar), findsNothing);
     expect(
       tester.getTopLeft(find.text(description)).dy,
-      greaterThan(tester.getBottomLeft(find.text('A Story')).dy),
+      greaterThan(tester.getBottomLeft(detailTitle).dy),
     );
     expect(tester.widget<Text>(find.text(description)).maxLines, 3);
     await tester.tap(find.text('Read more'));

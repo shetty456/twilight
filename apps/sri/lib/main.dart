@@ -7,7 +7,6 @@ import 'package:storage/storage.dart';
 import 'design/sri_style.dart';
 import 'auth/phone_auth.dart';
 import 'auth/phone_sign_in_page.dart';
-import 'auth/google_sign_in_page.dart';
 import 'package:ui/ui.dart';
 import 'profile/profile_settings.dart';
 import 'profile/profile_repository.dart';
@@ -85,11 +84,11 @@ class SriApp extends ConsumerWidget {
                         title: 'Grow within.',
                         subtitle: 'Sign in to keep your practice close.',
                         onGoogleTap: googleAvailable
-                            ? () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const SriGoogleSignInPage(),
-                                ),
-                              )
+                            ? () async {
+                                await ref
+                                    .read(sriSessionProvider.notifier)
+                                    .signInWithGoogle();
+                              }
                             : null,
                         onPhoneTap: api.environment.isDevelopment
                             ? () => Navigator.of(context).push(

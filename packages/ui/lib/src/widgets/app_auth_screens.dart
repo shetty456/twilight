@@ -13,7 +13,7 @@ typedef AppRequestCode = Future<String?> Function(String phone);
 typedef AppVerifyCode = Future<void> Function(String phone, String code);
 
 /// Shared entry point for choosing an available sign-in method.
-class AppAuthMethodScreen extends StatelessWidget {
+class AppAuthMethodScreen extends StatefulWidget {
   const AppAuthMethodScreen({
     super.key,
     required this.icon,
@@ -29,43 +29,84 @@ class AppAuthMethodScreen extends StatelessWidget {
   final Widget icon;
   final String title;
   final String subtitle;
-  final VoidCallback? onGoogleTap;
+  final Future<void> Function()? onGoogleTap;
   final VoidCallback? onPhoneTap;
   final String? phoneUnavailableMessage;
   final VoidCallback? onTermsTap;
   final VoidCallback? onPrivacyTap;
 
   @override
+  State<AppAuthMethodScreen> createState() => _AppAuthMethodScreenState();
+}
+
+class _AppAuthMethodScreenState extends State<AppAuthMethodScreen> {
+  bool _googleBusy = false;
+  String? _googleError;
+
+  Future<void> _signInWithGoogle() async {
+    final action = widget.onGoogleTap;
+    if (_googleBusy || action == null) return;
+    setState(() {
+      _googleBusy = true;
+      _googleError = null;
+    });
+    try {
+      await action();
+    } catch (_) {
+      if (mounted)
+        setState(
+          () =>
+              _googleError = 'Could not sign in with Google. Please try again.',
+        );
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) => AppAuthShell(
-    icon: icon,
-    title: title,
-    subtitle: subtitle,
+    icon: widget.icon,
+    title: widget.title,
+    subtitle: widget.subtitle,
     centered: false,
     footer:
-        onTermsTap == null && onPrivacyTap == null
+        widget.onTermsTap == null && widget.onPrivacyTap == null
             ? null
-            : AppAuthLegal(onTermsTap: onTermsTap, onPrivacyTap: onPrivacyTap),
+            : AppAuthLegal(
+              onTermsTap: widget.onTermsTap,
+              onPrivacyTap: widget.onPrivacyTap,
+            ),
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppButton(
           label: 'Continue with Google',
-          onPressed: onGoogleTap,
+          key: const ValueKey('auth-google-choice'),
+          onPressed: widget.onGoogleTap == null ? null : _signInWithGoogle,
+          isLoading: _googleBusy,
           expanded: true,
         ),
+        if (_googleError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _googleError!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
         const SizedBox(height: 12),
         AppButton(
           key: const ValueKey('phone-sign-in-choice'),
-          onPressed: onPhoneTap,
+          onPressed: widget.onPhoneTap,
           variant: AppButtonVariant.secondary,
           icon: Icons.phone_outlined,
           label: 'Continue with phone',
           expanded: true,
         ),
-        if (phoneUnavailableMessage != null) ...[
+        if (widget.phoneUnavailableMessage != null) ...[
           const SizedBox(height: 8),
           Text(
-            phoneUnavailableMessage!,
+            widget.phoneUnavailableMessage!,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),

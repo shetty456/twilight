@@ -126,8 +126,6 @@ void main() {
 
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('google-sign-in')));
-    await tester.pumpAndSettle();
     expect(find.byType(ListenerShell), findsOneWidget);
     expect(tokens.value?.access, 'access-jwt');
 
@@ -156,8 +154,8 @@ void main() {
 
     expect(find.text('Continue with Google'), findsOneWidget);
     expect(find.text('Continue with phone'), findsOneWidget);
-    expect(find.byType(GoogleSignInPage), findsNothing);
     expect(find.byType(PhoneSignInPage), findsNothing);
+    expect(find.byType(GoogleSignInPage), findsNothing);
     await tester.tap(find.text('Continue with phone'));
     await tester.pumpAndSettle();
     expect(find.byType(PhoneSignInPage), findsOneWidget);
