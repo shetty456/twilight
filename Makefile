@@ -56,3 +56,6 @@ build-aab: check-app ## Build release AAB (Play Store) for selected app
 
 build-ipa: check-app ## Build iOS release archive for selected app
 	cd "$(APP_DIR)" && $(FLUTTER) build ipa --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
+
+run-sneha-local: ## Run Sneha against localhost:8000 (Android emulator uses 10.0.2.2)
+	$(MAKE) run APP=sneha API_BASE_URL="http://$(if $(filter android,$(PLATFORM)),10.0.2.2,localhost):8000/api/v1/"

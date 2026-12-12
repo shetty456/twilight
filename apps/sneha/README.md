@@ -1,0 +1,5 @@
+# Sneha
+
+Authentication-only MVP. See [backend auth requirements](docs/backend-auth-requirements.md).
+
+Run against local Origin: `make run-sneha-local PLATFORM=android` for Android emulator, or `make run-sneha-local` for iOS simulator.
