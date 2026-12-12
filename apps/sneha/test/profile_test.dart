@@ -4,6 +4,13 @@ import 'package:sneha/profile/profile_models.dart';
 import 'package:sneha/profile/profile_repository.dart';
 
 void main() {
+  test('random default is an allowed starter avatar', () {
+    for (var i = 0; i < 100; i++) {
+      expect(starterAvatars, contains(randomStarterAvatar()));
+    }
+    expect(isValidAvatar('🦄'), isTrue);
+  });
+
   test('requires an adult nickname profile', () {
     final now = DateTime(2026, 12, 12);
     expect(

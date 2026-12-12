@@ -1,3 +1,6 @@
+import 'dart:math';
+import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
+
 class PrivateProfile {
   const PrivateProfile(
       {required this.userId,
@@ -68,7 +71,7 @@ class ProfileDraft {
     if (displayName.trim().length > 60) {
       return 'Keep your name within 60 characters.';
     }
-    if (!avatarIds.contains(avatarId)) return 'Choose an avatar.';
+    if (!isValidAvatar(avatarId)) return 'Choose an avatar.';
     if (bio.length > 150) return 'Keep your bio within 150 characters.';
     if (creating) {
       final dob = dateOfBirth;
@@ -81,15 +84,29 @@ class ProfileDraft {
   }
 }
 
-const avatarIds = [
-  'avatar_1',
-  'avatar_2',
-  'avatar_3',
-  'avatar_4',
-  'avatar_5',
-  'avatar_6'
+const starterAvatars = [
+  '🦊',
+  '🐼',
+  '🦋',
+  '🐻',
+  '🌻',
+  '🐧',
+  '🐨',
+  '🐸',
+  '🦄',
+  '🐙',
+  '🐯',
+  '🦁',
+  '🐵',
+  '🐬',
+  '🌈',
+  '✨',
+  '🪷',
+  '🍄',
+  '🐝',
+  '🦜'
 ];
-const avatarEmoji = {
+const legacyAvatars = {
   'avatar_1': '🦊',
   'avatar_2': '🐼',
   'avatar_3': '🦋',
@@ -97,3 +114,10 @@ const avatarEmoji = {
   'avatar_5': '🌻',
   'avatar_6': '🐧',
 };
+String randomStarterAvatar() =>
+    starterAvatars[Random().nextInt(starterAvatars.length)];
+String avatarGlyph(String id) => legacyAvatars[id] ?? id;
+bool isValidAvatar(String value) =>
+    legacyAvatars.containsKey(value) ||
+    defaultEmojiSet
+        .any((category) => category.emoji.any((emoji) => emoji.emoji == value));

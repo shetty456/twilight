@@ -7,6 +7,9 @@ import 'package:ui/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'config/providers.dart';
+import 'profile/my_profile_page.dart';
+import 'profile/profile_form_page.dart';
+import 'profile/profile_providers.dart';
 
 const _rose = Color(0xFFAC526B);
 
@@ -38,7 +41,7 @@ class _AuthGate extends ConsumerWidget {
           description: 'Please try again.',
           onRetry: () => ref.read(sessionProvider.notifier).restore(),
         ))),
-        data: (signedIn) => signedIn ? const _Home() : const _Welcome(),
+        data: (signedIn) => signedIn ? const _ProfileGate() : const _Welcome(),
       );
 }
 
@@ -110,12 +113,40 @@ class _PhoneSignIn extends ConsumerWidget {
       );
 }
 
+class _ProfileGate extends ConsumerWidget {
+  const _ProfileGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(myProfileProvider)
+      .when(
+        loading: () =>
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
+        error: (_, __) => Scaffold(
+            body: SafeArea(
+                child: AppErrorState(
+          title: 'Could not load your profile',
+          onRetry: () => ref.invalidate(myProfileProvider),
+        ))),
+        data: (profile) => profile == null || !profile.isComplete
+            ? const ProfileFormPage()
+            : const _Home(),
+      );
+}
+
 class _Home extends ConsumerWidget {
   const _Home();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('Sneha')),
+        appBar: AppBar(title: const Text('Sneha'), actions: [
+          IconButton(
+              tooltip: 'My profile',
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const MyProfilePage()))),
+        ]),
         body: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.favorite_outline, color: _rose, size: 52),
@@ -123,17 +154,10 @@ class _Home extends ConsumerWidget {
           const Text('You’re signed in.'),
           const SizedBox(height: 24),
           AppButton(
-              label: 'Log out',
-              onPressed: () async {
-                try {
-                  await ref.read(sessionProvider.notifier).signOut();
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                        content: Text('Could not log out. Please try again.')));
-                  }
-                }
-              }),
+              label: 'My profile',
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const MyProfilePage()))),
         ])),
       );
 }
