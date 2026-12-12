@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'origin_profile_repository.dart';
 import 'package:network/network.dart';
 
 import '../config/providers.dart';
@@ -7,8 +7,7 @@ import 'profile_models.dart';
 import 'profile_repository.dart';
 
 final profileRepositoryProvider = FutureProvider<SnehaProfileRepository>(
-    (ref) async =>
-        MockSnehaProfileRepository(await SharedPreferences.getInstance()));
+    (ref) async => OriginSnehaProfileRepository(ref.watch(dioClientProvider)));
 
 final myProfileProvider =
     FutureProvider.autoDispose<PrivateProfile?>((ref) async {

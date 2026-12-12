@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui/ui.dart';
+import 'package:network/network.dart';
+import 'origin_profile_repository.dart';
 
 import '../config/providers.dart';
 import 'profile_form_page.dart';
@@ -54,10 +56,49 @@ class MyProfilePage extends ConsumerWidget {
                       icon: Icons.description_outlined,
                       title: 'Terms of Service',
                       subtitle: 'Link pending'),
-                  const AppSettingsRow(
+                  AppSettingsRow(
                       icon: Icons.delete_outline,
                       title: 'Delete account',
-                      subtitle: 'Backend support pending'),
+                      onTap: () async {
+                        final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                                  title: const Text('Delete your account?'),
+                                  content: const Text(
+                                      'Your account and profile will be permanently deleted.'),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(dialogContext, false),
+                                        child: const Text('Cancel')),
+                                    AsyncAppButton(
+                                        label: 'Delete account',
+                                        onPressed: () async {
+                                          try {
+                                            await OriginSnehaProfileRepository(
+                                                    ref.read(dioClientProvider))
+                                                .deleteAccount();
+                                            if (dialogContext.mounted) {
+                                              Navigator.pop(
+                                                  dialogContext, true);
+                                            }
+                                          } catch (_) {
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(const SnackBar(
+                                                      content: Text(
+                                                          'Could not delete your account. Please try again.')));
+                                            }
+                                          }
+                                        })
+                                  ],
+                                ));
+                        if (confirmed == true) {
+                          await ref.read(sessionProvider.notifier).signOut();
+                          ref.invalidate(myProfileProvider);
+                          if (context.mounted) Navigator.of(context).pop();
+                        }
+                      }),
                   AppSettingsRow(
                       icon: Icons.logout,
                       title: 'Log out',

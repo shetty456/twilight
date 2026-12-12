@@ -1,3 +1,9 @@
+# Confirmed integration update
+
+The default frontend repository now calls the authenticated Origin API. Profile GET/POST/PATCH use `sneha/profile/`; public GET uses `sneha/profiles/{user_id}/`. Only read 404 responses are treated as an absent profile. Deletion posts `{"confirm":"DELETE"}` to `me/delete-account/` after explicit confirmation, then clears the session. Run `make migrate` in the backend checkout before local use. Terms and Privacy URLs remain pending. The mock remains available for tests but is no longer the app default.
+
+The proposal below records the original handoff; the confirmed routes above supersede its deletion route and mock-default statements.
+
 # Sneha profile backend handoff (proposed, unconfirmed)
 
 The frontend currently uses `MockSnehaProfileRepository`, scoped to the authenticated account in browser/device preferences. No profile HTTP request is made. Sri uses `GET me/` for account identity, and Deeksha reads profile hints from auth tokens; neither supplies a Sneha profile API. Please confirm the routes and schemas below before a real repository is enabled. All paths are relative to the existing API root `/api/v1/`. The backend team says Sneha routes live under `/sneha`; the exact suffixes below are proposals.
