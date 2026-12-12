@@ -22,6 +22,7 @@ class AppAuthMethodScreen extends StatefulWidget {
     this.onGoogleTap,
     this.onPhoneTap,
     this.phoneUnavailableMessage,
+    this.legalPrefix,
     this.onTermsTap,
     this.onPrivacyTap,
   });
@@ -32,6 +33,7 @@ class AppAuthMethodScreen extends StatefulWidget {
   final Future<void> Function()? onGoogleTap;
   final VoidCallback? onPhoneTap;
   final String? phoneUnavailableMessage;
+  final String? legalPrefix;
   final VoidCallback? onTermsTap;
   final VoidCallback? onPrivacyTap;
 
@@ -75,6 +77,7 @@ class _AppAuthMethodScreenState extends State<AppAuthMethodScreen> {
             : AppAuthLegal(
               onTermsTap: widget.onTermsTap,
               onPrivacyTap: widget.onPrivacyTap,
+              prefix: widget.legalPrefix ?? 'Read our ',
             ),
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -225,10 +228,16 @@ class AppAuthShell extends StatelessWidget {
 }
 
 class AppAuthLegal extends StatefulWidget {
-  const AppAuthLegal({super.key, this.onTermsTap, this.onPrivacyTap});
+  const AppAuthLegal({
+    super.key,
+    this.onTermsTap,
+    this.onPrivacyTap,
+    this.prefix = 'Read our ',
+  });
 
   final VoidCallback? onTermsTap;
   final VoidCallback? onPrivacyTap;
+  final String prefix;
 
   @override
   State<AppAuthLegal> createState() => _AppAuthLegalState();
@@ -252,7 +261,7 @@ class _AppAuthLegalState extends State<AppAuthLegal> {
     final theme = Theme.of(context);
     return Text.rich(
       TextSpan(
-        text: 'Read our ',
+        text: widget.prefix,
         children: [
           TextSpan(
             text: 'Terms of Service',
@@ -288,6 +297,7 @@ class AppPhoneSignInScreen extends StatefulWidget {
     this.phoneSubtitle = 'Enter your phone number to continue.',
     this.phoneHeading,
     this.codeHeading,
+    this.codeActionLabel,
     this.phoneLabel = 'Phone number (include country code)',
     this.phoneHint = '+91 98765 43210',
     this.initialPhone = '',
@@ -307,6 +317,7 @@ class AppPhoneSignInScreen extends StatefulWidget {
   final String phoneSubtitle;
   final String? phoneHeading;
   final String? codeHeading;
+  final String? codeActionLabel;
   final String phoneLabel;
   final String phoneHint;
   final String initialPhone;
@@ -548,7 +559,7 @@ class _AppPhoneSignInScreenState extends State<AppPhoneSignInScreen> {
                 codeSent
                     ? widget.codeHeading == null
                         ? 'Continue'
-                        : 'Verify code'
+                        : widget.codeActionLabel ?? 'Verify code'
                     : widget.phoneHeading == null
                     ? 'Continue'
                     : 'Send code',

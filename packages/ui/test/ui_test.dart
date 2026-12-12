@@ -389,6 +389,25 @@ void main() {
     expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
   });
 
+  testWidgets('auth method accepts app legal copy', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppAuthMethodScreen(
+          icon: const Icon(Icons.favorite),
+          title: 'Sneha',
+          subtitle: 'Welcome',
+          legalPrefix: 'By continuing, you agree to our ',
+          onTermsTap: () {},
+          onPrivacyTap: () {},
+        ),
+      ),
+    );
+    expect(
+      find.textContaining('By continuing, you agree to our'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('skeleton grid renders placeholders without data', (
     tester,
   ) async {
