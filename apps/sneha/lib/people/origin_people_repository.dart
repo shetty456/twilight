@@ -4,8 +4,7 @@ import '../profile/origin_profile_repository.dart';
 import '../profile/profile_models.dart';
 import 'people_repository.dart';
 
-/// Adapter for the proposed pagination envelope. Not enabled until the backend
-/// confirms the list path and schema. Public reads reuse the confirmed API.
+/// Origin discovery API adapter. Public reads reuse the confirmed profile API.
 class OriginPeopleRepository implements PeopleRepository {
   const OriginPeopleRepository(this.client, {required this.listPath});
   final DioClient client;

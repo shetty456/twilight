@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:network/network.dart';
 import '../profile/profile_providers.dart';
 import 'people_controller.dart';
 import 'people_repository.dart';
+import 'origin_people_repository.dart';
 
-// Override with the confirmed backend adapter when list/search contracts arrive.
-final peopleRepositoryProvider =
-    Provider<PeopleRepository>((ref) => MockPeopleRepository());
+// The backend returns an empty page when no eligible profiles exist.
+final peopleRepositoryProvider = Provider<PeopleRepository>((ref) =>
+    OriginPeopleRepository(ref.watch(dioClientProvider),
+        listPath: 'sneha/people/'));
 final peopleProvider =
     StateNotifierProvider.autoDispose<PeopleController, PeopleState>((ref) {
   final userId = ref.watch(

@@ -24,19 +24,89 @@ class _AuthenticatedShellState extends State<AuthenticatedShell> {
                       icon: Icons.chat_bubble_outline))),
           const MyProfilePage(),
         ]),
-        bottomNavigationBar: NavigationBar(
-            selectedIndex: selected,
-            onDestinationSelected: (index) {
-              FocusScope.of(context).unfocus();
-              setState(() => selected = index);
-            },
-            destinations: const [
-              NavigationDestination(
-                  icon: Icon(Icons.people_outline), label: 'People'),
-              NavigationDestination(
-                  icon: Icon(Icons.chat_bubble_outline), label: 'Chats'),
-              NavigationDestination(
-                  icon: Icon(Icons.person_outline), label: 'Profile'),
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            border: Border(
+                top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 56,
+              child: Row(children: [
+                _NavItem(
+                    label: 'People',
+                    icon: Icons.people_outline,
+                    selectedIcon: Icons.people_rounded,
+                    selected: selected == 0,
+                    onTap: () => _select(0)),
+                _NavItem(
+                    label: 'Chats',
+                    icon: Icons.chat_bubble_outline,
+                    selectedIcon: Icons.chat_bubble_rounded,
+                    selected: selected == 1,
+                    onTap: () => _select(1)),
+                _NavItem(
+                    label: 'Profile',
+                    icon: Icons.person_outline_rounded,
+                    selectedIcon: Icons.person_rounded,
+                    selected: selected == 2,
+                    onTap: () => _select(2)),
+              ]),
+            ),
+          ),
+        ),
+      );
+
+  void _select(int index) {
+    FocusScope.of(context).unfocus();
+    setState(() => selected = index);
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem(
+      {required this.label,
+      required this.icon,
+      required this.selectedIcon,
+      required this.selected,
+      required this.onTap});
+  final String label;
+  final IconData icon, selectedIcon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: InkWell(
+            onTap: onTap,
+            splashFactory: NoSplash.splashFactory,
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(selected ? selectedIcon : icon,
+                  size: 22,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant),
+              const SizedBox(height: 2),
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  )),
             ]),
+          ),
+        ),
       );
 }

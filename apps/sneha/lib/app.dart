@@ -17,12 +17,25 @@ class SnehaApp extends ConsumerWidget {
   const SnehaApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
-        title: 'Sneha',
-        theme: AppTheme.light(primaryColor: _rose),
-        debugShowCheckedModeBanner: false,
-        home: const _AuthGate(),
-      );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final base = AppTheme.light(primaryColor: _rose);
+    return MaterialApp(
+      title: 'Sneha',
+      theme: base.copyWith(
+        appBarTheme: AppBarTheme(
+          backgroundColor: base.scaffoldBackgroundColor,
+          foregroundColor: base.colorScheme.onSurface,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
+          titleSpacing: 20,
+        ),
+      ),
+      debugShowCheckedModeBanner: false,
+      home: const _AuthGate(),
+    );
+  }
 }
 
 class _AuthGate extends ConsumerWidget {
