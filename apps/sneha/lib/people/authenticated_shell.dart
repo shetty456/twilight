@@ -1,64 +1,84 @@
 import 'package:flutter/material.dart';
-import 'package:ui/ui.dart';
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../chat/chat_providers.dart';
+import '../chat/conversations_page.dart';
 import '../profile/my_profile_page.dart';
 import 'people_page.dart';
 
-class AuthenticatedShell extends StatefulWidget {
+class AuthenticatedShell extends ConsumerStatefulWidget {
   const AuthenticatedShell({super.key});
   @override
-  State<AuthenticatedShell> createState() => _AuthenticatedShellState();
+  ConsumerState<AuthenticatedShell> createState() => _AuthenticatedShellState();
 }
 
-class _AuthenticatedShellState extends State<AuthenticatedShell> {
+class _AuthenticatedShellState extends ConsumerState<AuthenticatedShell>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(ref
+        .read(chatControllerProvider.notifier)
+        .setForeground(state == AppLifecycleState.resumed));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   int selected = 0;
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: IndexedStack(index: selected, children: [
-          const PeoplePage(),
-          Scaffold(
-              appBar: AppBar(title: const Text('Chats')),
-              body: const SafeArea(
-                  child: AppEmptyState(
-                      title: 'Your conversations',
-                      description: 'Messaging is coming soon.',
-                      icon: Icons.chat_bubble_outline))),
-          const MyProfilePage(),
-        ]),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainer,
-            border: Border(
-                top: BorderSide(
-                    color: Theme.of(context).colorScheme.outlineVariant)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 56,
-              child: Row(children: [
-                _NavItem(
-                    label: 'People',
-                    icon: Icons.people_outline,
-                    selectedIcon: Icons.people_rounded,
-                    selected: selected == 0,
-                    onTap: () => _select(0)),
-                _NavItem(
-                    label: 'Chats',
-                    icon: Icons.chat_bubble_outline,
-                    selectedIcon: Icons.chat_bubble_rounded,
-                    selected: selected == 1,
-                    onTap: () => _select(1)),
-                _NavItem(
-                    label: 'Profile',
-                    icon: Icons.person_outline_rounded,
-                    selectedIcon: Icons.person_rounded,
-                    selected: selected == 2,
-                    onTap: () => _select(2)),
-              ]),
-            ),
+  Widget build(BuildContext context) {
+    ref.watch(chatControllerProvider);
+    return Scaffold(
+      body: IndexedStack(index: selected, children: [
+        const PeoplePage(),
+        ConversationsPage(onDiscover: () => _select(0)),
+        const MyProfilePage(),
+      ]),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          border: Border(
+              top: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 56,
+            child: Row(children: [
+              _NavItem(
+                  label: 'People',
+                  icon: Icons.people_outline,
+                  selectedIcon: Icons.people_rounded,
+                  selected: selected == 0,
+                  onTap: () => _select(0)),
+              _NavItem(
+                  label: 'Chats',
+                  icon: Icons.chat_bubble_outline,
+                  selectedIcon: Icons.chat_bubble_rounded,
+                  selected: selected == 1,
+                  onTap: () => _select(1)),
+              _NavItem(
+                  label: 'Profile',
+                  icon: Icons.person_outline_rounded,
+                  selectedIcon: Icons.person_rounded,
+                  selected: selected == 2,
+                  onTap: () => _select(2)),
+            ]),
           ),
         ),
-      );
+      ),
+    );
+  }
 
   void _select(int index) {
     FocusScope.of(context).unfocus();

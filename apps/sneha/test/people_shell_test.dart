@@ -41,7 +41,7 @@ void main() {
     expect(find.widgetWithText(ListTile, 'Sunny'), findsOneWidget);
     await tester.tap(find.text('Chats').last);
     await tester.pumpAndSettle();
-    expect(find.text('Your conversations'), findsOneWidget);
+    expect(find.text('Messaging is not available yet'), findsOneWidget);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('My profile'), findsOneWidget);
@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Offline'), findsNothing);
     await tester.tap(find.text('Message'));
     await tester.pumpAndSettle();
-    expect(find.text('Messaging is coming soon.'), findsOneWidget);
+    expect(find.text('Messaging is not available yet'), findsOneWidget);
     expect(find.textContaining('2000'), findsNothing);
   });
 }

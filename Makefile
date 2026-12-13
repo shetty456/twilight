@@ -63,3 +63,7 @@ run-sneha-local: ## Run Sneha against localhost:8000 (Android emulator uses 10.0
 
 run-sneha-web: ## Run Sneha at localhost:3000 against backend localhost:8000 (WEB_PORT=3000)
 	cd apps/sneha && $(FLUTTER) run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/
+
+.PHONY: run-sneha-chat-preview
+run-sneha-chat-preview: ## Run development-only chat and People fixtures at localhost:3000
+	cd apps/sneha && $(FLUTTER) run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/ --dart-define=SNEHA_CHAT_MOCK=true --dart-define=SNEHA_DISCOVERY_MOCK=true

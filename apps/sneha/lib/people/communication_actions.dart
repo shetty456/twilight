@@ -1,31 +1,44 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profile/profile_models.dart';
+import '../chat/chat_entry_page.dart';
 
 /// Future messaging/calling modules provide navigation through these callbacks.
 /// Return true only when the action was actually handled.
 abstract class CommunicationActions {
-  Future<bool> message(PublicProfile person);
+  Future<bool> message(BuildContext context, PublicProfile person);
   Future<bool> audioCall(PublicProfile person);
 }
 
 class UnavailableCommunicationActions implements CommunicationActions {
   @override
-  Future<bool> message(PublicProfile person) async => false;
+  Future<bool> message(BuildContext context, PublicProfile person) async =>
+      false;
   @override
   Future<bool> audioCall(PublicProfile person) async => false;
 }
 
+class ChatCommunicationActions extends UnavailableCommunicationActions {
+  @override
+  Future<bool> message(BuildContext context, PublicProfile person) async {
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ChatEntryPage(participant: person))));
+    return true;
+  }
+}
+
 final communicationActionsProvider =
-    Provider<CommunicationActions>((ref) => UnavailableCommunicationActions());
+    Provider<CommunicationActions>((ref) => ChatCommunicationActions());
 
 Future<void> openCommunication(
     BuildContext context, WidgetRef ref, PublicProfile person,
     {required bool call}) async {
   try {
     final actions = ref.read(communicationActionsProvider);
-    final handled =
-        call ? await actions.audioCall(person) : await actions.message(person);
+    final action =
+        call ? actions.audioCall(person) : actions.message(context, person);
+    final handled = await action;
     if (!handled && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(call

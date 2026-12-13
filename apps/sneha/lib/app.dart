@@ -7,6 +7,7 @@ import 'package:ui/ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'config/providers.dart';
+import 'chat/chat_navigation.dart';
 import 'people/authenticated_shell.dart';
 import 'profile/profile_form_page.dart';
 import 'profile/profile_providers.dart';
@@ -21,6 +22,7 @@ class SnehaApp extends ConsumerWidget {
     final base = AppTheme.light(primaryColor: _rose);
     return MaterialApp(
       title: 'Sneha',
+      navigatorObservers: [chatRouteObserver],
       theme: base.copyWith(
         appBarTheme: AppBarTheme(
           backgroundColor: base.scaffoldBackgroundColor,
