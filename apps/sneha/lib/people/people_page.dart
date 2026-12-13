@@ -36,11 +36,6 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Meet someone new',
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  const Text('Good conversations begin with a hello.'),
-                  const SizedBox(height: 20),
                   AppTextField(
                       controller: search,
                       hint: 'Search people',
@@ -89,10 +84,10 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
                                 onRetry: controller.refresh)
                             : AppEmptyState(
                                 title: state.query.trim().isEmpty
-                                    ? 'No people to show yet'
+                                    ? 'No people yet'
                                     : 'No people found',
                                 description: state.query.trim().isEmpty
-                                    ? 'Check back later to discover more people.'
+                                    ? 'New people will appear here as they join Sneha.'
                                     : 'Try searching with a different name.')),
                   ]));
     }

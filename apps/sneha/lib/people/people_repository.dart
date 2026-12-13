@@ -55,32 +55,7 @@ class MockPeopleRepository implements PeopleRepository {
   }
 }
 
-const _demoNames = [
-  'Sky',
-  'Sunny',
-  'River',
-  'Coco',
-  'Milo',
-  'Moon',
-  'Nova',
-  'Echo',
-  'Breezy',
-  'Ari',
-  'Ash',
-  'Luna',
-  'Robin',
-  'Sage',
-  'Pixel',
-  'Peach',
-  'Cloud',
-  'Chai',
-  'Indigo',
-  'Joy',
-  'Pip',
-  'Rain',
-  'Star',
-  'Blue'
-];
+const _demoNames = ['Sky', 'Sunny', 'River'];
 final demoPeople = List<DiscoverablePerson>.generate(
     _demoNames.length,
     (i) => DiscoverablePerson(PublicProfile(

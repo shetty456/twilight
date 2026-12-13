@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sneha/people/people_controller.dart';
 import 'package:sneha/people/people_repository.dart';
+import 'package:sneha/people/people_providers.dart';
 import 'package:sneha/profile/profile_models.dart';
 
 DiscoverablePerson person(String id) => DiscoverablePerson(
@@ -23,6 +24,30 @@ class ControlledRepository implements PeopleRepository {
 }
 
 void main() {
+  test(
+      'sample users require explicit development mode and cannot run in release',
+      () {
+    expect(
+        allowDiscoveryMocks(requested: true, development: true, release: false),
+        isTrue);
+    expect(
+        allowDiscoveryMocks(
+            requested: false, development: true, release: false),
+        isFalse);
+    expect(
+        allowDiscoveryMocks(
+            requested: true, development: false, release: false),
+        isFalse);
+    expect(
+        allowDiscoveryMocks(requested: true, development: true, release: true),
+        isFalse);
+  });
+  test('mock repository supports a truly empty state', () async {
+    final result =
+        await MockPeopleRepository(fixtures: []).list(currentUserId: 'self');
+    expect(result.people, isEmpty);
+    expect(result.nextCursor, isNull);
+  });
   test(
       'excludes self, removes duplicate pages, preserves data after page failure',
       () async {
@@ -84,7 +109,8 @@ void main() {
     expect(
         first.people.every((p) => p.profile.userId != 'demo-person-0'), isTrue);
     expect(first.people.every((p) => p.isOnline == null), isTrue);
-    expect(first.nextCursor, isNotNull);
+    expect(demoPeople.length, 3);
+    expect(first.nextCursor, isNull);
     final search = await repo.list(currentUserId: 'self', query: 'sUnNy');
     expect(search.people.single.profile.displayName, 'Sunny');
   });

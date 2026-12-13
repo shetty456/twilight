@@ -35,7 +35,7 @@ void main() {
                         ? const AuthenticatedShell()
                         : const SizedBox()))));
     await tester.pumpAndSettle();
-    expect(find.text('Meet someone new'), findsOneWidget);
+    expect(find.text('Sneha'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'Sunny');
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(find.widgetWithText(ListTile, 'Sunny'), findsOneWidget);
