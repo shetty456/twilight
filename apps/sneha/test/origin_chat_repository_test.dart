@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:core/core.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +28,34 @@ Map<String, dynamic> conversation([Map<String, dynamic>? last]) => {
       'restricted': false
     };
 void main() {
+  test('SSE accepts nonconsecutive database IDs without reconnecting', () async {
+    final repo = OriginChatRepository(DioClient(
+        const ApiConfig(
+            baseUrl: 'https://example.com/api/v1/',
+            environment: AppEnvironment.production),
+        dio: Dio()));
+    final events = <ChatEvent>[];
+    final subscription = repo.events.listen(events.add);
+    void frame(int sequence) {
+      repo.consumeSseLine('id: cursor-$sequence');
+      repo.consumeSseLine('event: conversation.updated');
+      repo.consumeSseLine('data: ${jsonEncode({
+            'sequence': sequence,
+            'data': {'conversation': conversation()}
+          })}');
+      repo.consumeSseLine('');
+    }
+
+    frame(1);
+    frame(4);
+    frame(4);
+    await Future<void>.delayed(Duration.zero);
+    expect(events.whereType<ConversationChanged>().length, 2);
+    expect(events.whereType<ChatDisconnected>(), isEmpty);
+    await subscription.cancel();
+    await repo.dispose();
+  });
+
   test(
       'confirmed routes, nickname mapping, cursors, send replay and read payload',
       () async {

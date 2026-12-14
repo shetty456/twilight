@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:auth/auth.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:network/network.dart';
 import '../profile/profile_models.dart';
 import 'chat_models.dart';
@@ -16,6 +17,8 @@ class OriginChatRepository extends ChatRepository {
   final AuthTokenStore? tokenStore;
   final Duration pollInterval;
   final _events = StreamController<ChatEvent>.broadcast();
+  final _callEvents = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get callEvents => _callEvents.stream;
   Timer? _timer;
   bool _polling = false;
   int _epoch = 0;
@@ -71,8 +74,9 @@ class OriginChatRepository extends ChatRepository {
           .resolve('sneha/chat/events/')
           .replace(
               queryParameters: _cursor == null ? null : {'cursor': _cursor!});
-      final status =
-          await transport.open(url, token, (line) => _onSseLine(line, epoch));
+      final status = await transport.open(url, token, (line) {
+        if (epoch == _epoch) consumeSseLine(line);
+      });
       if (epoch != _epoch) return;
       if (status == 400) {
         _cursor = null;
@@ -86,8 +90,9 @@ class OriginChatRepository extends ChatRepository {
     }
   }
 
-  void _onSseLine(String line, int epoch) {
-    if (epoch != _epoch || _events.isClosed) return;
+  @visibleForTesting
+  void consumeSseLine(String line) {
+    if (_events.isClosed) return;
     if (line.isEmpty) {
       final id = _frameId;
       final event = _frameEvent;
@@ -113,12 +118,15 @@ class OriginChatRepository extends ChatRepository {
         if (sequence != null && _sequence != null && sequence <= _sequence!) {
           return;
         }
-        if (sequence != null &&
-            _sequence != null &&
-            sequence > _sequence! + 1) {
-          _events.add(const ChatDisconnected());
-        }
+        // Origin uses database IDs as sequence values. Other users' events
+        // can occupy the intervening IDs, so only order and deduplicate here.
         final data = Map<String, dynamic>.from(envelope['data'] as Map);
+        if (event.startsWith('call.')) {
+          _callEvents.add({'type': event, 'data': data});
+          _sequence = sequence ?? _sequence;
+          _cursor = id ?? _cursor;
+          return;
+        }
         switch (event) {
           case 'message.created':
             final conversation = ChatConversation.fromJson(
@@ -294,5 +302,6 @@ class OriginChatRepository extends ChatRepository {
   Future<void> dispose() async {
     await disconnect();
     await _events.close();
+    await _callEvents.close();
   }
 }
