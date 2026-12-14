@@ -41,8 +41,8 @@ void main() {
             navigatorObservers: [chatRouteObserver],
             home: ChatPage(conversation: conversation))));
     await tester.pumpAndSettle();
-    AppButton sendButton() =>
-        tester.widget<AppButton>(find.widgetWithText(AppButton, 'Send'));
+    AppIconButton sendButton() =>
+        tester.widget<AppIconButton>(find.byType(AppIconButton));
     expect(sendButton().onPressed, isNull);
     await tester.enterText(find.byType(TextFormField), '   ');
     expect(sendButton().onPressed, isNull);
@@ -60,7 +60,7 @@ void main() {
     expect(controller.state.conversations.single.unreadCount, 0);
     await tester.enterText(find.byType(TextFormField), 'A new hello');
     await tester.pump();
-    await tester.tap(find.text('Send'));
+    await tester.tap(find.byTooltip('Send message'));
     await tester.pumpAndSettle();
     expect(find.text('A new hello'), findsOneWidget);
     expect(

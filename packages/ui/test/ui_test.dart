@@ -96,6 +96,41 @@ void main() {
     );
   });
 
+  testWidgets('multiline field can hide its count and icon action is compact', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              const Expanded(
+                child: AppTextField(
+                  hint: 'Message',
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  showCounter: false,
+                ),
+              ),
+              AppIconButton(
+                icon: Icons.send,
+                tooltip: 'Send message',
+                filled: true,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.minLines, 1);
+    expect(field.maxLines, 4);
+    expect(field.decoration!.counterText, '');
+    expect(tester.getSize(find.byType(AppIconButton)).width, 48);
+  });
+
   testWidgets('shared phone screen owns the OTP steps', (tester) async {
     String? requestedPhone;
     String? verifiedCode;

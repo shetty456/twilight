@@ -180,18 +180,30 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
     final loading = state.historyLoading.contains(id);
     final error = state.historyErrors[id];
     final mock = ref.watch(chatRepositoryProvider).isMock;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: scheme.surfaceContainerLow,
       appBar: AppBar(
           titleSpacing: 0,
           title: InkWell(
               onTap: _profile,
               child: Row(children: [
                 ProfileAvatar(
-                    avatarId: conversation.participant.avatarId, size: 30),
-                const SizedBox(width: 8),
+                    avatarId: conversation.participant.avatarId, size: 38),
+                const SizedBox(width: 10),
                 Expanded(
-                    child: Text(conversation.participant.displayName,
-                        maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(conversation.participant.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    Text('View profile',
+                        style: Theme.of(context).textTheme.labelSmall),
+                  ],
+                )),
               ])),
           actions: [
             IconButton(
@@ -255,7 +267,8 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
                         : ListView.builder(
                             controller: scroll,
                             reverse: true,
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
                             itemCount: messages.length + 1,
                             itemBuilder: (context, index) {
                               if (index == messages.length) {
@@ -298,11 +311,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
                                   Padding(
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 12),
-                                      child: Text(
-                                          messageDay(item.message.createdAt),
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall)),
+                                      child: AppBadge(
+                                          label: messageDay(
+                                              item.message.createdAt))),
                                 _MessageBubble(
                                     item: item,
                                     mine: item.message.senderId ==
@@ -320,23 +331,26 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
               variant: AppButtonVariant.secondary,
               onPressed: _scrollToNew),
         Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(
                   child: AppTextField(
                       controller: composer,
                       hint: 'Type a message...',
                       enabled: !conversation.restricted,
+                      minLines: 1,
                       maxLines: 4,
                       maxLength: 2000,
+                      showCounter: false,
                       keyboardType: TextInputType.multiline,
                       onChanged: (text) =>
                           unawaited(controller.setDraft(id, text)))),
               const SizedBox(width: 8),
-              AppButton(
-                  label: 'Send',
-                  icon: Icons.send_outlined,
-                  size: AppButtonSize.small,
+              AppIconButton(
+                  tooltip: 'Send message',
+                  icon: Icons.send_rounded,
+                  filled: true,
                   onPressed: conversation.restricted ||
                           submitting ||
                           composer.text.trim().isEmpty
@@ -369,7 +383,7 @@ class _MessageBubble extends StatelessWidget {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
           constraints:
-              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .78),
+              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .80),
           child: Theme(
             data: theme.copyWith(
                 cardTheme: theme.cardTheme.copyWith(
@@ -377,7 +391,8 @@ class _MessageBubble extends StatelessWidget {
                         ? theme.colorScheme.primaryContainer
                         : theme.colorScheme.surfaceContainerHigh)),
             child: AppCard(
-                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+                margin: const EdgeInsets.symmetric(vertical: 2),
                 onTap: mine && item.delivery == MessageDelivery.failed
                     ? onRetry
                     : null,
@@ -389,13 +404,16 @@ class _MessageBubble extends StatelessWidget {
                               color: mine
                                   ? theme.colorScheme.onPrimaryContainer
                                   : theme.colorScheme.onSurface)),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Wrap(
                           spacing: 6,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(messageTime(item.message.createdAt),
-                                style: theme.textTheme.labelSmall),
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                    color: mine
+                                        ? theme.colorScheme.onPrimaryContainer
+                                        : theme.colorScheme.onSurfaceVariant)),
                             if (mine)
                               Icon(
                                   switch (item.delivery) {
@@ -406,6 +424,9 @@ class _MessageBubble extends StatelessWidget {
                                       Icons.error_outline,
                                   },
                                   size: 14,
+                                  color: item.delivery == MessageDelivery.read
+                                      ? theme.colorScheme.primary
+                                      : theme.colorScheme.onSurfaceVariant,
                                   semanticLabel: item.delivery.name),
                           ]),
                       if (mine && item.delivery == MessageDelivery.failed)

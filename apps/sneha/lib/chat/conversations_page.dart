@@ -69,11 +69,19 @@ class ConversationsPage extends ConsumerWidget {
                                   icon: Icons.chat_bubble_outline),
                             for (final conversation in state.conversations)
                               ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 16, vertical: 4),
                                   leading: ProfileAvatar(
                                       avatarId:
-                                          conversation.participant.avatarId),
+                                          conversation.participant.avatarId,
+                                      size: 48),
                                   title: Text(
-                                      conversation.participant.displayName),
+                                      conversation.participant.displayName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium),
                                   subtitle: Text(
                                       conversation.lastMessage?.text ??
                                           'Say hello and start a conversation.',
