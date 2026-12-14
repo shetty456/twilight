@@ -8,6 +8,7 @@ import '../config/providers.dart';
 import 'profile_form_page.dart';
 import 'profile_avatar.dart';
 import 'profile_providers.dart';
+import '../calling/call_providers.dart';
 
 class MyProfilePage extends ConsumerWidget {
   const MyProfilePage({super.key});
@@ -106,6 +107,7 @@ class MyProfilePage extends ConsumerWidget {
                       title: 'Log out',
                       onTap: () async {
                         try {
+                          await ref.read(callControllerProvider.notifier).end();
                           await ref.read(sessionProvider.notifier).signOut();
                           if (context.mounted &&
                               Navigator.of(context).canPop()) {

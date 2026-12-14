@@ -168,12 +168,23 @@ class OriginCallSignaling implements CallSignaling {
   @override
   Future<void> sendMediaSignal(
       String id, String type, Map<String, dynamic> payload) async {
-    await client.dio.post<Map<String, dynamic>>('sneha/calls/$id/signals/',
-        data: {
-          'client_signal_id': _uuid.v4(),
-          'type': type,
-          'payload': payload
-        });
+    final body = {
+      'client_signal_id': _uuid.v4(),
+      'type': type,
+      'payload': payload,
+    };
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        await client.dio
+            .post<Map<String, dynamic>>('sneha/calls/$id/signals/', data: body);
+        return;
+      } on DioException catch (error) {
+        final status = error.response?.statusCode;
+        if (attempt == 1 || (status != null && status < 500)) {
+          rethrow;
+        }
+      }
+    }
   }
 
   @override

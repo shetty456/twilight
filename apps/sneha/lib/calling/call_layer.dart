@@ -19,7 +19,16 @@ class CallLayer extends ConsumerStatefulWidget {
 
 class _CallLayerState extends ConsumerState<CallLayer> {
   bool minimized = false;
+  bool showMockActions = false;
   Timer? ringtone;
+  late final OverlayEntry _entry;
+  CallSession? _visibleCall;
+
+  @override
+  void initState() {
+    super.initState();
+    _entry = OverlayEntry(builder: _render);
+  }
 
   void _ringFor(CallSession? call) {
     ringtone?.cancel();
@@ -34,6 +43,8 @@ class _CallLayerState extends ConsumerState<CallLayer> {
   @override
   void dispose() {
     ringtone?.cancel();
+    _entry.remove();
+    _entry.dispose();
     super.dispose();
   }
 
@@ -47,7 +58,15 @@ class _CallLayerState extends ConsumerState<CallLayer> {
         ref.invalidate(callHistoryProvider);
       }
     });
-    final call = ref.watch(callControllerProvider);
+    _visibleCall = ref.watch(callControllerProvider);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _entry.markNeedsBuild();
+    });
+    return Overlay(initialEntries: [_entry]);
+  }
+
+  Widget _render(BuildContext context) {
+    final call = _visibleCall;
     final controller = ref.read(callControllerProvider.notifier);
     if (call == null) return widget.child;
     final terminal =
@@ -61,28 +80,23 @@ class _CallLayerState extends ConsumerState<CallLayer> {
             left: 12,
             right: 12,
             top: MediaQuery.paddingOf(context).top + 8,
-            child: Material(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(16),
-                child: InkWell(
-                    onTap: () => setState(() => minimized = false),
-                    child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(children: [
-                          const Icon(Icons.call),
-                          const SizedBox(width: 12),
-                          Expanded(
-                              child: Text(
-                                  '${call.participant.displayName} · ${_duration(call.duration)}')),
-                          IconButton(
-                              tooltip: 'End call',
-                              icon: const Icon(Icons.call_end),
-                              onPressed: controller.end),
-                        ]))))),
+            child: AppCard(
+                onTap: () => setState(() => minimized = false),
+                child: Row(children: [
+                  const Icon(Icons.call),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                      child: Text(
+                          '${call.participant.displayName} · ${_duration(call.duration)}')),
+                  AppIconButton(
+                      tooltip: 'End call',
+                      icon: Icons.call_end,
+                      onPressed: controller.end),
+                ]))),
       if (!minimized || !active)
         Positioned.fill(
             child: Material(
-                color: Theme.of(context).colorScheme.surface,
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
                 child: SafeArea(
                     child: Column(children: [
                   if (controller.isMock)
@@ -90,107 +104,217 @@ class _CallLayerState extends ConsumerState<CallLayer> {
                         padding: EdgeInsets.all(12),
                         child: Text(
                             'Development simulation · no audio is transmitted')),
-                  if (active)
+                  if (active || (controller.isMock && !terminal))
                     Align(
                         alignment: Alignment.centerRight,
-                        child: IconButton(
-                            tooltip: 'Minimize call',
-                            icon: const Icon(Icons.keyboard_arrow_down),
-                            onPressed: () => setState(() => minimized = true))),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (controller.isMock && !terminal)
+                            IconButton(
+                                tooltip: 'Simulate call event',
+                                icon: const Icon(Icons.bug_report_outlined),
+                                onPressed: () => setState(
+                                    () => showMockActions = !showMockActions)),
+                          if (active)
+                            AppIconButton(
+                                tooltip: 'Minimize call',
+                                icon: Icons.keyboard_arrow_down,
+                                onPressed: () =>
+                                    setState(() => minimized = true)),
+                        ])),
                   const Spacer(),
-                  ProfileAvatar(avatarId: call.participant.avatarId, size: 96),
-                  const SizedBox(height: 20),
-                  Text(call.participant.displayName,
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 12),
-                  Text(_status(call),
-                      style: Theme.of(context).textTheme.titleMedium),
-                  if (call.message != null)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child:
-                            Text(call.message!, textAlign: TextAlign.center)),
-                  if (call.connectedAt != null)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(_duration(call.duration))),
+                  Padding(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                      child: AppCard(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                              vertical: AppSpacing.xl),
+                          child: SizedBox(
+                              width: double.infinity,
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ProfileAvatar(
+                                        avatarId: call.participant.avatarId,
+                                        size: 96),
+                                    const SizedBox(height: AppSpacing.md),
+                                    Text(call.participant.displayName,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    AppBadge(
+                                        label: _status(call), icon: Icons.call),
+                                    if (call.message != null)
+                                      Padding(
+                                          padding: const EdgeInsets.only(
+                                              top: AppSpacing.md),
+                                          child: Text(call.message!,
+                                              textAlign: TextAlign.center)),
+                                    if (call.connectedAt != null)
+                                      Padding(
+                                          padding: const EdgeInsets.only(
+                                              top: AppSpacing.sm),
+                                          child:
+                                              Text(_duration(call.duration))),
+                                  ])))),
                   const Spacer(),
                   if (call.phase == CallPhase.incomingRinging)
-                    Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          AppButton(
-                              label: 'Decline',
-                              icon: Icons.call_end,
-                              onPressed: controller.decline),
-                          AppButton(
-                              label: 'Accept',
-                              icon: Icons.call,
-                              onPressed: controller.accept),
-                        ]),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg),
+                        child: Row(children: [
+                          Expanded(
+                              child: AppButton(
+                                  label: 'Decline',
+                                  icon: Icons.call_end,
+                                  variant: AppButtonVariant.secondary,
+                                  expanded: true,
+                                  onPressed: controller.decline)),
+                          const SizedBox(width: AppSpacing.md),
+                          Expanded(
+                              child: AppButton(
+                                  label: 'Accept',
+                                  icon: Icons.call,
+                                  expanded: true,
+                                  onPressed: controller.accept)),
+                        ])),
                   if (active)
-                    Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          IconButton(
-                              tooltip: call.muted ? 'Unmute' : 'Mute',
-                              icon:
-                                  Icon(call.muted ? Icons.mic_off : Icons.mic),
-                              onPressed: () =>
-                                  controller.setMuted(!call.muted)),
-                          IconButton(
-                              tooltip: call.speaker ? 'Earpiece' : 'Speaker',
-                              icon: Icon(call.speaker
-                                  ? Icons.volume_up
-                                  : Icons.hearing),
-                              onPressed: () =>
-                                  controller.setSpeaker(!call.speaker)),
-                          IconButton(
-                              tooltip: 'End call',
-                              icon: const Icon(Icons.call_end),
-                              onPressed: controller.end),
-                        ]),
+                    Column(mainAxisSize: MainAxisSize.min, children: [
+                      Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _CallControl(
+                                icon: call.muted ? Icons.mic_off : Icons.mic,
+                                label: call.muted ? 'Unmute' : 'Mute',
+                                onPressed: () =>
+                                    controller.setMuted(!call.muted)),
+                            const SizedBox(width: AppSpacing.xl),
+                            _CallControl(
+                                icon: call.speaker
+                                    ? Icons.volume_up
+                                    : Icons.hearing,
+                                label: call.speaker ? 'Earpiece' : 'Speaker',
+                                onPressed: () =>
+                                    controller.setSpeaker(!call.speaker)),
+                          ]),
+                      const SizedBox(height: AppSpacing.lg),
+                      Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg),
+                          child: Theme(
+                              data: Theme.of(context).copyWith(
+                                  colorScheme: Theme.of(context)
+                                      .colorScheme
+                                      .copyWith(
+                                          primary: Theme.of(context)
+                                              .colorScheme
+                                              .error,
+                                          onPrimary: Theme.of(context)
+                                              .colorScheme
+                                              .onError)),
+                              child: AppButton(
+                                  label: 'End call',
+                                  icon: Icons.call_end,
+                                  expanded: true,
+                                  onPressed: controller.end))),
+                    ]),
                   if (call.phase == CallPhase.outgoingRinging ||
                       call.phase == CallPhase.initiating)
-                    AppButton(label: 'Cancel call', onPressed: controller.end),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg),
+                        child: AppButton(
+                            label: 'Cancel call',
+                            variant: AppButtonVariant.secondary,
+                            expanded: true,
+                            onPressed: controller.end)),
                   if (terminal)
-                    AppButton(
-                        label: 'Done',
-                        onPressed: () {
-                          controller.dismiss();
-                          setState(() => minimized = false);
-                        }),
-                  if (controller.isMock && !terminal)
-                    _MockActions(callId: call.id),
-                  const SizedBox(height: 36),
+                    Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg),
+                        child: AppButton(
+                            label: 'Done',
+                            expanded: true,
+                            onPressed: () {
+                              controller.dismiss();
+                              setState(() => minimized = false);
+                            })),
+                  const SizedBox(height: AppSpacing.md),
                 ])))),
+      if (controller.isMock && showMockActions && !terminal)
+        Positioned(
+            top: MediaQuery.paddingOf(context).top + 54,
+            right: 12,
+            child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(16),
+                child: _MockActions(
+                    onSelected: () =>
+                        setState(() => showMockActions = false)))),
     ]);
   }
 }
 
+class _CallControl extends StatelessWidget {
+  const _CallControl(
+      {required this.icon, required this.label, required this.onPressed});
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        AppIconButton(
+            icon: icon,
+            tooltip: label,
+            filled: true,
+            size: 56,
+            onPressed: onPressed),
+        const SizedBox(height: AppSpacing.xs),
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+      ]);
+}
+
 class _MockActions extends ConsumerWidget {
-  const _MockActions({required this.callId});
-  final String callId;
+  const _MockActions({required this.onSelected});
+  final VoidCallback onSelected;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signals = ref.read(callSignalingProvider) as MockCallSignaling;
     final media = ref.read(callMediaProvider) as MockCallMedia;
-    return Wrap(spacing: 8, children: [
-      TextButton(
-          onPressed: signals.simulateAccepted,
-          child: const Text('Simulate answer')),
-      TextButton(
-          onPressed: signals.simulateDeclined, child: const Text('Decline')),
-      TextButton(
-          onPressed: signals.simulateTimeout, child: const Text('No answer')),
-      TextButton(onPressed: signals.simulateFailure, child: const Text('Fail')),
-      TextButton(
-          onPressed: media.simulateReconnect, child: const Text('Interrupt')),
-      TextButton(
-          onPressed: media.simulateRecovery, child: const Text('Recover')),
-      TextButton(
-          onPressed: signals.simulateRemoteEnd,
-          child: const Text('Remote ends')),
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      for (final value in const [
+        'answer',
+        'decline',
+        'timeout',
+        'fail',
+        'interrupt',
+        'recover',
+        'end'
+      ])
+        TextButton(
+            onPressed: () {
+              switch (value) {
+                case 'answer':
+                  signals.simulateAccepted();
+                case 'decline':
+                  signals.simulateDeclined();
+                case 'timeout':
+                  signals.simulateTimeout();
+                case 'fail':
+                  signals.simulateFailure();
+                case 'interrupt':
+                  media.simulateReconnect();
+                case 'recover':
+                  media.simulateRecovery();
+                case 'end':
+                  signals.simulateRemoteEnd();
+              }
+              onSelected();
+            },
+            child: Text(value)),
     ]);
   }
 }

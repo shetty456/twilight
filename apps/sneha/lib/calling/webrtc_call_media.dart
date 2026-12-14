@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'call_models.dart';
 import 'call_service.dart';
@@ -15,6 +16,9 @@ class WebRtcCallMedia implements CallMedia {
   bool _remoteDescription = false;
   final _pendingIce = <RTCIceCandidate>[];
   bool _closed = false;
+  bool _caller = false;
+  bool _restarting = false;
+  Timer? _restartTimer;
   @override
   Stream<CallPhase> get connection => _connection.stream;
 
@@ -30,11 +34,16 @@ class WebRtcCallMedia implements CallMedia {
     if (_callId != null) await disconnect();
     _callId = callId;
     _closed = false;
+    _caller = caller;
     try {
       final servers = await signaling.iceServers(callId);
       await prepare();
       final local = _local!;
-      final peer = _peer = await createPeerConnection({'iceServers': servers});
+      const relayOnly = bool.fromEnvironment('SNEHA_CALL_RELAY_ONLY');
+      final peer = _peer = await createPeerConnection({
+        'iceServers': servers,
+        if (relayOnly && !kReleaseMode) 'iceTransportPolicy': 'relay',
+      });
       for (final track in local.getAudioTracks()) {
         await peer.addTrack(track, local);
       }
@@ -53,14 +62,17 @@ class WebRtcCallMedia implements CallMedia {
         if (_closed) return;
         switch (value) {
           case RTCPeerConnectionState.RTCPeerConnectionStateConnected:
+            _restartTimer?.cancel();
             _connection.add(CallPhase.connected);
             unawaited(_report(callId, 'connected'));
           case RTCPeerConnectionState.RTCPeerConnectionStateDisconnected:
             _connection.add(CallPhase.reconnecting);
             unawaited(_report(callId, 'disconnected'));
+            _scheduleRestart(callId);
           case RTCPeerConnectionState.RTCPeerConnectionStateFailed:
-            _connection.add(CallPhase.failed);
-            unawaited(_report(callId, 'failed'));
+            _connection.add(CallPhase.reconnecting);
+            unawaited(_report(callId, 'disconnected'));
+            _scheduleRestart(callId);
           default:
             break;
         }
@@ -79,6 +91,35 @@ class WebRtcCallMedia implements CallMedia {
     } catch (_) {
       await disconnect();
       rethrow;
+    }
+  }
+
+  void _scheduleRestart(String callId) {
+    if (!_caller || _closed || _restartTimer?.isActive == true) return;
+    _restartTimer =
+        Timer(const Duration(seconds: 2), () => unawaited(_restartIce(callId)));
+  }
+
+  Future<void> _restartIce(String callId) async {
+    final peer = _peer;
+    if (_closed || !_caller || _restarting || peer == null) return;
+    _restarting = true;
+    try {
+      // Each restart obtains fresh temporary TURN credentials from Origin.
+      final servers = await signaling.iceServers(callId);
+      if (_closed || _peer != peer) return;
+      await peer.setConfiguration({'iceServers': servers});
+      await peer.restartIce();
+      final offer = await peer.createOffer({'iceRestart': true});
+      await peer.setLocalDescription(offer);
+      await signaling.sendMediaSignal(callId, 'offer', {'sdp': offer.sdp});
+    } catch (_) {
+      if (!_closed) {
+        _connection.add(CallPhase.failed);
+        await _report(callId, 'failed');
+      }
+    } finally {
+      _restarting = false;
     }
   }
 
@@ -154,6 +195,8 @@ class WebRtcCallMedia implements CallMedia {
   @override
   Future<void> disconnect() async {
     _closed = true;
+    _restartTimer?.cancel();
+    _restartTimer = null;
     _callId = null;
     await _signals?.cancel();
     _signals = null;

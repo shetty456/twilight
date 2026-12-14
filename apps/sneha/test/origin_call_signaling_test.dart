@@ -30,6 +30,33 @@ Map<String, dynamic> session({String state = 'ringing', int version = 1}) => {
     };
 
 void main() {
+  test('retries a signal with the same client_signal_id', () async {
+    final bodies = <Map<String, dynamic>>[];
+    final dio = Dio();
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      bodies.add(Map<String, dynamic>.from(options.data as Map));
+      if (bodies.length == 1) {
+        handler.reject(DioException(
+            requestOptions: options, type: DioExceptionType.connectionError));
+      } else {
+        handler.resolve(
+            Response(requestOptions: options, data: <String, dynamic>{}));
+      }
+    }));
+    final client = DioClient(
+        const ApiConfig(
+            baseUrl: 'https://example.com/api/v1/',
+            environment: AppEnvironment.development),
+        dio: dio);
+    final chat = OriginChatRepository(client);
+    final calls = OriginCallSignaling(client, chat, selfId);
+    await calls.sendMediaSignal(callId, 'ice', {'candidate': 'candidate'});
+    expect(bodies, hasLength(2));
+    expect(bodies[0]['client_signal_id'], bodies[1]['client_signal_id']);
+    await calls.dispose();
+    await chat.dispose();
+  });
+
   test('uses implemented Origin routes and existing SSE for call signaling',
       () async {
     final requests = <RequestOptions>[];
@@ -39,7 +66,16 @@ void main() {
       final data = switch (options.path) {
         'sneha/calls/' => session(),
         'sneha/calls/$callId/ice-config/' => {
-            'ice_servers': <Object>[],
+            'ice_servers': <Object>[
+              {
+                'urls': ['stun:stun.example.org:3478']
+              },
+              {
+                'urls': ['turn:relay.example.org:3478?transport=udp'],
+                'username': '1234:$selfId',
+                'credential': 'temporary-password'
+              },
+            ],
             'expires_at': '2026-12-14T10:10:00Z'
           },
         'sneha/calls/$callId/signals/' => {
@@ -63,7 +99,11 @@ void main() {
     expect(created.id, callId);
     expect(created.phase, CallPhase.outgoingRinging);
     expect((requests.first.data as Map)['callee_user_id'], peerId);
-    expect(await calls.iceServers(callId), isEmpty);
+    final servers = await calls.iceServers(callId);
+    expect(servers, hasLength(2));
+    expect(servers.last['urls'], ['turn:relay.example.org:3478?transport=udp']);
+    expect(servers.last['username'], '1234:$selfId');
+    expect(servers.last['credential'], 'temporary-password');
     await calls.sendMediaSignal(callId, 'offer', {'sdp': 'v=0\r\n'});
     expect(requests.last.path, 'sneha/calls/$callId/signals/');
     expect((requests.last.data as Map)['type'], 'offer');
