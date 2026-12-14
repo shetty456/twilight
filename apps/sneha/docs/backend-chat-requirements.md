@@ -4,13 +4,13 @@
 
 Origin now implements the proposed direct conversation, conversation list/detail, paginated history, idempotent send and read routes below. The frontend's `OriginChatRepository` calls them by default with the shared authenticated Dio client. The wire field for the participant is `nickname`. An ineligible/deleted participant can be null and the conversation becomes restricted. The backend supports a 2,000 Unicode-code-point text limit, `429 rate_limited` with `Retry-After: 60`, signed cursors expiring after 15 minutes, and database uniqueness for direct pairs and client IDs. See the authoritative backend contract at `origin/docs/sneha-chat-api.md`.
 
-The backend has **no real-time event transport**. While the app is foregrounded, the HTTP adapter polls conversation and visible-message snapshots every five seconds and emits typed local changes. Backgrounding cancels polling; resuming refreshes snapshots and fills missed visible history. This gives eventual incoming delivery and unread/receipt updates, with up to one poll interval of delay. It does not provide real-time event guarantees, replay sequences, or push delivery. Those remain backend dependencies.
+Origin now provides `GET sneha/chat/events/` as a bearer-authenticated SSE stream. The frontend opens it with fetch on web and an HTTP stream on native platforms, parses `message.created`, `conversation.updated`, and `messages.read`, deduplicates by sequence, and sends the signed event ID as a reconnect cursor. A stale cursor or `resync` triggers a snapshot refresh. `reauthenticate` reconnects through the shared JWT refresh interceptor. The existing five-second HTTP polling remains as a fallback and to reconcile snapshots. Backgrounding closes the stream and polling; resuming reconnects and refreshes. No push delivery is available while the app is offline.
 
 The rest of this file is the original proposal. Confirmed HTTP details above and the backend contract take precedence over proposal wording.
 
 ## Integration status
 
-No chat routes or event transport are present in the inspected Origin backend. **Everything below is a proposal requiring backend confirmation.** The frontend does not call guessed endpoints. Its default repository reports messaging unavailable. A development-only mock implements the same `ChatRepository` interface and persists sample history, drafts and pending sends locally. Authentication, public profiles, storage abstractions, and the application state patterns are reused.
+The HTTP routes and SSE stream above are implemented. The remaining sections preserve the original proposed contract for reference; the confirmed backend contract at `origin/docs/sneha-chat-api.md` is authoritative. A development-only mock implements the same `ChatRepository` interface and persists sample history, drafts and pending sends locally.
 
 Please confirm conversation/message routes, field names, pagination, limits, and the authenticated real-time transport before a real adapter is enabled. The backend is responsible for persistence, authorization, uniqueness, visibility, unread counts and receipts. The frontend is responsible for drafts, transient sending/failed states, idempotency identifiers, and rendering only confirmed events as received/read.
 
@@ -56,7 +56,7 @@ Error example:
 ```
 Also confirm: `token_not_valid` (401), `invalid_cursor` (400), `invalid_message` (400), `idempotency_conflict` (409), `rate_limited` (429), and a safe 5xx envelope. Preserve text on timeout or ambiguous send results; the same client ID must reconcile a response lost after server acceptance.
 
-## Real-time transport and events — confirmation required
+## Original real-time transport proposal (superseded by confirmed SSE contract)
 
 Provide a per-user authenticated connection carrying events for all their conversations, so unread counts update while Chats is closed. Confirm WebSocket versus SSE, connection URL, browser-compatible authentication, access-token refresh, session revocation and origin validation. Do not put long-lived bearer credentials in logged URLs; if short-lived socket tickets are required, specify their issuing endpoint and expiry. No socket is implemented against an assumed protocol.
 

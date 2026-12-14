@@ -26,6 +26,7 @@ dependencies:
     path: ../../packages/storage
   url_launcher: ^6.3.1
   dio: ^5.11.1
+  web: ^1.1.1
   shared_preferences: ^2.5.3
   emoji_picker_flutter: 4.4.0
 

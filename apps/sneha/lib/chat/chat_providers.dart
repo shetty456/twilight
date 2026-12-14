@@ -20,7 +20,8 @@ final chatStorageProvider = Provider<Future<StorageService>>(
 final chatRepositoryProvider = Provider.autoDispose<ChatRepository>((ref) {
   const requested = bool.fromEnvironment('SNEHA_CHAT_MOCK');
   if (!requested || kReleaseMode) {
-    final repository = OriginChatRepository(ref.watch(dioClientProvider));
+    final repository = OriginChatRepository(ref.watch(dioClientProvider),
+        tokenStore: ref.watch(authTokenStoreProvider));
     ref.onDispose(() => unawaited(repository.dispose()));
     return repository;
   }
@@ -28,7 +29,8 @@ final chatRepositoryProvider = Provider.autoDispose<ChatRepository>((ref) {
       requested: requested,
       development: ref.watch(apiConfigProvider).environment.isDevelopment,
       release: kReleaseMode)) {
-    final repository = OriginChatRepository(ref.watch(dioClientProvider));
+    final repository = OriginChatRepository(ref.watch(dioClientProvider),
+        tokenStore: ref.watch(authTokenStoreProvider));
     ref.onDispose(() => unawaited(repository.dispose()));
     return repository;
   }

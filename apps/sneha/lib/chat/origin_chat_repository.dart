@@ -1,21 +1,29 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:auth/auth.dart';
 import 'package:dio/dio.dart';
 import 'package:network/network.dart';
 import '../profile/profile_models.dart';
 import 'chat_models.dart';
 import 'chat_repository.dart';
+import 'sse_transport.dart';
 
-/// HTTP adapter for the confirmed Origin contract. Polling supplies snapshot
-/// updates until the backend offers a real-time stream.
+/// Origin chat adapter with authenticated SSE and HTTP snapshot fallback.
 class OriginChatRepository extends ChatRepository {
   OriginChatRepository(this.client,
-      {this.pollInterval = const Duration(seconds: 5)});
+      {this.tokenStore, this.pollInterval = const Duration(seconds: 5)});
   final DioClient client;
+  final AuthTokenStore? tokenStore;
   final Duration pollInterval;
   final _events = StreamController<ChatEvent>.broadcast();
   Timer? _timer;
   bool _polling = false;
   int _epoch = 0;
+  SseTransport? _transport;
+  String? _cursor;
+  int? _sequence;
+  String? _frameId, _frameEvent;
+  final _frameData = <String>[];
   String? _activeId;
   final _snapshots = <String, ChatConversation>{};
   final _activeMessages = <String, ChatMessage>{};
@@ -33,8 +41,10 @@ class OriginChatRepository extends ChatRepository {
   @override
   Future<void> connect() async {
     _epoch++;
+    final epoch = _epoch;
     _timer?.cancel();
     _timer = Timer.periodic(pollInterval, (_) => _poll());
+    unawaited(_listen(epoch));
   }
 
   @override
@@ -42,6 +52,116 @@ class OriginChatRepository extends ChatRepository {
     _epoch++;
     _timer?.cancel();
     _timer = null;
+    await _transport?.close();
+    _transport = null;
+  }
+
+  Future<void> _listen(int epoch) async {
+    if (tokenStore == null) return;
+    await _transport?.close();
+    if (epoch != _epoch) return;
+    try {
+      // This request uses the shared JWT refresh interceptor before fetch opens.
+      await client.dio.get<Map<String, dynamic>>('sneha/conversations/',
+          queryParameters: {'limit': 1});
+      final token = (await tokenStore!.read())?.access;
+      if (token == null || epoch != _epoch) return;
+      final transport = _transport = SseTransport();
+      final url = Uri.parse(client.dio.options.baseUrl)
+          .resolve('sneha/chat/events/')
+          .replace(
+              queryParameters: _cursor == null ? null : {'cursor': _cursor!});
+      final status =
+          await transport.open(url, token, (line) => _onSseLine(line, epoch));
+      if (epoch != _epoch) return;
+      if (status == 400) {
+        _cursor = null;
+        _sequence = null;
+      }
+      _events.add(const ChatDisconnected());
+    } catch (_) {
+      if (epoch == _epoch && !_events.isClosed) {
+        _events.add(const ChatDisconnected());
+      }
+    }
+  }
+
+  void _onSseLine(String line, int epoch) {
+    if (epoch != _epoch || _events.isClosed) return;
+    if (line.isEmpty) {
+      final id = _frameId;
+      final event = _frameEvent;
+      final body = _frameData.join('\n');
+      _frameId = null;
+      _frameEvent = null;
+      _frameData.clear();
+      if (event == null) return;
+      if (event == 'resync') {
+        _cursor = null;
+        _sequence = null;
+        _events.add(const ChatDisconnected());
+        return;
+      }
+      if (event == 'reauthenticate') {
+        _events.add(const ChatDisconnected());
+        unawaited(_transport?.close() ?? Future.value());
+        return;
+      }
+      try {
+        final envelope = jsonDecode(body) as Map<String, dynamic>;
+        final sequence = envelope['sequence'] as int?;
+        if (sequence != null && _sequence != null && sequence <= _sequence!) {
+          return;
+        }
+        if (sequence != null &&
+            _sequence != null &&
+            sequence > _sequence! + 1) {
+          _events.add(const ChatDisconnected());
+        }
+        final data = Map<String, dynamic>.from(envelope['data'] as Map);
+        switch (event) {
+          case 'message.created':
+            final conversation = ChatConversation.fromJson(
+                Map<String, dynamic>.from(data['conversation'] as Map));
+            final message = ChatMessage.fromJson(
+                Map<String, dynamic>.from(data['message'] as Map));
+            _snapshots[conversation.id] = conversation;
+            _events.add(MessageReceived(message, conversation));
+            break;
+          case 'conversation.updated':
+            final conversation = ChatConversation.fromJson(
+                Map<String, dynamic>.from(data['conversation'] as Map));
+            _snapshots[conversation.id] = conversation;
+            _events.add(ConversationChanged(conversation));
+            break;
+          case 'messages.read':
+            _events.add(MessagesRead(
+                data['conversation_id'] as String,
+                (data['message_ids'] as List).cast<String>(),
+                DateTime.parse(data['read_at'] as String)));
+            break;
+          default:
+            return;
+        }
+        _sequence = sequence ?? _sequence;
+        _cursor = id ?? _cursor;
+      } catch (_) {
+        _events.add(const ChatDisconnected());
+      }
+      return;
+    }
+    if (line.startsWith(':')) return;
+    final separator = line.indexOf(':');
+    if (separator < 0) return;
+    final value = line.substring(separator + 1).trimLeft();
+    switch (line.substring(0, separator)) {
+      case 'id':
+        _frameId = value;
+      case 'event':
+        _frameEvent = value;
+      case 'data':
+        _frameData.add(value);
+    }
   }
 
   Future<void> _poll() async {
