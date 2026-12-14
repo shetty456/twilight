@@ -9,7 +9,6 @@ class SseTransport {
     final abort = _abort = web.AbortController();
     final headers = web.Headers();
     headers.set('Authorization', 'Bearer $token');
-    headers.set('Accept', 'text/event-stream');
     final response = await web.window
         .fetch(url.toString().toJS,
             web.RequestInit(headers: headers, signal: abort.signal))

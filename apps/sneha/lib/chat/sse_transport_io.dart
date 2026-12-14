@@ -10,7 +10,6 @@ class SseTransport {
     final client = _client = HttpClient();
     final request = await client.getUrl(url);
     request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-    request.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
     final response = await request.close();
     if (response.statusCode != 200) {
       await response.drain<void>();
