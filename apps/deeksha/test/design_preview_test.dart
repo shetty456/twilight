@@ -8,6 +8,7 @@ import 'package:deeksha/stories/models/story_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:network/network.dart';
 import 'package:storage/storage.dart';
 
 class _MemoryStorage implements StorageService {
@@ -32,6 +33,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          apiConfigProvider.overrideWithValue(ApiConfig.fromBuildEnvironment()),
           seriesProvider.overrideWith(
             (ref) async => const [
               StorySeries(id: 'plain', title: 'Plain Story'),
@@ -78,6 +80,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          apiConfigProvider.overrideWithValue(ApiConfig.fromBuildEnvironment()),
           seriesProvider.overrideWith(
             (ref) async => const [
               StorySeries(id: 'one', title: 'Evening Stories'),
@@ -97,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
     final featured = find.byKey(const ValueKey('featured-story'));
     final featuredSize = tester.getSize(featured);
-    expect(featuredSize.width / featuredSize.height, closeTo(5 / 6, 0.001));
+    expect(featuredSize.width / featuredSize.height, closeTo(3 / 4, 0.001));
     expect(find.text('Featured'), findsOneWidget);
     expect(
       find.descendant(of: featured, matching: find.text('The Quiet Path')),
@@ -114,12 +117,12 @@ void main() {
     final listenSize = tester.getSize(
       find.byKey(const ValueKey('featured-listen')),
     );
-    expect(listenSize.height, 48);
+    expect(listenSize.height, 40);
     expect(listenSize.width, lessThan(featuredSize.width / 2));
     expect(find.byTooltip('Save to My Library'), findsOneWidget);
     expect(
       tester.getSize(find.byTooltip('Save to My Library')),
-      const Size(48, 48),
+      const Size(40, 40),
     );
     expect(find.text('More stories'), findsOneWidget);
     expect(find.text('See all'), findsNothing);
@@ -129,8 +132,8 @@ void main() {
       matching: find.byType(StoryArtwork),
     );
     final posterSize = tester.getSize(posterArtwork);
-    expect(posterSize.width / posterSize.height, closeTo(4 / 5, 0.001));
-    expect(posterSize.height, lessThan(190));
+    expect(posterSize.width / posterSize.height, closeTo(3 / 4, 0.001));
+    expect(posterSize.height, lessThan(200));
     final thirdCard = find.byType(StoryPosterCard).at(2);
     final thirdVisibleFraction =
         (390 - tester.getTopLeft(thirdCard).dx) /
@@ -142,7 +145,7 @@ void main() {
     final narrowFeaturedSize = tester.getSize(featured);
     expect(
       narrowFeaturedSize.width / narrowFeaturedSize.height,
-      closeTo(5 / 6, 0.001),
+      closeTo(3 / 4, 0.001),
     );
     expect(narrowFeaturedSize.height, lessThan(featuredSize.height));
     expect(tester.takeException(), isNull);
@@ -169,7 +172,7 @@ void main() {
     final searchArtworkSize = tester.getSize(searchArtwork);
     expect(
       searchArtworkSize.width / searchArtworkSize.height,
-      closeTo(4 / 5, 0.001),
+      closeTo(3 / 4, 0.001),
     );
     expect(tester.takeException(), isNull);
   });

@@ -2,6 +2,7 @@ import 'package:deeksha/config/providers.dart';
 import 'package:deeksha/data/origin_repository.dart';
 import 'package:deeksha/features/listener/listener_library.dart';
 import 'package:deeksha/features/stories/episode_page.dart';
+import 'package:deeksha/features/stories/story_artwork.dart';
 import 'package:deeksha/stories/models/story_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,6 +64,7 @@ void main() {
         ),
       ),
     );
+    expect(find.byType(StoryArtwork), findsOneWidget);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('No internet connection'), findsOneWidget);

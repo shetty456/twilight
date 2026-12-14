@@ -15,6 +15,7 @@ class StoryArtwork extends StatelessWidget {
         ? Image.network(
             uri.toString(),
             fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
             errorBuilder: (_, __, ___) => const _ArtworkFallback(),
           )
         : const _ArtworkFallback();

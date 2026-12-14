@@ -1,0 +1,40 @@
+name: sri
+description: Sri meditation activity tracker.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  dio: ^5.7.0
+  core:
+    path: ../../packages/core
+  url_launcher: ^6.3.1
+  auth:
+    path: ../../packages/auth
+  network:
+    path: ../../packages/network
+  storage:
+    path: ../../packages/storage
+  twilight_audio:
+    path: ../../packages/audio
+  ui:
+    path: ../../packages/ui
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/peacock_feather_transparent.png
+    - assets/audio/opening_guidance.mp3
+    - assets/audio/shambho_loop.mp3
+    - assets/audio/recommendation_chime.mp3

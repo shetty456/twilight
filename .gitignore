@@ -40,6 +40,9 @@ lib/generated_plugin_registrant.dart
 .flutter-plugins
 .flutter-plugins-dependencies
 
+# Generated handoff PDFs; Markdown in docs/ is the source of truth
+/output/pdf/
+
 # IDE
 .idea/
 *.iml

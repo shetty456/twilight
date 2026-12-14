@@ -4,7 +4,7 @@ import '../theme/app_spacing.dart';
 
 enum AppButtonVariant { primary, secondary, ghost }
 
-enum AppButtonSize { regular, compact }
+enum AppButtonSize { small, medium, large }
 
 class AppButton extends StatelessWidget {
   const AppButton({
@@ -14,7 +14,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.isLoading = false,
     this.icon,
-    this.size = AppButtonSize.regular,
+    this.size = AppButtonSize.large,
     this.expanded = false,
   });
 
@@ -28,11 +28,15 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = size == AppButtonSize.regular ? 56.0 : 44.0;
-    final compactStyle =
-        size == AppButtonSize.compact
+    final height = switch (size) {
+      AppButtonSize.small => 40.0,
+      AppButtonSize.medium => 48.0,
+      AppButtonSize.large => 56.0,
+    };
+    final sizedStyle =
+        size != AppButtonSize.large
             ? ButtonStyle(
-              minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+              minimumSize: WidgetStatePropertyAll(Size(0, height)),
               padding: const WidgetStatePropertyAll(
                 EdgeInsets.symmetric(horizontal: 16),
               ),
@@ -78,17 +82,17 @@ class AppButton extends StatelessWidget {
     final button = switch (variant) {
       AppButtonVariant.primary => FilledButton(
         onPressed: isLoading ? null : onPressed,
-        style: compactStyle,
+        style: sizedStyle,
         child: child,
       ),
       AppButtonVariant.secondary => OutlinedButton(
         onPressed: isLoading ? null : onPressed,
-        style: compactStyle,
+        style: sizedStyle,
         child: child,
       ),
       AppButtonVariant.ghost => TextButton(
         onPressed: isLoading ? null : onPressed,
-        style: compactStyle,
+        style: sizedStyle,
         child: child,
       ),
     };

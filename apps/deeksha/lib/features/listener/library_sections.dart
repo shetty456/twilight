@@ -30,7 +30,11 @@ class LibrarySections extends ConsumerWidget {
                 style: TextStyle(color: VelaColors.plum),
               ),
               const SizedBox(height: 16),
-              AppButton(label: 'Explore stories', onPressed: onExplore),
+              AppButton(
+                label: 'Explore stories',
+                onPressed: onExplore,
+                size: AppButtonSize.small,
+              ),
             ],
           );
         }
@@ -68,11 +72,12 @@ class LibrarySections extends ConsumerWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: value.saved.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 16,
-                  childAspectRatio: 0.72,
+                  mainAxisExtent:
+                      (MediaQuery.sizeOf(context).width - 52) / 2 * 4 / 3 + 48,
                 ),
                 itemBuilder: (context, index) {
                   final series = value.saved[index];
@@ -86,7 +91,8 @@ class LibrarySections extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
+                        AspectRatio(
+                          aspectRatio: 3 / 4,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
@@ -159,7 +165,7 @@ class _SavedCardSkeleton extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       AspectRatio(
-        aspectRatio: 4 / 5,
+        aspectRatio: 3 / 4,
         child: AppSkeletonBox(
           width: double.infinity,
           height: double.infinity,

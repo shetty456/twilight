@@ -13,7 +13,7 @@ class StoryHomeSkeleton extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: const AspectRatio(
-              aspectRatio: 5 / 6,
+              aspectRatio: 3 / 4,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -65,7 +65,7 @@ class StoryHomeSkeleton extends StatelessWidget {
         builder: (context, constraints) {
           final cardWidth = (constraints.maxWidth - 20 - 14 * 2) * 3 / 7;
           return SizedBox(
-            height: cardWidth * 5 / 4 + 48,
+            height: cardWidth * 4 / 3 + 48,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               scrollDirection: Axis.horizontal,
@@ -92,7 +92,7 @@ class StoryPosterSkeleton extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const AspectRatio(
-          aspectRatio: 4 / 5,
+          aspectRatio: 3 / 4,
           child: AppSkeletonBox(
             width: double.infinity,
             height: double.infinity,
@@ -124,7 +124,7 @@ class StoryGridSkeleton extends StatelessWidget {
           crossAxisCount: columns,
           crossAxisSpacing: 14,
           mainAxisSpacing: 14,
-          mainAxisExtent: tileWidth * 5 / 4 + 48,
+          mainAxisExtent: tileWidth * 4 / 3 + 48,
         ),
         itemBuilder: (_, __) => StoryPosterSkeleton(width: tileWidth),
       );

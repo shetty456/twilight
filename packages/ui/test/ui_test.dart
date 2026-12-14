@@ -15,6 +15,34 @@ void main() {
     expect(dark.colorScheme.brightness, Brightness.dark);
     expect(light.colorScheme.primary, isNot(equals(dark.colorScheme.primary)));
     expect(light.colorScheme.surface, isNot(equals(dark.colorScheme.surface)));
+    expect(light.scaffoldBackgroundColor, AppColors.lightBackground);
+    expect(light.colorScheme.surface, AppColors.lightSurface);
+    expect(dark.scaffoldBackgroundColor, AppColors.darkBackground);
+    expect(dark.colorScheme.surface, AppColors.darkSurface);
+  });
+
+  test('shared controls use the Sri geometry with app supplied colors', () {
+    final theme = AppTheme.dark(
+      config: const AppThemeConfig(primaryColor: Colors.teal),
+    );
+    final filled = theme.filledButtonTheme.style!;
+    final outlined = theme.outlinedButtonTheme.style!;
+    final input = theme.inputDecorationTheme;
+
+    expect(filled.backgroundColor!.resolve({}), theme.colorScheme.primary);
+    expect(filled.minimumSize!.resolve({}), const Size(0, 56));
+    expect(
+      (filled.shape!.resolve({}) as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(AppSpacing.radiusMd),
+    );
+    expect(
+      (outlined.shape!.resolve({}) as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(AppSpacing.radiusMd),
+    );
+    expect(
+      (input.enabledBorder! as OutlineInputBorder).borderRadius,
+      BorderRadius.circular(AppSpacing.radiusMd),
+    );
   });
 
   testWidgets('AppTextField participates in Form validation', (tester) async {
@@ -37,27 +65,168 @@ void main() {
     expect(key.currentState!.validate(), isTrue);
   });
 
-  testWidgets(
-    'primary button and text field share the regular control height',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: const Scaffold(
-            body: Column(
-              children: [
-                AppTextField(label: 'Phone number'),
-                AppButton(label: 'Continue', onPressed: null, expanded: true),
-              ],
-            ),
+  testWidgets('compact text field matches the small button height', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              AppTextField(
+                hint: 'Search',
+                size: AppTextFieldSize.small,
+                prefixIcon: Icon(Icons.search),
+              ),
+              AppButton(
+                label: 'Action',
+                onPressed: null,
+                size: AppButtonSize.small,
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    );
+    expect(tester.getSize(find.byType(AppTextField)).height, 40);
+    expect(
+      tester.getSize(find.byType(AppTextField)).height,
+      tester.getSize(find.byType(AppButton)).height,
+    );
+  });
 
-      expect(tester.getSize(find.byType(AppButton)).height, 56);
-      expect(tester.getSize(find.byType(AppTextField)).height, 56);
-    },
-  );
+  testWidgets('shared phone screen owns the OTP steps', (tester) async {
+    String? requestedPhone;
+    String? verifiedCode;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: AppPhoneSignInScreen(
+          icon: const Icon(Icons.spa),
+          title: 'Grow within.',
+          onRequestCode: (phone) async {
+            requestedPhone = phone;
+            return null;
+          },
+          onVerifyCode: (phone, code) async => verifiedCode = code,
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), '+91 98765 43210');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(requestedPhone, '+919876543210');
+    expect(find.text('Enter the code sent to +919876543210.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '1234');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(verifiedCode, '1234');
+  });
+
+  testWidgets('shared Google screen shows unavailable state', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: AppGoogleSignInScreen(
+          icon: const Icon(Icons.spa),
+          googleLogo: const Icon(Icons.login),
+          title: 'Welcome',
+          subtitle: 'Keep your place.',
+          enabled: false,
+          unavailableMessage: 'Sign-in is being configured.',
+          onSignIn: () async {},
+        ),
+      ),
+    );
+    expect(find.text('Sign-in is being configured.'), findsOneWidget);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const ValueKey('google-sign-in')))
+          .onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('shared auth choice routes available methods', (tester) async {
+    var googleTaps = 0;
+    var phoneTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppAuthMethodScreen(
+          icon: const Icon(Icons.spa),
+          title: 'Welcome',
+          subtitle: 'Choose how to continue.',
+          onGoogleTap: () async => googleTaps++,
+          onPhoneTap: () => phoneTaps++,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue with phone'));
+    expect(googleTaps, 1);
+    expect(phoneTaps, 1);
+    final primary = tester.getSize(
+      find.ancestor(
+        of: find.text('Continue with Google'),
+        matching: find.byType(AppButton),
+      ),
+    );
+    final secondary = tester.getSize(
+      find.byKey(const ValueKey('phone-sign-in-choice')),
+    );
+    expect(primary.height, secondary.height);
+    expect(secondary.height, 56);
+  });
+
+  testWidgets('shared settings section groups rows and handles actions', (
+    tester,
+  ) async {
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AppSettingsSection(
+            title: 'Account and support',
+            children: [
+              AppSettingsRow(
+                icon: Icons.lock_outline,
+                title: 'Privacy',
+                onTap: () => opened = true,
+              ),
+              const AppSettingsRow(icon: Icons.info_outline, title: 'About'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(AppCard), findsOneWidget);
+    expect(find.byType(Divider), findsOneWidget);
+    await tester.tap(find.text('Privacy'));
+    expect(opened, isTrue);
+  });
+
+  testWidgets('shared controls use the regular Sri dimensions', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              AppTextField(label: 'Phone number'),
+              AppButton(label: 'Continue', onPressed: null, expanded: true),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(AppButton)).height, 56);
+    expect(tester.getSize(find.byType(AppTextField)).height, 64);
+  });
 
   testWidgets('compact buttons use the small corner radius', (tester) async {
     await tester.pumpWidget(
@@ -69,12 +238,12 @@ void main() {
               AppButton(
                 label: 'Primary',
                 onPressed: null,
-                size: AppButtonSize.compact,
+                size: AppButtonSize.small,
               ),
               AppButton(
                 label: 'Secondary',
                 onPressed: null,
-                size: AppButtonSize.compact,
+                size: AppButtonSize.small,
                 variant: AppButtonVariant.secondary,
               ),
             ],
@@ -90,7 +259,52 @@ void main() {
       final shape = button.style!.shape!.resolve({}) as RoundedRectangleBorder;
       expect(shape.borderRadius, BorderRadius.circular(AppSpacing.radiusSm));
     }
-    expect(tester.getSize(find.byType(AppButton).first).height, 44);
+    expect(tester.getSize(find.byType(AppButton).first).height, 40);
+  });
+
+  testWidgets('button sizes are 40, 48, and 56 pixels', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              AppButton(
+                label: 'Small',
+                onPressed: null,
+                size: AppButtonSize.small,
+              ),
+              AppButton(
+                label: 'Medium',
+                onPressed: null,
+                size: AppButtonSize.medium,
+              ),
+              AppButton(
+                label: 'Large',
+                onPressed: null,
+                size: AppButtonSize.large,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final (label, height) in [
+      ('Small', 40.0),
+      ('Medium', 48.0),
+      ('Large', 56.0),
+    ]) {
+      expect(
+        tester
+            .getSize(
+              find.ancestor(
+                of: find.text(label),
+                matching: find.byType(AppButton),
+              ),
+            )
+            .height,
+        height,
+      );
+    }
   });
 
   testWidgets('AppSkeleton enables automatic skeleton painting', (

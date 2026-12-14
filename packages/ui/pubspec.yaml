@@ -14,6 +14,12 @@ dependencies:
     sdk: flutter
   skeletonizer: ^3.0.0
 
+flutter:
+  fonts:
+    - family: GoogleSansFlex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

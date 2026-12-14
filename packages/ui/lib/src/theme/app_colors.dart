@@ -1,6 +1,16 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
+  // Shared neutral surfaces. Product colors remain configurable per app.
+  static const Color darkBackground = Color(0xFF202124);
+  static const Color darkSurface = Color(0xFF303134);
+  static const Color darkForeground = Color(0xFFF5F7FA);
+  static const Color darkOutline = Color(0xFF353943);
+  static const Color lightBackground = Color(0xFFF5F7FA);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightForeground = Color(0xFF171A20);
+  static const Color lightOutline = Color(0xFFD4DAE4);
+
   // Neutrals
   static const Color black = Color(0xFF0A0A0A);
   static const Color white = Color(0xFFFFFFFF);

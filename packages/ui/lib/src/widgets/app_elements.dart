@@ -9,20 +9,26 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.margin = EdgeInsets.zero,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
 
   @override
   Widget build(BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
-      );
+    margin: margin,
+    clipBehavior: Clip.antiAlias,
+    child:
+        onTap == null
+            ? Padding(padding: padding, child: child)
+            : InkWell(
+              onTap: onTap,
+              child: Padding(padding: padding, child: child),
+            ),
+  );
 }
 
 /// Selectable filter chip.
@@ -42,11 +48,11 @@ class AppChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FilterChip(
-        label: Text(label),
-        avatar: icon,
-        selected: selected,
-        onSelected: onSelected,
-      );
+    label: Text(label),
+    avatar: icon,
+    selected: selected,
+    onSelected: onSelected,
+  );
 }
 
 /// Short semantic status label.
@@ -61,9 +67,11 @@ class AppBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final background = color ?? scheme.secondaryContainer;
-    final foreground = color == null
-        ? scheme.onSecondaryContainer
-        : ThemeData.estimateBrightnessForColor(background) == Brightness.dark
+    final foreground =
+        color == null
+            ? scheme.onSecondaryContainer
+            : ThemeData.estimateBrightnessForColor(background) ==
+                Brightness.dark
             ? Colors.white
             : Colors.black;
     return DecoratedBox(
@@ -73,7 +81,9 @@ class AppBadge extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm, vertical: AppSpacing.xs),
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -81,11 +91,12 @@ class AppBadge extends StatelessWidget {
               Icon(icon, size: 14, color: foreground),
               const SizedBox(width: AppSpacing.xs),
             ],
-            Text(label,
-                style: Theme.of(context)
-                    .textTheme
-                    .labelSmall
-                    ?.copyWith(color: foreground)),
+            Text(
+              label,
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: foreground),
+            ),
           ],
         ),
       ),
@@ -101,10 +112,10 @@ class AppDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Divider(
-        height: 1,
-        thickness: 1,
-        indent: indent,
-        endIndent: endIndent,
-        color: Theme.of(context).colorScheme.outlineVariant,
-      );
+    height: 1,
+    thickness: 1,
+    indent: indent,
+    endIndent: endIndent,
+    color: Theme.of(context).colorScheme.outlineVariant,
+  );
 }
