@@ -14,6 +14,7 @@ import 'profile/profile_form_page.dart';
 import 'profile/profile_providers.dart';
 
 const _rose = Color(0xFFAC526B);
+const _heartRed = Color(0xFFD3314E);
 
 class SnehaApp extends ConsumerWidget {
   const SnehaApp({super.key});
@@ -43,24 +44,42 @@ class SnehaApp extends ConsumerWidget {
   }
 }
 
+class _SnehaLoading extends StatelessWidget {
+  const _SnehaLoading();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        backgroundColor: Color(0xFFFFF8F6),
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.favorite, color: _heartRed, size: 52),
+            SizedBox(height: 24),
+            SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2)),
+          ]),
+        ),
+      );
+}
+
 class _AuthGate extends ConsumerWidget {
   const _AuthGate();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(sessionProvider)
-      .when(
-        loading: () =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
-        error: (_, __) => Scaffold(
-            body: SafeArea(
-                child: AppErrorState(
-          title: 'Could not restore your session',
-          description: 'Please try again.',
-          onRetry: () => ref.read(sessionProvider.notifier).restore(),
-        ))),
-        data: (signedIn) => signedIn ? const _ProfileGate() : const _Welcome(),
-      );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(sessionProvider).when(
+            loading: () => const _SnehaLoading(),
+            error: (_, __) => Scaffold(
+                body: SafeArea(
+                    child: AppErrorState(
+              title: 'Could not restore your session',
+              description: 'Please try again.',
+              onRetry: () => ref.read(sessionProvider.notifier).restore(),
+            ))),
+            data: (signedIn) =>
+                signedIn ? const _ProfileGate() : const _Welcome(),
+          );
 }
 
 class _Welcome extends ConsumerWidget {
@@ -81,8 +100,8 @@ class _Welcome extends ConsumerWidget {
           context, const String.fromEnvironment('SNEHA_PRIVACY_URL')),
       icon: const CircleAvatar(
           radius: 32,
-          backgroundColor: Color(0xFFF8E7EA),
-          child: Icon(Icons.favorite_outline, color: _rose, size: 30)),
+          backgroundColor: Color(0xFFFFF0EE),
+          child: Icon(Icons.favorite, color: _heartRed, size: 30)),
       title: 'Good conversations begin here.',
       subtitle:
           'Meet new people, start conversations and build meaningful connections.',
@@ -105,7 +124,7 @@ class _PhoneSignIn extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => AppPhoneSignInScreen(
-        icon: const Icon(Icons.favorite_outline, color: _rose, size: 32),
+        icon: const Icon(Icons.favorite, color: _heartRed, size: 32),
         title: 'Sneha',
         phoneHeading: 'Sign in with phone',
         codeHeading: 'Verify your mobile number',
@@ -135,21 +154,19 @@ class _ProfileGate extends ConsumerWidget {
   const _ProfileGate();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(myProfileProvider)
-      .when(
-        loading: () =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
-        error: (_, __) => Scaffold(
-            body: SafeArea(
-                child: AppErrorState(
-          title: 'Could not load your profile',
-          onRetry: () => ref.invalidate(myProfileProvider),
-        ))),
-        data: (profile) => profile == null || !profile.isComplete
-            ? const ProfileFormPage()
-            : const AuthenticatedShell(),
-      );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(myProfileProvider).when(
+            loading: () => const _SnehaLoading(),
+            error: (_, __) => Scaffold(
+                body: SafeArea(
+                    child: AppErrorState(
+              title: 'Could not load your profile',
+              onRetry: () => ref.invalidate(myProfileProvider),
+            ))),
+            data: (profile) => profile == null || !profile.isComplete
+                ? const ProfileFormPage()
+                : const AuthenticatedShell(),
+          );
 }
 
 Future<void> _openLegal(BuildContext context, String url) async {

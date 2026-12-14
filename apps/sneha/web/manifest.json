@@ -1,11 +1,11 @@
 {
-    "name": "sneha",
-    "short_name": "sneha",
+    "name": "Sneha",
+    "short_name": "Sneha",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFF8F6",
+    "theme_color": "#AC526B",
+    "description": "Sneha helps you meet people, chat, and stay connected.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
