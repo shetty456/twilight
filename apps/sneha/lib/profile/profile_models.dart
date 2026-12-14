@@ -9,10 +9,11 @@ class PrivateProfile {
       required this.dateOfBirth,
       required this.bio,
       required this.isComplete,
-      required this.createdAt,
-      required this.updatedAt});
+      this.createdAt,
+      this.updatedAt});
   final String userId, displayName, avatarId, bio;
-  final DateTime dateOfBirth, createdAt, updatedAt;
+  final DateTime dateOfBirth;
+  final DateTime? createdAt, updatedAt;
   final bool isComplete;
 
   PublicProfile get publicView => PublicProfile(
@@ -25,19 +26,25 @@ class PrivateProfile {
         'date_of_birth': dateOfBirth.toIso8601String().split('T').first,
         'bio': bio,
         'is_complete': isComplete,
-        'created_at': createdAt.toUtc().toIso8601String(),
-        'updated_at': updatedAt.toUtc().toIso8601String(),
+        if (createdAt != null)
+          'created_at': createdAt!.toUtc().toIso8601String(),
+        if (updatedAt != null)
+          'updated_at': updatedAt!.toUtc().toIso8601String(),
       };
 
   factory PrivateProfile.fromJson(Map<String, dynamic> json) => PrivateProfile(
         userId: json['user_id'] as String,
-        displayName: json['display_name'] as String,
+        displayName: (json['nickname'] ?? json['display_name']) as String,
         avatarId: json['avatar_id'] as String,
         dateOfBirth: DateTime.parse(json['date_of_birth'] as String),
         bio: json['bio'] as String? ?? '',
         isComplete: json['is_complete'] as bool? ?? false,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        updatedAt: DateTime.parse(json['updated_at'] as String),
+        createdAt: json['created_at'] == null
+            ? null
+            : DateTime.parse(json['created_at'] as String),
+        updatedAt: json['updated_at'] == null
+            ? null
+            : DateTime.parse(json['updated_at'] as String),
       );
 }
 
@@ -51,7 +58,7 @@ class PublicProfile {
 
   factory PublicProfile.fromJson(Map<String, dynamic> json) => PublicProfile(
         userId: json['user_id'] as String,
-        displayName: json['display_name'] as String,
+        displayName: (json['nickname'] ?? json['display_name']) as String,
         avatarId: json['avatar_id'] as String,
         bio: json['bio'] as String? ?? '',
       );

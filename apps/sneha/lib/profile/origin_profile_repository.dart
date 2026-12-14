@@ -25,7 +25,7 @@ class OriginSnehaProfileRepository implements SnehaProfileRepository {
   Future<PrivateProfile> _save(ProfileDraft draft, bool creating) async {
     try {
       final data = {
-        'display_name': draft.displayName.trim(),
+        'nickname': draft.displayName.trim(),
         'avatar_id': draft.avatarId,
         'bio': draft.bio.trim(),
         if (creating)
