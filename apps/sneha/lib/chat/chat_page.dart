@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui/ui.dart';
 import '../people/public_profile_page.dart';
+import '../people/communication_actions.dart';
+import '../calling/call_history.dart';
 import '../profile/profile_avatar.dart';
 import 'chat_controller.dart';
 import 'chat_models.dart';
@@ -177,6 +179,11 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
       if (value.id == id) conversation = value;
     }
     final messages = state.messages[id] ?? [];
+    final callHistory = ref.watch(callHistoryProvider(id)).valueOrNull ?? [];
+    final entries = <_ChatEntry>[
+      ...messages.map((item) => _ChatEntry(message: item)),
+      ...callHistory.map((item) => _ChatEntry(call: item)),
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final loading = state.historyLoading.contains(id);
     final error = state.historyErrors[id];
     final mock = ref.watch(chatRepositoryProvider).isMock;
@@ -209,9 +216,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
             IconButton(
                 tooltip: 'Audio call',
                 icon: const Icon(Icons.call_outlined),
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Audio calling is coming soon.')))),
+                onPressed: () => openCommunication(
+                    context, ref, conversation.participant,
+                    call: true)),
             PopupMenuButton<String>(
                 onSelected: _menu,
                 itemBuilder: (_) => [
@@ -253,15 +260,15 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
               padding: EdgeInsets.all(12),
               child: Text('You can no longer message this user.')),
         Expanded(
-            child: loading && messages.isEmpty
+            child: loading && entries.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : messages.isEmpty && error != null
+                : entries.isEmpty && error != null
                     ? AppErrorState(
                         title: "Couldn't load messages. Try again.",
                         actionLabel: 'Retry',
                         onRetry: () =>
                             controller.loadHistory(id, refresh: true))
-                    : messages.isEmpty
+                    : entries.isEmpty
                         ? const Center(
                             child: Text('Say hello and start a conversation.'))
                         : ListView.builder(
@@ -269,9 +276,9 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
                             reverse: true,
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 8),
-                            itemCount: messages.length + 1,
+                            itemCount: entries.length + 1,
                             itemBuilder: (context, index) {
-                              if (index == messages.length) {
+                              if (index == entries.length) {
                                 if (loading) {
                                   return const Center(
                                       child: Padding(
@@ -300,28 +307,28 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
                                 }
                                 return const SizedBox(height: 8);
                               }
-                              final item = messages[index];
-                              final separator = index + 1 == messages.length ||
-                                  messageDay(item.message.createdAt) !=
-                                      messageDay(messages[index + 1]
-                                          .message
-                                          .createdAt);
+                              final entry = entries[index];
+                              final separator = index + 1 == entries.length ||
+                                  messageDay(entry.createdAt) !=
+                                      messageDay(entries[index + 1].createdAt);
                               return Column(children: [
                                 if (separator)
                                   Padding(
                                       padding: const EdgeInsets.symmetric(
                                           vertical: 12),
                                       child: AppBadge(
-                                          label: messageDay(
-                                              item.message.createdAt))),
-                                _MessageBubble(
-                                    item: item,
-                                    mine: item.message.senderId ==
-                                        controller.userId,
-                                    onRetry: conversation.restricted
-                                        ? null
-                                        : () => controller
-                                            .retry(item.message.clientId)),
+                                          label: messageDay(entry.createdAt))),
+                                if (entry.call != null)
+                                  _CallHistoryTile(call: entry.call!)
+                                else
+                                  _MessageBubble(
+                                      item: entry.message!,
+                                      mine: entry.message!.message.senderId ==
+                                          controller.userId,
+                                      onRetry: conversation.restricted
+                                          ? null
+                                          : () => controller.retry(
+                                              entry.message!.message.clientId)),
                               ]);
                             })),
         if (unseen > 0)
@@ -368,6 +375,41 @@ class _ChatPageState extends ConsumerState<ChatPage> with RouteAware {
     scroll.dispose();
     composer.dispose();
     super.dispose();
+  }
+}
+
+class _ChatEntry {
+  const _ChatEntry({this.message, this.call});
+  final LocalMessage? message;
+  final CallHistoryItem? call;
+  DateTime get createdAt => message?.message.createdAt ?? call!.createdAt;
+}
+
+class _CallHistoryTile extends StatelessWidget {
+  const _CallHistoryTile({required this.call});
+  final CallHistoryItem call;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (call.outcome) {
+      'missed' => 'Missed audio call',
+      'declined' => 'Declined audio call',
+      'cancelled' => 'Cancelled audio call',
+      'completed' =>
+        'Audio call · ${call.durationSeconds ~/ 60} min ${call.durationSeconds % 60} sec',
+      _ => 'Audio call failed',
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.call_outlined, size: 18),
+          const SizedBox(width: 8),
+          Text(label),
+        ]),
+      ),
+    );
   }
 }
 

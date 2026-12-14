@@ -6,6 +6,7 @@ import 'package:sneha/chat/chat_navigation.dart';
 import 'package:sneha/chat/chat_page.dart';
 import 'package:sneha/chat/chat_providers.dart';
 import 'package:sneha/chat/mock_chat_repository.dart';
+import 'package:sneha/calling/call_history.dart';
 import 'package:sneha/profile/profile_models.dart';
 import 'package:sneha/profile/profile_providers.dart';
 import 'package:ui/ui.dart';
@@ -35,12 +36,21 @@ void main() {
           chatControllerProvider.overrideWith((ref) => controller),
           chatRepositoryProvider.overrideWith((ref) => repository),
           myProfileProvider.overrideWith((ref) async => mine),
+          callHistoryProvider(conversation.id).overrideWith((ref) async => [
+                CallHistoryItem(
+                    id: 'call-1',
+                    actorUserId: 'self',
+                    outcome: 'completed',
+                    createdAt: DateTime(2026, 12, 14),
+                    durationSeconds: 154),
+              ]),
         ],
         child: MaterialApp(
             theme: AppTheme.light(),
             navigatorObservers: [chatRouteObserver],
             home: ChatPage(conversation: conversation))));
     await tester.pumpAndSettle();
+    expect(find.text('Audio call · 2 min 34 sec'), findsOneWidget);
     AppIconButton sendButton() =>
         tester.widget<AppIconButton>(find.byType(AppIconButton));
     expect(sendButton().onPressed, isNull);

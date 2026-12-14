@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'config/providers.dart';
 import 'chat/chat_navigation.dart';
+import 'calling/call_layer.dart';
 import 'people/authenticated_shell.dart';
 import 'profile/profile_form_page.dart';
 import 'profile/profile_providers.dart';
@@ -35,6 +36,8 @@ class SnehaApp extends ConsumerWidget {
         ),
       ),
       debugShowCheckedModeBanner: false,
+      builder: (context, child) =>
+          CallLayer(child: child ?? const SizedBox.shrink()),
       home: const _AuthGate(),
     );
   }

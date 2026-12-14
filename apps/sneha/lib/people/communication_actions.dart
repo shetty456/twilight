@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profile/profile_models.dart';
 import '../chat/chat_entry_page.dart';
+import '../calling/call_providers.dart';
 
 /// Future messaging/calling modules provide navigation through these callbacks.
 /// Return true only when the action was actually handled.
@@ -35,9 +36,18 @@ Future<void> openCommunication(
     BuildContext context, WidgetRef ref, PublicProfile person,
     {required bool call}) async {
   try {
+    if (call) {
+      final started =
+          await ref.read(callControllerProvider.notifier).start(person);
+      if (!started && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Audio calling is unavailable or another call is active.')));
+      }
+      return;
+    }
     final actions = ref.read(communicationActionsProvider);
-    final action =
-        call ? actions.audioCall(person) : actions.message(context, person);
+    final action = actions.message(context, person);
     final handled = await action;
     if (!handled && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

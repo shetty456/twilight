@@ -7,6 +7,9 @@ import 'communication_actions.dart';
 import 'people_controller.dart';
 import 'people_providers.dart';
 import 'public_profile_page.dart';
+import '../calling/call_providers.dart';
+import '../calling/call_service.dart';
+import '../profile/profile_models.dart';
 
 class PeoplePage extends ConsumerStatefulWidget {
   const PeoplePage({super.key});
@@ -27,7 +30,21 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
     final state = ref.watch(peopleProvider);
     final controller = ref.read(peopleProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Sneha')),
+      appBar: AppBar(title: const Text('Sneha'), actions: [
+        if (ref.watch(callSignalingProvider).isMock)
+          IconButton(
+              tooltip: 'Preview incoming audio call',
+              icon: const Icon(Icons.call_received),
+              onPressed: () =>
+                  (ref.read(callSignalingProvider) as MockCallSignaling)
+                      .simulateIncoming(
+                          'preview-${DateTime.now().microsecondsSinceEpoch}',
+                          const PublicProfile(
+                              userId: 'preview-caller',
+                              displayName: 'Preview caller',
+                              avatarId: '😊',
+                              bio: ''))),
+      ]),
       body: SafeArea(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

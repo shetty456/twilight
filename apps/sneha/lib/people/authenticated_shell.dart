@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../chat/chat_providers.dart';
+import '../calling/call_providers.dart';
+import '../calling/call_controller.dart';
 import '../chat/conversations_page.dart';
 import '../profile/my_profile_page.dart';
 import 'people_page.dart';
@@ -14,14 +16,18 @@ class AuthenticatedShell extends ConsumerStatefulWidget {
 
 class _AuthenticatedShellState extends ConsumerState<AuthenticatedShell>
     with WidgetsBindingObserver {
+  late final CallController callController;
   @override
   void initState() {
     super.initState();
+    callController = ref.read(callControllerProvider.notifier);
+    unawaited(callController.setForeground(true));
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(callController.setForeground(state == AppLifecycleState.resumed));
     unawaited(ref
         .read(chatControllerProvider.notifier)
         .setForeground(state == AppLifecycleState.resumed));
@@ -30,12 +36,14 @@ class _AuthenticatedShellState extends ConsumerState<AuthenticatedShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(callController.setForeground(false));
     super.dispose();
   }
 
   int selected = 0;
   @override
   Widget build(BuildContext context) {
+    ref.watch(callControllerProvider);
     ref.watch(chatControllerProvider);
     return Scaffold(
       body: IndexedStack(index: selected, children: [
