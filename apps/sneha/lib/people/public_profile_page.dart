@@ -13,7 +13,7 @@ class PublicProfilePage extends ConsumerWidget {
         appBar: AppBar(title: const Text('Profile')),
         body: SafeArea(
             child: ref.watch(publicPersonProvider(userId)).when(
-                  loading: () => const AppSkeletonList(itemCount: 3),
+                  loading: () => const _ProfileSkeleton(),
                   error: (_, __) => AppErrorState(
                       title: 'Couldn’t load this profile',
                       actionLabel: 'Retry',
@@ -61,5 +61,27 @@ class PublicProfilePage extends ConsumerWidget {
                                   call: true)),
                         ]),
                 )),
+      );
+}
+
+class _ProfileSkeleton extends StatelessWidget {
+  const _ProfileSkeleton();
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(24),
+        children: const [
+          Center(child: AppSkeletonBox(width: 80, height: 80, radius: 40)),
+          SizedBox(height: 20),
+          Center(child: AppSkeletonBox(width: 160, height: 24)),
+          SizedBox(height: 12),
+          Center(child: AppSkeletonBox(width: 64, height: 14)),
+          SizedBox(height: 28),
+          Center(child: AppSkeletonBox(width: 230, height: 16)),
+          SizedBox(height: 36),
+          AppSkeletonBox(height: 48),
+          SizedBox(height: 12),
+          AppSkeletonBox(height: 48),
+        ],
       );
 }
