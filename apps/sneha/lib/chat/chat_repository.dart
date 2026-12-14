@@ -9,6 +9,7 @@ abstract class ChatRepository {
   Stream<ChatEvent> get events;
   Future<void> connect();
   Future<void> disconnect();
+  void watchConversation(String? id) {}
   Future<ChatBatch<ChatConversation>> conversations({String? cursor});
   Future<ChatConversation> directConversation(PublicProfile participant);
   Future<ChatConversation> conversation(String id);

@@ -1,5 +1,13 @@
 # Sneha Module 04 — Direct text chat backend handoff
 
+## Confirmed HTTP integration (December 2026)
+
+Origin now implements the proposed direct conversation, conversation list/detail, paginated history, idempotent send and read routes below. The frontend's `OriginChatRepository` calls them by default with the shared authenticated Dio client. The wire field for the participant is `nickname`. An ineligible/deleted participant can be null and the conversation becomes restricted. The backend supports a 2,000 Unicode-code-point text limit, `429 rate_limited` with `Retry-After: 60`, signed cursors expiring after 15 minutes, and database uniqueness for direct pairs and client IDs. See the authoritative backend contract at `origin/docs/sneha-chat-api.md`.
+
+The backend has **no real-time event transport**. While the app is foregrounded, the HTTP adapter polls conversation and visible-message snapshots every five seconds and emits typed local changes. Backgrounding cancels polling; resuming refreshes snapshots and fills missed visible history. This gives eventual incoming delivery and unread/receipt updates, with up to one poll interval of delay. It does not provide real-time event guarantees, replay sequences, or push delivery. Those remain backend dependencies.
+
+The rest of this file is the original proposal. Confirmed HTTP details above and the backend contract take precedence over proposal wording.
+
 ## Integration status
 
 No chat routes or event transport are present in the inspected Origin backend. **Everything below is a proposal requiring backend confirmation.** The frontend does not call guessed endpoints. Its default repository reports messaging unavailable. A development-only mock implements the same `ChatRepository` interface and persists sample history, drafts and pending sends locally. Authentication, public profiles, storage abstractions, and the application state patterns are reused.

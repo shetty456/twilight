@@ -80,8 +80,14 @@ class ChatConversation {
   factory ChatConversation.fromJson(Map<String, dynamic> data) =>
       ChatConversation(
           id: data['id'] as String,
-          participant: PublicProfile.fromJson(
-              Map<String, dynamic>.from(data['participant'] as Map)),
+          participant: data['participant'] == null
+              ? const PublicProfile(
+                  userId: '',
+                  displayName: 'Unavailable user',
+                  avatarId: '🙂',
+                  bio: '')
+              : PublicProfile.fromJson(
+                  Map<String, dynamic>.from(data['participant'] as Map)),
           lastMessage: data['last_message'] == null
               ? null
               : ChatMessage.fromJson(

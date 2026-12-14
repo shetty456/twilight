@@ -10,8 +10,8 @@ People & Discovery uses real registered users by default. Three sample users req
 
 ## Direct text chat
 
-The chat UI is implemented behind `ChatRepository`. Live chat remains unavailable pending confirmation of the backend contract; no proposed chat routes are called.
+The chat UI is implemented behind `ChatRepository`. The confirmed Origin HTTP chat routes are active by default. Conversations, messages, sends and read acknowledgements persist on the backend. Until a real-time transport exists, the app polls conversation and visible-message snapshots every five seconds while foregrounded.
 
-Run `make run-sneha-chat-preview` from the monorepo root to enable sample People and persistent mock chat on localhost:3000. Sign in and complete your profile using the local backend first. The development chat menu can simulate incoming messages, receipts, send failures, disconnects and restrictions. Production/release builds cannot enable these mocks. Normal `make run-sneha-web` keeps chat unavailable until the backend is integrated.
+Run `make run-sneha-chat-preview` from the monorepo root to enable sample People and persistent mock chat on localhost:3000. Sign in and complete your profile using the local backend first. The development chat menu can simulate incoming messages, receipts, send failures, disconnects and restrictions. Production/release builds cannot enable these mocks. Normal `make run-sneha-web` uses real chat. Message delivery across two accounts depends on snapshot refresh until a real-time transport is available.
 
 See [chat backend requirements](docs/backend-chat-requirements.md) for proposed routes, event schemas, authorization, idempotency, reconnection and the checks that still require two real test accounts.

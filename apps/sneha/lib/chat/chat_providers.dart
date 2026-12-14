@@ -8,6 +8,7 @@ import '../profile/profile_providers.dart';
 import 'chat_controller.dart';
 import 'chat_repository.dart';
 import 'mock_chat_repository.dart';
+import 'origin_chat_repository.dart';
 
 bool allowChatMocks(
         {required bool requested,
@@ -18,12 +19,18 @@ final chatStorageProvider = Provider<Future<StorageService>>(
     (ref) => SharedPreferencesStorage.create());
 final chatRepositoryProvider = Provider.autoDispose<ChatRepository>((ref) {
   const requested = bool.fromEnvironment('SNEHA_CHAT_MOCK');
-  if (!requested || kReleaseMode) return UnavailableChatRepository();
+  if (!requested || kReleaseMode) {
+    final repository = OriginChatRepository(ref.watch(dioClientProvider));
+    ref.onDispose(() => unawaited(repository.dispose()));
+    return repository;
+  }
   if (!allowChatMocks(
       requested: requested,
       development: ref.watch(apiConfigProvider).environment.isDevelopment,
       release: kReleaseMode)) {
-    return UnavailableChatRepository();
+    final repository = OriginChatRepository(ref.watch(dioClientProvider));
+    ref.onDispose(() => unawaited(repository.dispose()));
+    return repository;
   }
   final id =
       ref.watch(myProfileProvider.select((value) => value.valueOrNull?.userId));

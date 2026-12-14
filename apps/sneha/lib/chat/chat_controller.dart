@@ -384,6 +384,7 @@ class ChatController extends StateNotifier<ChatState> {
   void setVisible(String? id, {bool atBottom = true, Object? owner}) {
     _visibleOwner = owner;
     _visible = id;
+    repository.watchConversation(id);
     _atBottom = atBottom;
     if (id != null) unawaited(_maybeRead(id));
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sneha/people/authenticated_shell.dart';
+import 'package:sneha/chat/chat_providers.dart';
+import 'package:sneha/chat/chat_repository.dart';
 import 'package:sneha/people/people_providers.dart';
 import 'package:sneha/people/people_repository.dart';
 import 'package:sneha/profile/profile_models.dart';
@@ -23,6 +25,8 @@ void main() {
         updatedAt: DateTime(2026));
     await tester.pumpWidget(ProviderScope(
         overrides: [
+          chatRepositoryProvider
+              .overrideWith((ref) => UnavailableChatRepository()),
           peopleRepositoryProvider
               .overrideWith((ref) => MockPeopleRepository()),
           myProfileProvider.overrideWith((ref) async => mine),
