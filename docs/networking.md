@@ -8,7 +8,7 @@ Apps using Origin default to `APP_ENV=development` and
 `API_BASE_URL=https://origin-production-5ab8.up.railway.app/api/v1/` for initial
 testing. The shared `ApiConfig.fromBuildEnvironment()` reads both settings.
 Override either with `--dart-define`; production requires HTTPS. The URL is
-normalized to a trailing slash. `nine_lamps` does not use Origin yet.
+normalized to a trailing slash.
 
 ```bash
 cd ~/Desktop/twilight/apps/template

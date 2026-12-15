@@ -133,7 +133,7 @@ make build-aab APP=deeksha API_BASE_URL=https://<production-host>/api/v1/
 make build-ipa APP=deeksha API_BASE_URL=https://<production-host>/api/v1/
 ```
 
-Use `APP=template`, `APP=deeksha`, or `APP=nine_lamps`. Omitting `APP` keeps the
+Use `APP=template`, `APP=deeksha` or `APP=sri`. Omitting `APP` keeps the
 template as the default. Build artifacts are written under the selected app's
 `build/` directory.
 
