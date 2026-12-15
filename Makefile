@@ -2,11 +2,11 @@ FLUTTER := fvm flutter
 DART    := fvm dart
 API_BASE_URL ?= https://origin-production-5ab8.up.railway.app/api/v1/
 WEB_PORT ?= 3000
-APP ?= template
+APP ?= deeksha
 APP_DIR := apps/$(APP)
 AVAILABLE_APPS := $(patsubst apps/%/pubspec.yaml,%,$(wildcard apps/*/pubspec.yaml))
 
-.PHONY: help setup get analyze format format-check test clean gen check-app run run-template run-sneha-local run-sneha-web build-apk build-apk-debug build-aab build-ipa
+.PHONY: help setup get analyze format format-check test clean gen check-app run run-sneha-local run-sneha-web build-apk build-apk-debug build-aab build-ipa
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -40,11 +40,9 @@ gen: ## Run code generation (Freezed, json_serializable)
 check-app:
 	@test -f "$(APP_DIR)/pubspec.yaml" || { echo "Unknown app '$(APP)'. Available: $(AVAILABLE_APPS)" >&2; exit 1; }
 
-run: check-app ## Run selected app against the testing backend (APP=template by default)
+run: check-app ## Run selected app against the testing backend (APP=deeksha by default)
 	cd "$(APP_DIR)" && $(FLUTTER) run --dart-define=APP_ENV=development --dart-define=API_BASE_URL="$(API_BASE_URL)"
 
-run-template: ## Run template app (alias for make run APP=template)
-	$(MAKE) run APP=template API_BASE_URL="$(API_BASE_URL)"
 
 build-apk: check-app ## Build release APK for selected app
 	cd "$(APP_DIR)" && $(FLUTTER) build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"

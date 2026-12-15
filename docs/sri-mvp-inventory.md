@@ -2,7 +2,7 @@
 
 | Capability | Existing implementation | Decision |
 | --- | --- | --- |
-| App structure | `apps/template`, root Dart workspace | EXTEND with `apps/sri` |
+| App structure | `apps/deeksha`, root Dart workspace | EXTEND with `apps/sri` |
 | Phone OTP | Deeksha's Origin endpoint integration and shared `auth` token types | REUSE endpoint and token types; BUILD Sri screen and small product service |
 | API client and token refresh | `packages/network` Dio client and JWT interceptor | REUSE |
 | Secure token storage | `packages/storage` | REUSE |

@@ -42,12 +42,12 @@ Connect your device via USB (enable USB debugging on Android / trust the Mac on 
 # List connected devices
 fvm flutter devices
 
-# Run the template app on a specific device against the shared testing backend
-cd apps/template
+# Run the deeksha app on a specific device against the shared testing backend
+cd apps/deeksha
 fvm flutter run -d <device-id>
 
 # Or let Flutter pick the only connected device
-cd apps/template
+cd apps/deeksha
 fvm flutter run
 ```
 
@@ -77,7 +77,7 @@ fvm flutter pub get
 ### Android APK (sideload / testing)
 
 ```bash
-cd apps/template
+cd apps/deeksha
 
 # Debug APK
 fvm flutter build apk --debug \
@@ -94,7 +94,7 @@ Output: `build/app/outputs/flutter-apk/app-release.apk`
 ### Android App Bundle (Google Play)
 
 ```bash
-cd apps/template
+cd apps/deeksha
 fvm flutter build appbundle --release \
   --dart-define=APP_ENV=production \
   --dart-define=API_BASE_URL=https://<production-host>/api/v1/
@@ -105,7 +105,7 @@ Output: `build/app/outputs/bundle/release/app-release.aab`
 ### iOS Archive (App Store / TestFlight)
 
 ```bash
-cd apps/template
+cd apps/deeksha
 fvm flutter build ipa --release \
   --dart-define=APP_ENV=production \
   --dart-define=API_BASE_URL=https://<production-host>/api/v1/
@@ -133,8 +133,8 @@ make build-aab APP=deeksha API_BASE_URL=https://<production-host>/api/v1/
 make build-ipa APP=deeksha API_BASE_URL=https://<production-host>/api/v1/
 ```
 
-Use `APP=template`, `APP=deeksha` or `APP=sri`. Omitting `APP` keeps the
-template as the default. Build artifacts are written under the selected app's
+Use `APP=sneha`, `APP=deeksha` or `APP=sri`. Omitting `APP` keeps the
+deeksha as the default. Build artifacts are written under the selected app's
 `build/` directory.
 
 Or run the underlying commands directly:
@@ -153,7 +153,7 @@ See **[docs/creating-an-app.md](docs/creating-an-app.md)** for the full step-by-
 
 The short version:
 
-1. Copy `apps/template` → `apps/<your-product>`
+1. Create a Flutter app in `apps/<your-product>`
 2. Update the `name`, bundle ID, and `ProductConfig` in the new app
 3. Add the new path to the `workspace:` list in the root `pubspec.yaml`
 4. Add the new path to `packages:` in `melos.yaml`
@@ -167,7 +167,9 @@ The short version:
 ```
 twilight/
 ├── apps/
-│   └── template/          # Reference app — copy this to start a new product
+│   ├── deeksha/
+│   ├── sneha/
+│   └── sri/
 ├── packages/
 │   ├── core/              # Config, errors, logging, result type
 │   ├── auth/              # Auth abstractions and Riverpod providers

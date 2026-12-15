@@ -59,4 +59,4 @@ Override `analyticsServiceProvider` in your app's `ProviderScope`:
 analyticsServiceProvider.overrideWithValue(MyAnalyticsService())
 ```
 
-During development, use `DebugAnalyticsService` (already the default for dev config in the template).
+During development, use `DebugAnalyticsService`.

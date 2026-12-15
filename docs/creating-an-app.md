@@ -59,7 +59,7 @@ In the root `pubspec.yaml`, add your app:
 ```yaml
 workspace:
   - apps/<your-product>   # add this
-  - apps/template
+  - apps/deeksha
   - packages/core
   # ...
 ```
@@ -74,11 +74,11 @@ fvm flutter pub get
 
 ## 5. Set up the app structure
 
-Copy `apps/template/lib/` as a starting point, then:
+Set up your new app under `lib/`:
 
-1. Keep the template's build-time API configuration and provide `APP_ENV` and `API_BASE_URL` when running or building; see [networking.md](networking.md)
+1. Set up build-time API configuration and provide `APP_ENV` and `API_BASE_URL` when running or building; see [networking.md](networking.md)
 2. Update `config/product_config.dart` with your app name and bundle ID
-3. Remove the template `features/home/` and add your own features
+3. Add your product features
 4. Update `main.dart` if you need additional provider overrides
 
 ## 6. Update Android bundle ID

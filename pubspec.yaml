@@ -6,7 +6,6 @@ environment:
 
 workspace:
   - apps/sri
-  - apps/template
   - apps/deeksha
   - apps/sneha
   - packages/core

@@ -51,7 +51,7 @@ fvm flutter analyze
 bash scripts/test_workspace.sh
 ```
 
-## 5. Run the template app
+## 5. Run Deeksha app
 
 Connect a device or start an emulator/simulator.
 
@@ -59,7 +59,7 @@ Connect a device or start an emulator/simulator.
 # List connected devices
 fvm flutter devices
 
-cd apps/template
+cd apps/deeksha
 fvm flutter run \
   --dart-define=APP_ENV=development \
   --dart-define=API_BASE_URL=http://<computer-lan-ip>:8000/api/v1/
