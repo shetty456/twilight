@@ -23,13 +23,12 @@ final callSignalingProvider = Provider<CallSignaling>((ref) {
       requested: const bool.fromEnvironment('SNEHA_CALL_MOCK'),
       development: ref.watch(apiConfigProvider).environment.isDevelopment,
       release: kReleaseMode);
-  // Real calling is an explicit build opt-in; Origin remains authoritative.
-  const live = bool.fromEnvironment('SNEHA_CALL_LIVE');
-  final chat = live ? ref.watch(chatRepositoryProvider) : null;
-  final userId = live ? ref.watch(myProfileProvider).valueOrNull?.userId : null;
+  final chat = ref.watch(chatRepositoryProvider);
+  final userId = ref.watch(
+      myProfileProvider.select((profile) => profile.valueOrNull?.userId));
   final CallSignaling service = mock
       ? MockCallSignaling()
-      : live && chat is OriginChatRepository && userId != null
+      : chat is OriginChatRepository && userId != null
           ? OriginCallSignaling(ref.watch(dioClientProvider), chat, userId)
           : UnavailableCallSignaling();
   ref.onDispose(() => unawaited(service.dispose()));

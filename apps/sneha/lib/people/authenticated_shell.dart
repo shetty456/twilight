@@ -36,7 +36,7 @@ class _AuthenticatedShellState extends ConsumerState<AuthenticatedShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(callController.setForeground(false));
+    unawaited(callController.end(showEnding: false));
     super.dispose();
   }
 

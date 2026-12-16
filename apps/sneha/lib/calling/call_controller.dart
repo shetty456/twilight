@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../profile/profile_models.dart';
@@ -136,13 +137,12 @@ class CallController extends StateNotifier<CallSession?> {
       await media.connect(id, caller: caller);
     } catch (error) {
       if (state?.id == id) {
-        unawaited(signaling.end(id));
-        final detail = error.toString().toLowerCase();
-        _finish(CallOutcome.failed,
-            message: detail.contains('permission') ||
-                    detail.contains('notallowed')
-                ? 'Allow microphone access in device settings to make calls.'
-                : 'Could not connect audio. Please try again.');
+        _finish(CallOutcome.failed, message: _mediaError(error));
+        try {
+          await signaling.end(id);
+        } catch (_) {
+          // Preserve the original connection failure during cleanup.
+        }
       }
     }
   }
@@ -230,7 +230,7 @@ class CallController extends StateNotifier<CallSession?> {
     }
   }
 
-  Future<void> end() async {
+  Future<void> end({bool showEnding = true}) async {
     final current = state;
     if (current == null ||
         _terminal(current.phase) ||
@@ -241,7 +241,7 @@ class CallController extends StateNotifier<CallSession?> {
     final ringing = current.phase == CallPhase.initiating ||
         current.phase == CallPhase.outgoingRinging;
     final connected = current.connectedAt != null;
-    state = current.copyWith(phase: CallPhase.ending);
+    if (showEnding) state = current.copyWith(phase: CallPhase.ending);
     try {
       if (incomingRinging) {
         await signaling.decline(current.id);
@@ -286,6 +286,7 @@ class CallController extends StateNotifier<CallSession?> {
   }
 
   void _finish(CallOutcome outcome, {String? message}) {
+    if (!mounted) return;
     final current = state;
     if (current == null || _terminal(current.phase)) return;
     _timeout?.cancel();
@@ -310,6 +311,33 @@ class CallController extends StateNotifier<CallSession?> {
       phase == CallPhase.ended || phase == CallPhase.failed;
 
   String _mediaError(Object error) {
+    if (error is DioException) {
+      final body = error.response?.data;
+      if (body is Map) {
+        switch (body['code']) {
+          case 'calling_disabled':
+            return 'Audio calling is currently paused.';
+          case 'relay_not_configured':
+            return 'The audio calling service is not ready yet.';
+          case 'relay_unavailable':
+            return 'The audio relay is temporarily unavailable. Try again shortly.';
+        }
+      }
+      final status = error.response?.statusCode;
+      if (status == null) {
+        return 'Could not reach the calling service. Check your connection and try again.';
+      }
+      return switch (status) {
+        401 => 'Your session has expired. Sign in again to call.',
+        403 => 'The calling service did not allow this call.',
+        404 ||
+        503 =>
+          'Calling is currently unavailable on the server. Try again later.',
+        429 => 'Too many call requests. Wait a moment and try again.',
+        _ =>
+          'The calling service could not complete the request (HTTP $status).',
+      };
+    }
     final detail = error.toString().toLowerCase();
     return detail.contains('permission') || detail.contains('notallowed')
         ? 'Allow microphone access in device settings to make calls.'

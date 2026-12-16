@@ -51,6 +51,10 @@ class _CallLayerState extends ConsumerState<CallLayer> {
   @override
   Widget build(BuildContext context) {
     ref.listen<CallSession?>(callControllerProvider, (previous, next) {
+      if (previous?.id != next?.id) {
+        minimized = false;
+        showMockActions = false;
+      }
       _ringFor(next);
       if (next != null &&
           (next.phase == CallPhase.ended || next.phase == CallPhase.failed) &&
@@ -97,152 +101,168 @@ class _CallLayerState extends ConsumerState<CallLayer> {
         Positioned.fill(
             child: Material(
                 color: Theme.of(context).colorScheme.surfaceContainerLow,
-                child: SafeArea(
-                    child: Column(children: [
-                  if (controller.isMock)
-                    const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Text(
-                            'Development simulation · no audio is transmitted')),
-                  if (active || (controller.isMock && !terminal))
-                    Align(
-                        alignment: Alignment.centerRight,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (controller.isMock && !terminal)
-                            IconButton(
-                                tooltip: 'Simulate call event',
-                                icon: const Icon(Icons.bug_report_outlined),
-                                onPressed: () => setState(
-                                    () => showMockActions = !showMockActions)),
-                          if (active)
-                            AppIconButton(
-                                tooltip: 'Minimize call',
-                                icon: Icons.keyboard_arrow_down,
-                                onPressed: () =>
-                                    setState(() => minimized = true)),
-                        ])),
-                  const Spacer(),
-                  Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                      child: AppCard(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg,
-                              vertical: AppSpacing.xl),
-                          child: SizedBox(
-                              width: double.infinity,
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    ProfileAvatar(
-                                        avatarId: call.participant.avatarId,
-                                        size: 96),
-                                    const SizedBox(height: AppSpacing.md),
-                                    Text(call.participant.displayName,
-                                        textAlign: TextAlign.center,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium),
-                                    const SizedBox(height: AppSpacing.sm),
-                                    AppBadge(
-                                        label: _status(call), icon: Icons.call),
-                                    if (call.message != null)
-                                      Padding(
-                                          padding: const EdgeInsets.only(
-                                              top: AppSpacing.md),
-                                          child: Text(call.message!,
-                                              textAlign: TextAlign.center)),
-                                    if (call.connectedAt != null)
-                                      Padding(
-                                          padding: const EdgeInsets.only(
-                                              top: AppSpacing.sm),
-                                          child:
-                                              Text(_duration(call.duration))),
-                                  ])))),
-                  const Spacer(),
-                  if (call.phase == CallPhase.incomingRinging)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg),
-                        child: Row(children: [
-                          Expanded(
-                              child: AppButton(
-                                  label: 'Decline',
-                                  icon: Icons.call_end,
-                                  variant: AppButtonVariant.secondary,
-                                  expanded: true,
-                                  onPressed: controller.decline)),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                              child: AppButton(
-                                  label: 'Accept',
-                                  icon: Icons.call,
-                                  expanded: true,
-                                  onPressed: controller.accept)),
-                        ])),
-                  if (active)
-                    Column(mainAxisSize: MainAxisSize.min, children: [
-                      Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _CallControl(
-                                icon: call.muted ? Icons.mic_off : Icons.mic,
-                                label: call.muted ? 'Unmute' : 'Mute',
-                                onPressed: () =>
-                                    controller.setMuted(!call.muted)),
-                            const SizedBox(width: AppSpacing.xl),
-                            _CallControl(
-                                icon: call.speaker
-                                    ? Icons.volume_up
-                                    : Icons.hearing,
-                                label: call.speaker ? 'Earpiece' : 'Speaker',
-                                onPressed: () =>
-                                    controller.setSpeaker(!call.speaker)),
-                          ]),
-                      const SizedBox(height: AppSpacing.lg),
-                      Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.lg),
-                          child: Theme(
-                              data: Theme.of(context).copyWith(
-                                  colorScheme: Theme.of(context)
-                                      .colorScheme
-                                      .copyWith(
-                                          primary: Theme.of(context)
-                                              .colorScheme
-                                              .error,
-                                          onPrimary: Theme.of(context)
-                                              .colorScheme
-                                              .onError)),
-                              child: AppButton(
-                                  label: 'End call',
-                                  icon: Icons.call_end,
-                                  expanded: true,
-                                  onPressed: controller.end))),
-                    ]),
-                  if (call.phase == CallPhase.outgoingRinging ||
-                      call.phase == CallPhase.initiating)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg),
-                        child: AppButton(
-                            label: 'Cancel call',
-                            variant: AppButtonVariant.secondary,
-                            expanded: true,
-                            onPressed: controller.end)),
-                  if (terminal)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg),
-                        child: AppButton(
-                            label: 'Done',
-                            expanded: true,
-                            onPressed: () {
-                              controller.dismiss();
-                              setState(() => minimized = false);
-                            })),
-                  const SizedBox(height: AppSpacing.md),
-                ])))),
+                child:
+                    SafeArea(child: LayoutBuilder(builder: (context, bounds) {
+                  final colors = Theme.of(context).colorScheme;
+                  return DecoratedBox(
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [colors.primaryContainer, colors.surface],
+                      )),
+                      child: SingleChildScrollView(
+                          child: ConstrainedBox(
+                              constraints:
+                                  BoxConstraints(minHeight: bounds.maxHeight),
+                              child: IntrinsicHeight(
+                                  child: Column(children: [
+                                if (controller.isMock)
+                                  const Padding(
+                                      padding: EdgeInsets.all(12),
+                                      child: Text(
+                                          'Development simulation · no audio is transmitted')),
+                                if (active || (controller.isMock && !terminal))
+                                  Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (controller.isMock && !terminal)
+                                              IconButton(
+                                                  tooltip:
+                                                      'Simulate call event',
+                                                  icon: const Icon(Icons
+                                                      .bug_report_outlined),
+                                                  onPressed: () => setState(
+                                                      () => showMockActions =
+                                                          !showMockActions)),
+                                            if (active)
+                                              AppIconButton(
+                                                  tooltip: 'Minimize call',
+                                                  icon:
+                                                      Icons.keyboard_arrow_down,
+                                                  onPressed: () => setState(
+                                                      () => minimized = true)),
+                                          ])),
+                                const Spacer(),
+                                Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.lg),
+                                    child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          ProfileAvatar(
+                                              avatarId:
+                                                  call.participant.avatarId,
+                                              size: 96),
+                                          const SizedBox(height: AppSpacing.md),
+                                          Text(call.participant.displayName,
+                                              textAlign: TextAlign.center,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .headlineMedium),
+                                          const SizedBox(height: AppSpacing.sm),
+                                          AppBadge(
+                                              label: _status(call),
+                                              icon: Icons.call),
+                                          if (call.message != null)
+                                            Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: AppSpacing.md),
+                                                child: Text(call.message!,
+                                                    textAlign:
+                                                        TextAlign.center)),
+                                          if (call.connectedAt != null)
+                                            Padding(
+                                                padding: const EdgeInsets.only(
+                                                    top: AppSpacing.sm),
+                                                child: Text(
+                                                    _duration(call.duration))),
+                                        ])),
+                                const Spacer(),
+                                if (call.phase == CallPhase.incomingRinging)
+                                  Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.lg),
+                                      child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceEvenly,
+                                          children: [
+                                            _CallControl(
+                                                label: 'Decline',
+                                                icon: Icons.call_end,
+                                                color: colors.error,
+                                                foreground: colors.onError,
+                                                onPressed: controller.decline),
+                                            _CallControl(
+                                                label: 'Accept',
+                                                icon: Icons.call,
+                                                color: AppColors.success,
+                                                foreground: Colors.black,
+                                                onPressed: controller.accept),
+                                          ])),
+                                if (active)
+                                  Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              _CallControl(
+                                                  icon: call.muted
+                                                      ? Icons.mic_off
+                                                      : Icons.mic,
+                                                  label: call.muted
+                                                      ? 'Unmute'
+                                                      : 'Mute',
+                                                  onPressed: () => controller
+                                                      .setMuted(!call.muted)),
+                                              const SizedBox(
+                                                  width: AppSpacing.xl),
+                                              _CallControl(
+                                                  icon: call.speaker
+                                                      ? Icons.volume_up
+                                                      : Icons.hearing,
+                                                  label: call.speaker
+                                                      ? 'Earpiece'
+                                                      : 'Speaker',
+                                                  onPressed: () =>
+                                                      controller.setSpeaker(
+                                                          !call.speaker)),
+                                            ]),
+                                        const SizedBox(height: AppSpacing.lg),
+                                        _CallControl(
+                                            label: 'End call',
+                                            icon: Icons.call_end,
+                                            color: colors.error,
+                                            foreground: colors.onError,
+                                            onPressed: controller.end),
+                                      ]),
+                                if (call.phase == CallPhase.outgoingRinging ||
+                                    call.phase == CallPhase.initiating ||
+                                    call.phase == CallPhase.connecting)
+                                  _CallControl(
+                                      label: 'Cancel call',
+                                      icon: Icons.call_end,
+                                      color: colors.error,
+                                      foreground: colors.onError,
+                                      onPressed: controller.end),
+                                if (terminal)
+                                  Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: AppSpacing.lg),
+                                      child: AppButton(
+                                          label: 'Done',
+                                          expanded: true,
+                                          onPressed: () {
+                                            controller.dismiss();
+                                            setState(() => minimized = false);
+                                          })),
+                                const SizedBox(height: AppSpacing.md),
+                              ])))));
+                })))),
       if (controller.isMock && showMockActions && !terminal)
         Positioned(
             top: MediaQuery.paddingOf(context).top + 54,
@@ -259,19 +279,29 @@ class _CallLayerState extends ConsumerState<CallLayer> {
 
 class _CallControl extends StatelessWidget {
   const _CallControl(
-      {required this.icon, required this.label, required this.onPressed});
+      {this.color,
+      this.foreground,
+      required this.icon,
+      required this.label,
+      required this.onPressed});
+  final Color? color, foreground;
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) => Column(children: [
-        AppIconButton(
-            icon: icon,
-            tooltip: label,
-            filled: true,
-            size: 56,
-            onPressed: onPressed),
+        Theme(
+            data: Theme.of(context).copyWith(
+                colorScheme: Theme.of(context)
+                    .colorScheme
+                    .copyWith(primary: color, onPrimary: foreground)),
+            child: AppIconButton(
+                icon: icon,
+                tooltip: label,
+                filled: true,
+                size: 56,
+                onPressed: onPressed)),
         const SizedBox(height: AppSpacing.xs),
         Text(label, style: Theme.of(context).textTheme.labelMedium),
       ]);
