@@ -71,3 +71,22 @@ class AppSettingsRow extends StatelessWidget {
     );
   }
 }
+
+/// Build identity supplied by the workspace Flutter launcher.
+class AppVersionRow extends StatelessWidget {
+  const AppVersionRow({super.key});
+
+  static const _name = String.fromEnvironment('APP_VERSION_NAME');
+  static const _number = String.fromEnvironment('APP_BUILD_NUMBER');
+  static const _revision = String.fromEnvironment('APP_GIT_REVISION');
+  static const label = _revision == ''
+      ? 'Local build'
+      : '$_name ($_number) · $_revision';
+
+  @override
+  Widget build(BuildContext context) => const AppSettingsRow(
+        icon: Icons.info_outline,
+        title: 'App version',
+        subtitle: label,
+      );
+}

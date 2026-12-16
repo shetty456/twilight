@@ -222,10 +222,11 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
             AppSettingsRow(
               icon: Icons.info_outline_rounded,
               title: 'About Sri',
+                  subtitle: AppVersionRow.label,
               onTap: () => showAboutDialog(
                 context: context,
                 applicationName: 'Sri',
-                applicationVersion: '0.1.0',
+                applicationVersion: AppVersionRow.label,
                 applicationIcon: Image.asset(
                   'assets/images/peacock_feather_transparent.png',
                   width: 48,

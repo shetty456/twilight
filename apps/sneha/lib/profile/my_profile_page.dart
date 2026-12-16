@@ -66,6 +66,7 @@ class MyProfilePage extends ConsumerWidget {
                 ]),
                 const SizedBox(height: AppSpacing.xl),
                 AppSettingsSection(title: 'Settings', children: [
+                  const AppVersionRow(),
                   const AppSettingsRow(
                       icon: Icons.privacy_tip_outlined,
                       title: 'Privacy Policy',

@@ -205,3 +205,9 @@ twilight/
 ## Flutter Version
 
 Pinned to **Flutter 3.35.6** (Dart 3.9.2) via FVM. See `.fvmrc`.
+
+### Profile version and release build number
+
+Use `make run APP=sneha` or a workspace build target such as `make build-aab APP=deeksha`. The profile shows the app's marketing version, build number, and Git revision. The build target embeds the same version and number in the native package. Direct Flutter or IDE launches without the workspace defines show “Local build”.
+
+By default the build number is the app's pubspec build-number baseline plus the number of commits reachable from HEAD. Release from a single mainline with full Git history. Before enabling Play uploads, compare with the highest code already uploaded for each app and set a sufficient baseline. To rebuild the same commit for a new upload, or use a per-app CI counter, pass a higher `BUILD_NUMBER`. The marketing version can stay unchanged across feature commits.

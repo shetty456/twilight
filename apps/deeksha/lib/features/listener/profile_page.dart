@@ -176,10 +176,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 AppSettingsRow(
                   icon: Icons.info_outline_rounded,
                   title: 'About Deeksha',
+                  subtitle: AppVersionRow.label,
                   onTap: () => showAboutDialog(
                     context: context,
                     applicationName: 'Deeksha',
-                    applicationVersion: '0.1.0',
+                    applicationVersion: AppVersionRow.label,
                     applicationIcon: const Icon(
                       Icons.nightlight_round,
                       size: 40,

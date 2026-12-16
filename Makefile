@@ -41,27 +41,27 @@ check-app:
 	@test -f "$(APP_DIR)/pubspec.yaml" || { echo "Unknown app '$(APP)'. Available: $(AVAILABLE_APPS)" >&2; exit 1; }
 
 run: check-app ## Run selected app against the testing backend (APP=deeksha by default)
-	cd "$(APP_DIR)" && $(FLUTTER) run --dart-define=APP_ENV=development --dart-define=API_BASE_URL="$(API_BASE_URL)"
+	cd "$(APP_DIR)" && bash ../../scripts/flutter_app.sh run --dart-define=APP_ENV=development --dart-define=API_BASE_URL="$(API_BASE_URL)"
 
 
 build-apk: check-app ## Build release APK for selected app
-	cd "$(APP_DIR)" && $(FLUTTER) build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
+	cd "$(APP_DIR)" && bash ../../scripts/flutter_app.sh build apk --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
 
 build-apk-debug: check-app ## Build debug APK for selected app
-	cd "$(APP_DIR)" && $(FLUTTER) build apk --debug --dart-define=APP_ENV=development --dart-define=API_BASE_URL="$(API_BASE_URL)"
+	cd "$(APP_DIR)" && bash ../../scripts/flutter_app.sh build apk --debug --dart-define=APP_ENV=development --dart-define=API_BASE_URL="$(API_BASE_URL)"
 
 build-aab: check-app ## Build release AAB (Play Store) for selected app
-	cd "$(APP_DIR)" && $(FLUTTER) build appbundle --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
+	cd "$(APP_DIR)" && bash ../../scripts/flutter_app.sh build appbundle --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
 
 build-ipa: check-app ## Build iOS release archive for selected app
-	cd "$(APP_DIR)" && $(FLUTTER) build ipa --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
+	cd "$(APP_DIR)" && bash ../../scripts/flutter_app.sh build ipa --release --dart-define=APP_ENV=production --dart-define=API_BASE_URL="$(API_BASE_URL)"
 
 run-sneha-local: ## Run Sneha against localhost:8000 (Android emulator uses 10.0.2.2)
 	$(MAKE) run APP=sneha API_BASE_URL="http://$(if $(filter android,$(PLATFORM)),10.0.2.2,localhost):8000/api/v1/"
 
 run-sneha-web: ## Run Sneha at localhost:3000 against backend localhost:8000 (WEB_PORT=3000)
-	cd apps/sneha && $(FLUTTER) run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/
+	cd apps/sneha && bash ../../scripts/flutter_app.sh run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/
 
 .PHONY: run-sneha-chat-preview
 run-sneha-chat-preview: ## Run development-only chat and People fixtures at localhost:3000
-	cd apps/sneha && $(FLUTTER) run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/ --dart-define=SNEHA_CHAT_MOCK=true --dart-define=SNEHA_DISCOVERY_MOCK=true
+	cd apps/sneha && bash ../../scripts/flutter_app.sh run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/ --dart-define=SNEHA_CHAT_MOCK=true --dart-define=SNEHA_DISCOVERY_MOCK=true
