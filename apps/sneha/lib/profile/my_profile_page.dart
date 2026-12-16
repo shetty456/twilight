@@ -26,27 +26,45 @@ class MyProfilePage extends ConsumerWidget {
             onRetry: () => ref.invalidate(myProfileProvider)),
         data: (profile) => profile == null
             ? const Center(child: Text('Your profile is not available.'))
-            : ListView(padding: const EdgeInsets.all(20), children: [
+            : ListView(padding: const EdgeInsets.all(AppSpacing.lg), children: [
                 AppCard(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     child: Column(children: [
-                  ProfileAvatar(avatarId: profile.avatarId, size: 72),
-                  const SizedBox(height: 8),
-                  Text(profile.displayName,
-                      style: Theme.of(context).textTheme.headlineSmall),
-                  if (profile.bio.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(profile.bio, textAlign: TextAlign.center),
-                  ],
-                  const SizedBox(height: 20),
-                  AppButton(
-                    label: 'Edit profile',
-                    size: AppButtonSize.medium,
-                    onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => ProfileFormPage(profile: profile))),
-                  ),
-                ])),
-                const SizedBox(height: 28),
+                      ProfileAvatar(avatarId: profile.avatarId, size: 88),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(profile.displayName,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall),
+                      if (profile.bio.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(profile.bio,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyLarge),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      AppButton(
+                        label: 'Edit profile',
+                        size: AppButtonSize.medium,
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ProfileFormPage(profile: profile))),
+                      ),
+                    ])),
+                const SizedBox(height: AppSpacing.xl),
+                AppSettingsSection(title: 'About you', children: [
+                  AppSettingsRow(
+                      icon: Icons.cake_outlined,
+                      title: 'Birthday',
+                      subtitle:
+                          '${MaterialLocalizations.of(context).formatMediumDate(profile.dateOfBirth)} · Only visible to you'),
+                  const AppSettingsRow(
+                      icon: Icons.visibility_outlined,
+                      title: 'What others see',
+                      subtitle:
+                          'Your nickname, avatar and bio appear on your public profile.'),
+                ]),
+                const SizedBox(height: AppSpacing.xl),
                 AppSettingsSection(title: 'Settings', children: [
                   const AppSettingsRow(
                       icon: Icons.privacy_tip_outlined,
