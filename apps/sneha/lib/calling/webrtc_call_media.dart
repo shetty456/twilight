@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'call_models.dart';
 import 'call_service.dart';
@@ -39,10 +38,13 @@ class WebRtcCallMedia implements CallMedia {
       final servers = await signaling.iceServers(callId);
       await prepare();
       final local = _local!;
-      const relayOnly = bool.fromEnvironment('SNEHA_CALL_RELAY_ONLY');
+      const relayOnly = bool.fromEnvironment(
+        'SNEHA_CALL_RELAY_ONLY',
+        defaultValue: true,
+      );
       final peer = _peer = await createPeerConnection({
         'iceServers': servers,
-        if (relayOnly && !kReleaseMode) 'iceTransportPolicy': 'relay',
+        if (relayOnly) 'iceTransportPolicy': 'relay',
       });
       for (final track in local.getAudioTracks()) {
         await peer.addTrack(track, local);
