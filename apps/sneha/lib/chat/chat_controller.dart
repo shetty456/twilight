@@ -163,12 +163,17 @@ class ChatController extends StateNotifier<ChatState> {
         item.message.id == message.id ||
         (item.message.clientId == message.clientId &&
             item.message.senderId == message.senderId));
-    final oldRead = index >= 0 ? values[index].message.readAt : null;
-    final resolved = message.readAt == null && oldRead != null
-        ? message.withRead(oldRead)
-        : message;
+    final old = index >= 0 ? values[index].message : null;
+    final resolved = message.withReceipts(
+        read: message.readAt ?? old?.readAt,
+        delivered: message.deliveredAt ?? old?.deliveredAt);
     final item = LocalMessage(
-        resolved, resolved.readAt == null ? delivery : MessageDelivery.read);
+        resolved,
+        resolved.readAt != null
+            ? MessageDelivery.read
+            : resolved.deliveredAt != null
+                ? MessageDelivery.delivered
+                : delivery);
     if (index >= 0) {
       values[index] = item;
     } else {
@@ -199,6 +204,13 @@ class ChatController extends StateNotifier<ChatState> {
       case ConversationChanged():
         _eventVersion[event.conversation.id] = ++_revision;
         _conversations[event.conversation.id] = event.conversation;
+      case MessagesDelivered():
+        for (final item in [...?_messages[event.conversationId]]) {
+          if (event.messageIds.contains(item.message.id)) {
+            _merge(item.message.withReceipts(delivered: event.at),
+                MessageDelivery.sent);
+          }
+        }
       case MessagesRead():
         for (final item in [...?_messages[event.conversationId]]) {
           if (event.messageIds.contains(item.message.id)) {

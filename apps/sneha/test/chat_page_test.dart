@@ -41,7 +41,7 @@ void main() {
                     id: 'call-1',
                     actorUserId: 'self',
                     outcome: 'completed',
-                    createdAt: DateTime(2026, 12, 14),
+                    createdAt: conversation.lastActivity.add(const Duration(seconds: 1)),
                     durationSeconds: 154),
               ]),
         ],

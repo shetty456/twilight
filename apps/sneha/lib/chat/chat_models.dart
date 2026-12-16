@@ -8,18 +8,22 @@ class ChatMessage {
       required this.senderId,
       required this.text,
       required this.createdAt,
+      this.deliveredAt,
       this.readAt});
   final String id, clientId, conversationId, senderId, text;
   final DateTime createdAt;
-  final DateTime? readAt;
-  ChatMessage withRead(DateTime time) => ChatMessage(
-      id: id,
-      clientId: clientId,
-      conversationId: conversationId,
-      senderId: senderId,
-      text: text,
-      createdAt: createdAt,
-      readAt: time);
+  final DateTime? deliveredAt, readAt;
+  ChatMessage withRead(DateTime time) => withReceipts(read: time);
+  ChatMessage withReceipts({DateTime? delivered, DateTime? read}) =>
+      ChatMessage(
+          id: id,
+          clientId: clientId,
+          conversationId: conversationId,
+          senderId: senderId,
+          text: text,
+          createdAt: createdAt,
+          deliveredAt: delivered ?? deliveredAt,
+          readAt: read ?? readAt);
   Map<String, dynamic> toJson() => {
         'id': id,
         'client_id': clientId,
@@ -27,6 +31,7 @@ class ChatMessage {
         'sender_id': senderId,
         'text': text,
         'created_at': createdAt.toUtc().toIso8601String(),
+        'delivered_at': deliveredAt?.toUtc().toIso8601String(),
         'read_at': readAt?.toUtc().toIso8601String()
       };
   factory ChatMessage.fromJson(Map<String, dynamic> data) => ChatMessage(
@@ -36,6 +41,7 @@ class ChatMessage {
       senderId: data['sender_id'] as String,
       text: data['text'] as String,
       createdAt: DateTime.parse(data['created_at'] as String),
+      deliveredAt: DateTime.tryParse(data['delivered_at'] as String? ?? ''),
       readAt: data['read_at'] == null
           ? null
           : DateTime.parse(data['read_at'] as String));
@@ -97,7 +103,7 @@ class ChatConversation {
           restricted: data['restricted'] as bool? ?? false);
 }
 
-enum MessageDelivery { sending, sent, read, failed }
+enum MessageDelivery { sending, sent, delivered, read, failed }
 
 class LocalMessage {
   const LocalMessage(this.message, this.delivery);
@@ -126,6 +132,13 @@ class MessageReceived extends ChatEvent {
 class ConversationChanged extends ChatEvent {
   const ConversationChanged(this.conversation);
   final ChatConversation conversation;
+}
+
+class MessagesDelivered extends ChatEvent {
+  const MessagesDelivered(this.conversationId, this.messageIds, this.at);
+  final String conversationId;
+  final List<String> messageIds;
+  final DateTime at;
 }
 
 class MessagesRead extends ChatEvent {

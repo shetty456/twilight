@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profile/profile_models.dart';
 import '../chat/chat_entry_page.dart';
+import '../chat/chat_page.dart';
+import '../chat/chat_providers.dart';
 import '../calling/call_providers.dart';
 
 /// Future messaging/calling modules provide navigation through these callbacks.
@@ -45,6 +47,14 @@ Future<void> openCommunication(
                 'Audio calling is unavailable or another call is active.')));
       }
       return;
+    }
+    for (final conversation in ref.read(chatControllerProvider).conversations) {
+      if (conversation.participant.userId == person.userId &&
+          !conversation.restricted) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => ChatPage(conversation: conversation)));
+        return;
+      }
     }
     final actions = ref.read(communicationActionsProvider);
     final action = actions.message(context, person);

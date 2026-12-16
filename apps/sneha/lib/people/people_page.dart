@@ -6,7 +6,6 @@ import '../profile/profile_avatar.dart';
 import 'communication_actions.dart';
 import 'people_controller.dart';
 import 'people_providers.dart';
-import 'public_profile_page.dart';
 import '../calling/call_providers.dart';
 import '../calling/call_service.dart';
 import '../profile/profile_models.dart';
@@ -140,21 +139,8 @@ class _PeoplePageState extends ConsumerState<PeoplePage> {
           subtitle: person.isOnline == null
               ? null
               : Text(person.isOnline! ? 'Online' : 'Offline'),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) =>
-                  PublicProfilePage(userId: person.profile.userId))),
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(
-                tooltip: 'Message ${person.profile.displayName}',
-                icon: const Icon(Icons.chat_bubble_outline),
-                onPressed: () => openCommunication(context, ref, person.profile,
-                    call: false)),
-            IconButton(
-                tooltip: 'Call ${person.profile.displayName}',
-                icon: const Icon(Icons.call_outlined),
-                onPressed: () => openCommunication(context, ref, person.profile,
-                    call: true)),
-          ]),
+          onTap: () => openCommunication(context, ref, person.profile,
+              call: false),
         );
       },
     );

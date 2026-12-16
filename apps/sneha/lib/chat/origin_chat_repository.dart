@@ -134,6 +134,7 @@ class OriginChatRepository extends ChatRepository {
             final message = ChatMessage.fromJson(
                 Map<String, dynamic>.from(data['message'] as Map));
             _snapshots[conversation.id] = conversation;
+            _acknowledge(conversation, [message]);
             _events.add(MessageReceived(message, conversation));
             break;
           case 'conversation.updated':
@@ -141,6 +142,12 @@ class OriginChatRepository extends ChatRepository {
                 Map<String, dynamic>.from(data['conversation'] as Map));
             _snapshots[conversation.id] = conversation;
             _events.add(ConversationChanged(conversation));
+            break;
+          case 'messages.delivered':
+            _events.add(MessagesDelivered(
+                data['conversation_id'] as String,
+                (data['message_ids'] as List).cast<String>(),
+                DateTime.parse(data['delivered_at'] as String)));
             break;
           case 'messages.read':
             _events.add(MessagesRead(
@@ -180,6 +187,8 @@ class OriginChatRepository extends ChatRepository {
       final page = await conversations();
       if (epoch != _epoch) return;
       for (final current in page.items) {
+        final last = current.lastMessage;
+        if (last != null) _acknowledge(current, [last]);
         final prior = _snapshots[current.id];
         if (prior != null &&
             (prior.lastMessage?.id != current.lastMessage?.id ||
@@ -195,12 +204,16 @@ class OriginChatRepository extends ChatRepository {
         if (epoch != _epoch) return;
         final conversation =
             _snapshots[activeId] ?? await this.conversation(activeId);
+        _acknowledge(conversation, batch.items);
         for (final message in batch.items.reversed) {
           final prior = _activeMessages[message.id];
           if (prior == null) {
             _events.add(MessageReceived(message, conversation));
           } else if (prior.readAt == null && message.readAt != null) {
             _events.add(MessagesRead(activeId, [message.id], message.readAt!));
+          } else if (prior.deliveredAt == null && message.deliveredAt != null) {
+            _events.add(MessagesDelivered(
+                activeId, [message.id], message.deliveredAt!));
           }
           _activeMessages[message.id] = message;
         }
@@ -285,6 +298,26 @@ class OriginChatRepository extends ChatRepository {
           data: {'through_message_id': throughMessageId});
     } on DioException catch (e) {
       _throw(e);
+    }
+  }
+
+  void _acknowledge(ChatConversation conversation, List<ChatMessage> messages) {
+    final ids = messages
+        .where((m) =>
+            m.senderId == conversation.participant.userId &&
+            m.deliveredAt == null &&
+            m.readAt == null)
+        .map((m) => m.id)
+        .toList();
+    if (ids.isNotEmpty) unawaited(_postDelivery(conversation.id, ids));
+  }
+
+  Future<void> _postDelivery(String id, List<String> ids) async {
+    try {
+      await client.dio
+          .post<void>('${_path(id)}delivered/', data: {'message_ids': ids});
+    } on DioException {
+      // Snapshot polling retries receipts that Origin has not recorded.
     }
   }
 

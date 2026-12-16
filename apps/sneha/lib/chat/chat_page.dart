@@ -461,13 +461,17 @@ class _MessageBubble extends StatelessWidget {
                                   switch (item.delivery) {
                                     MessageDelivery.sending => Icons.schedule,
                                     MessageDelivery.sent => Icons.check,
-                                    MessageDelivery.read => Icons.done_all,
+                                    MessageDelivery.delivered ||
+                                    MessageDelivery.read =>
+                                      Icons.done_all,
                                     MessageDelivery.failed =>
                                       Icons.error_outline,
                                   },
                                   size: 14,
                                   color: item.delivery == MessageDelivery.read
-                                      ? theme.colorScheme.primary
+                                      ? (theme.brightness == Brightness.dark
+                                          ? Colors.lightBlueAccent
+                                          : Colors.blue.shade800)
                                       : theme.colorScheme.onSurfaceVariant,
                                   semanticLabel: item.delivery.name),
                           ]),
