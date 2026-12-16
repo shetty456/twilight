@@ -42,7 +42,7 @@ def save(image: Image.Image, destination: Path, size: int, opaque: bool = True):
 
 
 def main():
-    master = heart(1024, 0.63)
+    master = heart(1024, 0.56)
     source = ROOT / "assets" / "branding" / "sneha-heart-1024.png"
     save(master, source, 1024)
 
@@ -50,7 +50,7 @@ def main():
     for density, size in {"mdpi": 48, "hdpi": 72, "xhdpi": 96,
                           "xxhdpi": 144, "xxxhdpi": 192}.items():
         save(master, android / f"mipmap-{density}" / "ic_launcher.png", size)
-    save(heart(432, 0.60, transparent=True),
+    save(heart(432, 0.43, transparent=True),
          android / "drawable-nodpi" / "sneha_launcher_foreground.png", 432,
          opaque=False)
 
