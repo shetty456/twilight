@@ -107,7 +107,6 @@ void main() {
     final tokens = _MemoryTokens();
     final dio = Dio(BaseOptions(baseUrl: config.baseUrl))
       ..httpClientAdapter = _Adapter();
-    final library = ListenerLibraryController(Future.value(_MemoryStorage()));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -117,7 +116,9 @@ void main() {
             DioClient(config, dio: dio, tokenStore: tokens),
           ),
           googleIdentityProvider.overrideWithValue(_Google()),
-          listenerLibraryProvider.overrideWith((ref) => library),
+          listenerLibraryProvider.overrideWith(
+            (ref) => ListenerLibraryController(Future.value(_MemoryStorage())),
+          ),
         ],
         child: const DeekshaApp(),
       ),

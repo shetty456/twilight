@@ -44,14 +44,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _signOut() async {
-    if (ref.read(listenerLibraryProvider).hasError) {
-      AppSnackbar.show(
-        context,
-        'Open your library before signing out.',
-        kind: AppMessageKind.error,
-      );
-      return;
-    }
     final confirmed = await AppConfirmationSheet.show(
       context,
       title: 'Sign out?',
@@ -74,6 +66,32 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           kind: AppMessageKind.error,
         );
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importLibrary() async {
+    final confirmed = await AppConfirmationSheet.show(
+      context,
+      title: 'Import your library?',
+      message:
+          'Confirm the saved stories and listening history on this device belong to your account.',
+      confirmLabel: 'Import library',
+      icon: Icons.library_add_outlined,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(listenerLibraryProvider.notifier).importLegacy();
+      if (mounted) AppSnackbar.show(context, 'Library imported.');
+    } catch (_) {
+      if (mounted)
+        AppSnackbar.show(
+          context,
+          'Could not import your library. Please try again.',
+          kind: AppMessageKind.error,
+        );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -160,6 +178,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             AppSettingsSection(
               title: 'Account and support',
               children: [
+                if (ref.read(listenerLibraryProvider.notifier).canImport)
+                  AppSettingsRow(
+                    icon: Icons.library_add_outlined,
+                    title: 'Import library from this device',
+                    onTap: _busy ? null : _importLibrary,
+                  ),
                 AppSettingsRow(
                   icon: Icons.lock_outline_rounded,
                   title: 'Privacy',

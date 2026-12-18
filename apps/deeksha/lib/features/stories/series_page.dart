@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -11,21 +12,47 @@ import '../../stories/models/story_models.dart';
 import '../listener/listener_library.dart';
 import 'episode_page.dart';
 import 'story_artwork.dart';
+import 'story_cards.dart';
 import 'story_loading.dart';
 import 'story_request_error.dart';
 
-class SeriesPage extends ConsumerWidget {
+class SeriesPage extends ConsumerStatefulWidget {
   const SeriesPage({super.key, required this.series});
   final StorySeries series;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SeriesPage> createState() => _SeriesPageState();
+}
+
+class _SeriesPageState extends ConsumerState<SeriesPage> {
+  StorySeries get series => widget.series;
+  RecentListen? _remoteResume;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final repository = ref.read(listenerLibraryProvider.notifier).repository;
+      if (repository == null) return;
+      unawaited(repository.recordView(series.id).catchError((Object _) {}));
+      final recent = await ref
+          .read(listenerLibraryProvider.notifier)
+          .resumeForSeries(series.id);
+      if (mounted) setState(() => _remoteResume = recent);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final episodes = ref.watch(episodesProvider(series.id));
     final libraryState = ref.watch(listenerLibraryProvider);
     final saved = libraryState.valueOrNull?.isSaved(series.id) ?? false;
-    final recent = libraryState.valueOrNull?.recent
-        .where((item) => item.series.id == series.id)
-        .firstOrNull;
+    final recent =
+        libraryState.valueOrNull?.recent
+            .where((item) => item.series.id == series.id)
+            .firstOrNull ??
+        _remoteResume;
     final items = episodes.valueOrNull;
     final sorted = [...?items]
       ..sort((a, b) => a.episodeNumber.compareTo(b.episodeNumber));
@@ -89,6 +116,7 @@ class SeriesPage extends ConsumerWidget {
                           : 'A story to enjoy one episode at a time.',
                       thumbnail: series.thumbnailUrl ?? series.thumbnail,
                     ),
+                    SeriesStatsLabel(series: series),
                     const SizedBox(height: 24),
                     if (libraryState.hasError) ...[
                       const AppMessageBox(

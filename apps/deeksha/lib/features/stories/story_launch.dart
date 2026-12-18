@@ -25,12 +25,10 @@ Future<void> startSeries(
       openSeries(context, series);
       return;
     }
-    final recent = ref
-        .read(listenerLibraryProvider)
-        .valueOrNull
-        ?.recent
-        .where((item) => item.series.id == series.id)
-        .firstOrNull;
+    final recent = await ref
+        .read(listenerLibraryProvider.notifier)
+        .resumeForSeries(series.id);
+    if (!context.mounted) return;
     final first = [...episodes]
       ..sort((a, b) => a.episodeNumber.compareTo(b.episodeNumber));
     final episode = recent == null

@@ -23,7 +23,8 @@ class AudioQueueItem {
 }
 
 typedef AudioUrlResolver = Future<Uri> Function(AudioQueueItem item);
-typedef AudioPositionCallback = void Function(AudioQueueItem item, Duration position, Duration duration);
+typedef AudioPositionCallback =
+    void Function(AudioQueueItem item, Duration position, Duration duration);
 typedef AudioItemCallback = void Function(AudioQueueItem item);
 
 /// Owns one player for the app lifetime. The queue continues when a route is closed.
@@ -32,12 +33,19 @@ class BackgroundAudioQueue extends ChangeNotifier {
     required AudioUrlResolver resolveUrl,
     AudioPlayer? player,
     this.onPosition,
+    this.onPlaybackSample,
     this.onItemFinished,
+    this.onQueueCompleted,
+    this.onSeek,
   }) : _resolveUrl = resolveUrl,
        player = player ?? AudioPlayer() {
     _subscriptions.addAll([
       this.player.positionStream.listen((value) {
         position = value;
+        final item = currentItem;
+        if (item != null && ready && playing && !buffering) {
+          onPlaybackSample?.call(item, value, duration);
+        }
         _notifyPosition();
         notifyListeners();
       }),
@@ -54,6 +62,8 @@ class BackgroundAudioQueue extends ChangeNotifier {
         processingState = state.processingState;
         notifyListeners();
         if (state.processingState == ProcessingState.completed) {
+          final item = currentItem;
+          if (item != null) onQueueCompleted?.call(item);
           unawaited(_resumeAfterCompletion());
         }
       }),
@@ -80,8 +90,9 @@ class BackgroundAudioQueue extends ChangeNotifier {
 
   final AudioUrlResolver _resolveUrl;
   final AudioPlayer player;
-  final AudioPositionCallback? onPosition;
-  final AudioItemCallback? onItemFinished;
+  final AudioPositionCallback? onPosition, onPlaybackSample;
+  final AudioItemCallback? onItemFinished, onQueueCompleted;
+  final VoidCallback? onSeek;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   Timer? _retryTimer;
   List<AudioQueueItem> _items = const [];
@@ -105,9 +116,12 @@ class BackgroundAudioQueue extends ChangeNotifier {
   int get currentQueueIndex => currentItem == null
       ? -1
       : _items.indexWhere((item) => item.id == currentItem!.id);
-  bool get hasNext => currentQueueIndex >= 0 && currentQueueIndex + 1 < _items.length;
+  bool get hasNext =>
+      currentQueueIndex >= 0 && currentQueueIndex + 1 < _items.length;
   bool get hasPrevious => currentQueueIndex > 0;
-  bool get buffering => loading || processingState == ProcessingState.loading ||
+  bool get buffering =>
+      loading ||
+      processingState == ProcessingState.loading ||
       processingState == ProcessingState.buffering;
 
   Future<void> load(
@@ -135,10 +149,7 @@ class BackgroundAudioQueue extends ChangeNotifier {
     try {
       final source = await _sourceFor(currentItem!);
       if (generation != _generation) return;
-      await player.setAudioSources(
-        [source],
-        initialPosition: initialPosition,
-      );
+      await player.setAudioSources([source], initialPosition: initialPosition);
       if (generation != _generation) return;
       _loadedCount = 1;
       ready = true;
@@ -202,7 +213,8 @@ class BackgroundAudioQueue extends ChangeNotifier {
       });
     } finally {
       _adding = false;
-      if (appended && generation == _generation &&
+      if (appended &&
+          generation == _generation &&
           _firstQueueIndex + _loadedCount < _items.length &&
           currentQueueIndex >= _firstQueueIndex + _loadedCount - 1) {
         unawaited(_prefetchNext(generation));
@@ -252,10 +264,12 @@ class BackgroundAudioQueue extends ChangeNotifier {
     if (!ready) return;
     error = null;
     notifyListeners();
-    unawaited(player.play().catchError((Object caught) {
-      error = caught;
-      notifyListeners();
-    }));
+    unawaited(
+      player.play().catchError((Object caught) {
+        error = caught;
+        notifyListeners();
+      }),
+    );
   }
 
   Future<void> pause() => player.pause();
@@ -278,7 +292,10 @@ class BackgroundAudioQueue extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> seek(Duration target) => player.seek(target);
+  Future<void> seek(Duration target) {
+    onSeek?.call();
+    return player.seek(target);
+  }
 
   Future<void> skip(Duration offset) async {
     final target = position + offset;

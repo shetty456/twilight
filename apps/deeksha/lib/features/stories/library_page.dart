@@ -313,6 +313,7 @@ class _FeaturedStory extends StatelessWidget {
                         style: const TextStyle(color: Color(0xFFF7EDE9)),
                       ),
                     ],
+                    SeriesStatsLabel(series: series, color: Colors.white),
                     const SizedBox(height: 14),
                     Row(
                       children: [
