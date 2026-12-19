@@ -2,30 +2,31 @@
 
 ## Product vision
 
-Build a simple Kannada-first calendar for people who know the traditional Sri Mahalakshmi printed calendar and want the clarity of a modern daily schedule. Use those products as references for familiar date reading and easy scheduling. Create an original interface and use independently sourced calendar data.
+Perfect the visual experience of reading a Kannada calendar and moving between a month and a day. Draw on the familiar layout of a Sri Mahalakshmi printed calendar and the spacious hierarchy of Google Calendar's day view. Use original designs.
 
 ## MVP scope
 
-- The monthly screen is the home screen. Place Kannada weekday labels down the left, starting with Sunday, with weeks advancing to the right. Keep month navigation and the Today action visible while the date grid scrolls.
-- The daily screen shows one date with a spacious schedule and a visible action for creating an event.
-- The event editor supports creating and editing a simple local event.
-- Target Android first and preserve iOS compatibility. Use the web runner for development.
-- The monthly and daily screens use the same Panchanga repository for sample values and fixed-date observances. The daily screen also reads the local schedule. The event form is later work.
+The app has two screens.
 
-## Architecture
+1. The monthly home screen uses Kannada weekday labels down the left, Sunday first, with weeks advancing to the right. Support swipes, previous and next month controls, month selection, Today, and tapping a date.
+2. The daily screen opens on the selected Gregorian date and shows its Kannada weekday, relevant observances, and Panchanga details. Support swipes, previous and next day controls, and returning to the month grid.
 
-- Keep Flutter on the stable version pinned by the root `.fvmrc` and use the Dart pub workspace and root lockfile.
-- Organize app composition and theme under `lib/app`, localization under `lib/l10n`, and monthly calendar, daily calendar, and events under `lib/features`. Keep infrastructure inside the feature that owns it.
-- Use Riverpod for application state and repository injection. Keep widgets independent of storage APIs and pass the selected local date between screens.
-- Persist personal events on the device through `EventRepository`. The foundation uses SharedPreferences for a small local collection and stores timed event instants in UTC. Render event times in local time.
-- Bundle reviewed, read-only calendar data for January 2026 through December 2027 in a later phase. Research and verify dated facts from sources that permit redistribution. Record source, region or calendar convention, and coverage with the dataset. Bundle the resulting data as app assets and keep it separate from personal events. Treat unavailable traditional information as missing outside the dataset's coverage.
+The MVP includes Gregorian date calculations, static local demonstration data, responsive mobile layouts, and bundled Kannada typography. Target Android first, keep iOS compatibility, and use the web preview for development.
 
-## Design
+## Out of scope
 
-- Write user-facing text in Kannada ARB resources and use locale-aware date formatting. Bundle Noto Sans Kannada so Kannada text works offline.
-- Use Material 3 through `packages/ui` and the shared neutral surfaces. Use a warm red brand color, a clear reading order for dates, and enough room for Kannada text and font scaling.
-- Keep the monthly view easy to scan, the daily view spacious, and the editor focused on the minimum fields. Use text and semantics alongside color to indicate significant dates and interactions.
+Personal event management, an event creation screen, reminders and notifications, a Panchanga calculation engine or API integration, databases including SQLite, authentication, backend services, and Google Calendar integration.
 
-## Non-goals
+## Implementation plan
 
-The MVP excludes backend services, authentication, AI, ads, Google Calendar integration, and cross-device sync. Calendar facts and user events must be available locally during normal use.
+1. Keep date selection and paging in Flutter widget state. Pass the selected civil date directly from the month screen to the day screen. Use the stable SDK pinned by the workspace `.fvmrc`.
+2. Share a single read-only source of local sample data across both views. Use the Kannada sample notice for illustrative lunar information, keep real fixed-date observances distinct, and show unavailable fields as `ಲಭ್ಯವಿಲ್ಲ`. Keep the calendar usable outside the sample date range.
+3. Refine layout, type, and navigation at phone widths before adding capabilities. Keep the monthly view dense and easy to scan, and the daily view white, spacious, and readable. Use the shared Material 3 controls and neutral surfaces from `packages/ui`.
+4. Keep Kannada copy in the ARB resources. Use bundled Noto Serif Kannada for printed month headings and Noto Sans Kannada for calendar details and controls.
+
+## Testing requirements
+
+- Run `fvm flutter analyze` and `fvm flutter test` from `apps/srusti` after calendar changes.
+- Cover Gregorian month lengths, leap years, month and year boundaries, month selection, Today, and navigation between the month and selected day.
+- Check the date, weekday, and previous and next day navigation. Verify that both screens agree on the sample data, that the sample notice is visible where appropriate, and that missing values remain unavailable.
+- Check narrow mobile widths and enlarged Kannada text. Use the Chrome preview to verify type rendering, control visibility, and the transition between the two screens.
