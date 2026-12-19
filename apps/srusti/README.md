@@ -31,6 +31,8 @@ fvm flutter test
 
 Flutter generates localization code from `lib/l10n/app_kn.arb`. The bundled [Noto Sans Kannada](https://github.com/google/fonts/tree/9d71243b7/ofl/notosanskannada) font uses the [SIL Open Font License](assets/fonts/OFL.txt).
 
-## Foundation status
+## Calendar data
 
-The monthly, daily, and event editor screens are navigable shells. The local event repository is ready for integration when the event form and schedule are built. The plan is to bundle verified calendar data for January 2026 through December 2027 in a later phase.
+The month grid works offline and uses Gregorian dates. For 2026 and 2027, the Kannada sample notice marks the illustrative tithi, nakshatra, and lunar phase labels. They do not describe actual lunar dates. Sources for the selected fixed-date observances include [India Post](https://www.indiapost.gov.in/holidays-list), the [Indian Institute of Remote Sensing](https://www.iirs.gov.in/holidaycalender/), and [Karnataka central offices](https://gstkarnataka.gov.in/media/pdf/notifications/public-notices/2025-12-31_Holiday_List_for_the_year_2026_20251231_120602.pdf#page=2).
+
+The daily and event editor screens are navigation placeholders. The month grid reads personal event indicators from local storage. Verified Panchanga for January 2026 through December 2027 is planned for a later phase.
