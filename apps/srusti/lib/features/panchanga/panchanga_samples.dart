@@ -1,8 +1,45 @@
-import '../../../l10n/generated/app_localizations.dart';
-import '../domain/panchanga_repository.dart';
+import '../../l10n/generated/app_localizations.dart';
 
-final class SamplePanchangaRepository implements PanchangaRepository {
-  SamplePanchangaRepository(this._strings);
+enum MoonPhase { amavasya, purnima }
+
+class PanchangaDay {
+  const PanchangaDay({
+    this.observances = const [],
+    this.samvatsara,
+    this.masa,
+    this.paksha,
+    this.tithi,
+    this.nakshatra,
+    this.yoga,
+    this.karana,
+    this.moonPhase,
+    this.sunrise,
+    this.sunset,
+    this.rahuKala,
+    this.yamaganda,
+    this.gulika,
+    this.isSample = false,
+  });
+
+  final List<String> observances;
+  final String? samvatsara;
+  final String? masa;
+  final String? paksha;
+  final String? tithi;
+  final String? nakshatra;
+  final String? yoga;
+  final String? karana;
+  final MoonPhase? moonPhase;
+  final String? sunrise;
+  final String? sunset;
+  final String? rahuKala;
+  final String? yamaganda;
+  final String? gulika;
+  final bool isSample;
+}
+
+final class PanchangaSamples {
+  PanchangaSamples(this._strings);
 
   final AppLocalizations _strings;
 
@@ -23,11 +60,9 @@ final class SamplePanchangaRepository implements PanchangaRepository {
     _strings.sampleNakshatraRevati,
   ];
 
-  @override
   bool hasSamplesInMonth(DateTime month) =>
       month.year == 2026 || month.year == 2027;
 
-  @override
   PanchangaDay forDate(DateTime date) {
     if (!hasSamplesInMonth(date)) return const PanchangaDay();
 

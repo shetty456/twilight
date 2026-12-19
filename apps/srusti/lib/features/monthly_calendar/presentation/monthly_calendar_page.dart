@@ -1,18 +1,16 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
-import '../../events/event_providers.dart';
-import '../../panchanga/panchanga_providers.dart';
+import '../../panchanga/panchanga_samples.dart';
 import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 import 'month_grid.dart';
 import 'month_picker.dart';
 
-class MonthlyCalendarPage extends ConsumerStatefulWidget {
+class MonthlyCalendarPage extends StatefulWidget {
   const MonthlyCalendarPage({
     super.key,
     required this.today,
@@ -23,11 +21,10 @@ class MonthlyCalendarPage extends ConsumerStatefulWidget {
   final ValueChanged<DateTime> onOpenDate;
 
   @override
-  ConsumerState<MonthlyCalendarPage> createState() =>
-      _MonthlyCalendarPageState();
+  State<MonthlyCalendarPage> createState() => _MonthlyCalendarPageState();
 }
 
-class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
+class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
   final _todayCell = GlobalKey();
   late final _pages = PageController(
     initialPage: CalendarMonth.fromDate(widget.today).index,
@@ -81,8 +78,7 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final panchanga = ref.watch(panchangaRepositoryProvider(strings));
-    final events = ref.watch(personalEventsProvider).valueOrNull ?? const [];
+    final panchanga = PanchangaSamples(strings);
     final scrollBehavior = ScrollConfiguration.of(context);
 
     return Scaffold(
@@ -149,11 +145,10 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
                                   month: month,
                                   today: widget.today,
                                   todayCellKey: _todayCell,
-                                  events: events,
                                   panchanga: panchanga,
                                   onOpenDate: widget.onOpenDate,
                                 ),
-                                _MonthLegend(showSample: showSample),
+                                if (showSample) const _MonthLegend(),
                               ],
                             ),
                           ),
@@ -358,19 +353,14 @@ class _MonthHeading extends StatelessWidget {
 }
 
 class _MonthLegend extends StatelessWidget {
-  const _MonthLegend({required this.showSample});
-
-  final bool showSample;
+  const _MonthLegend();
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final marks = [
-      if (showSample) ...[
-        (CalendarMarkKind.amavasya, strings.amavasya),
-        (CalendarMarkKind.purnima, strings.purnima),
-      ],
-      (CalendarMarkKind.event, strings.personalEvent),
+      (MoonPhase.amavasya, strings.amavasya),
+      (MoonPhase.purnima, strings.purnima),
     ];
 
     return Padding(
@@ -386,7 +376,7 @@ class _MonthLegend extends StatelessWidget {
                 children: [
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
-                    child: CalendarMark(kind: kind),
+                    child: CalendarMark(phase: kind),
                   ),
                   TextSpan(text: '  $label'),
                 ],

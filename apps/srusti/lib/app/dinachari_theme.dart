@@ -8,7 +8,6 @@ abstract final class DinachariTheme {
   );
 
   static final light = _applyBrandFont(AppTheme.light(config: _brand));
-  static final dark = _applyBrandFont(AppTheme.dark(config: _brand));
 
   // The app bar and button supply their own text styles outside the text theme.
   static ThemeData _applyBrandFont(ThemeData theme) {

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
-import '../../events/domain/calendar_event.dart';
-import '../../panchanga/domain/panchanga_repository.dart';
+import '../../panchanga/panchanga_samples.dart';
 import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 
@@ -14,7 +13,6 @@ class MonthGrid extends StatelessWidget {
     required this.month,
     required this.today,
     required this.todayCellKey,
-    required this.events,
     required this.panchanga,
     required this.onOpenDate,
   });
@@ -22,8 +20,7 @@ class MonthGrid extends StatelessWidget {
   final CalendarMonth month;
   final DateTime today;
   final Key todayCellKey;
-  final List<CalendarEvent> events;
-  final PanchangaRepository panchanga;
+  final PanchangaSamples panchanga;
   final ValueChanged<DateTime> onOpenDate;
 
   @override
@@ -75,7 +72,6 @@ class MonthGrid extends StatelessWidget {
       date: date,
       isToday: isToday,
       panchanga: panchanga.forDate(date),
-      hasEvent: events.any((event) => event.occursOn(date)),
       onTap: () => onOpenDate(date),
     );
   }
@@ -119,7 +115,6 @@ class _DateCell extends StatelessWidget {
     required this.date,
     required this.isToday,
     required this.panchanga,
-    required this.hasEvent,
     required this.onTap,
   });
 
@@ -128,7 +123,6 @@ class _DateCell extends StatelessWidget {
   final DateTime date;
   final bool isToday;
   final PanchangaDay panchanga;
-  final bool hasEvent;
   final VoidCallback onTap;
 
   @override
@@ -147,7 +141,6 @@ class _DateCell extends StatelessWidget {
       if (panchanga.isSample) strings.panchangaSampleDay,
       if (tithi != null) '${strings.tithiLabel}: $tithi',
       if (nakshatra != null) '${strings.nakshatraLabel}: $nakshatra',
-      if (hasEvent) strings.personalEvent,
     ].join(', ');
 
     return Semantics(
@@ -204,25 +197,10 @@ class _DateCell extends StatelessWidget {
                         color: CalendarPaper.red,
                         bold: true,
                       ),
-                    if (moonPhase != null || hasEvent)
+                    if (moonPhase != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 4,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (moonPhase != null)
-                              CalendarMark(
-                                kind: moonPhase == MoonPhase.amavasya
-                                    ? CalendarMarkKind.amavasya
-                                    : CalendarMarkKind.purnima,
-                              ),
-                            if (hasEvent)
-                              const CalendarMark(kind: CalendarMarkKind.event),
-                          ],
-                        ),
+                        child: CalendarMark(phase: moonPhase),
                       ),
                   ],
                 ),
@@ -259,31 +237,15 @@ class _CellCaption extends StatelessWidget {
   );
 }
 
-enum CalendarMarkKind { amavasya, purnima, event }
-
 class CalendarMark extends StatelessWidget {
-  const CalendarMark({super.key, required this.kind});
+  const CalendarMark({super.key, required this.phase});
 
-  final CalendarMarkKind kind;
+  final MoonPhase phase;
 
   @override
-  Widget build(BuildContext context) {
-    return switch (kind) {
-      CalendarMarkKind.amavasya => const Icon(
-        Icons.circle,
-        size: 9,
-        color: CalendarPaper.ink,
-      ),
-      CalendarMarkKind.purnima => const Icon(
-        Icons.circle_outlined,
-        size: 9,
-        color: CalendarPaper.ink,
-      ),
-      CalendarMarkKind.event => const Icon(
-        Icons.diamond,
-        size: 8,
-        color: CalendarPaper.red,
-      ),
-    };
-  }
+  Widget build(BuildContext context) => Icon(
+    phase == MoonPhase.amavasya ? Icons.circle : Icons.circle_outlined,
+    size: 9,
+    color: CalendarPaper.ink,
+  );
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
-import '../../panchanga/domain/panchanga_repository.dart';
+import '../../panchanga/panchanga_samples.dart';
 
 class DailyDetails extends StatelessWidget {
   const DailyDetails({super.key, required this.day});
@@ -12,19 +12,7 @@ class DailyDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    final material = MaterialLocalizations.of(context);
-    final use24HourFormat = MediaQuery.alwaysUse24HourFormatOf(context);
     final theme = Theme.of(context);
-
-    String? clock(PanchangaTime? value) => value == null
-        ? null
-        : material.formatTimeOfDay(
-            TimeOfDay(hour: value.hour, minute: value.minute),
-            alwaysUse24HourFormat: use24HourFormat,
-          );
-    String? interval(PanchangaInterval? value) => value == null
-        ? null
-        : strings.timeRange(clock(value.start)!, clock(value.end)!);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -82,10 +70,7 @@ class DailyDetails extends StatelessWidget {
         const _SectionDivider(),
         _Facts(
           columns: 2,
-          facts: [
-            (strings.sunrise, clock(day.sunrise)),
-            (strings.sunset, clock(day.sunset)),
-          ],
+          facts: [(strings.sunrise, day.sunrise), (strings.sunset, day.sunset)],
         ),
         const _SectionDivider(),
         _SectionHeading(strings.importantTimings),
@@ -93,12 +78,11 @@ class DailyDetails extends StatelessWidget {
         _Facts(
           columns: 3,
           facts: [
-            (strings.rahuKala, interval(day.rahuKala)),
-            (strings.yamaganda, interval(day.yamaganda)),
-            (strings.gulika, interval(day.gulika)),
+            (strings.rahuKala, day.rahuKala),
+            (strings.yamaganda, day.yamaganda),
+            (strings.gulika, day.gulika),
           ],
         ),
-        const _SectionDivider(),
       ],
     );
   }

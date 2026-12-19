@@ -1,30 +1,22 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
-import '../../events/event_providers.dart';
-import '../../panchanga/panchanga_providers.dart';
+import '../../panchanga/panchanga_samples.dart';
 import 'daily_details.dart';
-import 'daily_schedule.dart';
 
-class DailyCalendarPage extends ConsumerStatefulWidget {
-  const DailyCalendarPage({
-    super.key,
-    required this.date,
-    required this.onCreateEvent,
-  });
+class DailyCalendarPage extends StatefulWidget {
+  const DailyCalendarPage({super.key, required this.date});
 
   final DateTime date;
-  final ValueChanged<DateTime> onCreateEvent;
 
   @override
-  ConsumerState<DailyCalendarPage> createState() => _DailyCalendarPageState();
+  State<DailyCalendarPage> createState() => _DailyCalendarPageState();
 }
 
-class _DailyCalendarPageState extends ConsumerState<DailyCalendarPage> {
+class _DailyCalendarPageState extends State<DailyCalendarPage> {
   // Page indices are civil days. UTC arithmetic keeps consecutive pages one
   // date apart even when the device time zone changes its UTC offset.
   static final _firstDay = DateTime.utc(1);
@@ -63,8 +55,7 @@ class _DailyCalendarPageState extends ConsumerState<DailyCalendarPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final locale = Localizations.localeOf(context).toString();
-    final panchanga = ref.watch(panchangaRepositoryProvider(strings));
-    final events = ref.watch(personalEventsProvider);
+    final panchanga = PanchangaSamples(strings);
     final scrollBehavior = ScrollConfiguration.of(context);
 
     return Scaffold(
@@ -113,7 +104,7 @@ class _DailyCalendarPageState extends ConsumerState<DailyCalendarPage> {
                       AppSpacing.lg,
                       AppSpacing.md,
                       AppSpacing.lg,
-                      96,
+                      AppSpacing.lg,
                     ),
                     children: [
                       Semantics(
@@ -136,11 +127,6 @@ class _DailyCalendarPageState extends ConsumerState<DailyCalendarPage> {
                       ),
                       const SizedBox(height: AppSpacing.lg),
                       DailyDetails(day: panchanga.forDate(date)),
-                      DailySchedule(
-                        date: date,
-                        events: events,
-                        onRetry: () => ref.invalidate(personalEventsProvider),
-                      ),
                     ],
                   );
                 },
@@ -148,11 +134,6 @@ class _DailyCalendarPageState extends ConsumerState<DailyCalendarPage> {
             ),
           ),
         ),
-      ),
-      floatingActionButton: AppFloatingActionButton(
-        icon: Icons.add,
-        tooltip: strings.createEvent,
-        onPressed: () => widget.onCreateEvent(_dateAt(_dayIndex)),
       ),
     );
   }

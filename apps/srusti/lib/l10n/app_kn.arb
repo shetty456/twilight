@@ -18,7 +18,6 @@
   "panchangaSampleDay": "ಮಾದರಿ ಪಂಚಾಂಗ",
   "amavasya": "ಅಮಾವಾಸ್ಯೆ",
   "purnima": "ಹುಣ್ಣಿಮೆ",
-  "personalEvent": "ನನ್ನ ಕಾರ್ಯಕ್ರಮ",
   "holiday": "ರಜೆ",
   "tithiLabel": "ತಿಥಿ",
   "nakshatraLabel": "ನಕ್ಷತ್ರ",
@@ -38,7 +37,7 @@
   "gandhiJayanti": "ಗಾಂಧಿ ಜಯಂತಿ",
   "kannadaRajyotsava": "ಕನ್ನಡ ರಾಜ್ಯೋತ್ಸವ",
   "christmas": "ಕ್ರಿಸ್ಮಸ್",
-  "dailyCalendar": "ದಿನದ ವೇಳಾಪಟ್ಟಿ",
+  "dailyCalendar": "ದಿನದ ವಿವರಗಳು",
   "previousDay": "ಹಿಂದಿನ ದಿನ",
   "nextDay": "ಮುಂದಿನ ದಿನ",
   "dailyPanchanga": "ಪಂಚಾಂಗ",
@@ -53,20 +52,5 @@
   "rahuKala": "ರಾಹುಕಾಲ",
   "yamaganda": "ಯಮಗಂಡ",
   "gulika": "ಗುಳಿಕ ಕಾಲ",
-  "unavailable": "ಲಭ್ಯವಿಲ್ಲ",
-  "personalSchedule": "ನನ್ನ ಕಾರ್ಯಕ್ರಮಗಳು",
-  "allDay": "ಇಡೀ ದಿನ",
-  "noEvents": "ಈ ದಿನ ಯಾವುದೇ ಕಾರ್ಯಕ್ರಮಗಳಿಲ್ಲ",
-  "loadingEvents": "ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ತೆರೆಯಲಾಗುತ್ತಿದೆ",
-  "eventsUnavailable": "ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ",
-  "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
-  "timeRange": "{start} – {end}",
-  "@timeRange": {
-    "placeholders": {
-      "start": {"type": "String"},
-      "end": {"type": "String"}
-    }
-  },
-  "createEvent": "ಹೊಸ ಕಾರ್ಯಕ್ರಮ",
-  "editEvent": "ಕಾರ್ಯಕ್ರಮ ತಿದ್ದುಪಡಿ"
+  "unavailable": "ಲಭ್ಯವಿಲ್ಲ"
 }

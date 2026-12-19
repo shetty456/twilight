@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:srusti/app/dinachari_app.dart';
-import 'package:srusti/features/events/domain/calendar_event.dart';
-import 'package:srusti/features/events/event_providers.dart';
 import 'package:srusti/features/monthly_calendar/domain/calendar_month.dart';
 import 'package:srusti/features/monthly_calendar/presentation/month_grid.dart';
 import 'package:srusti/features/monthly_calendar/presentation/month_picker.dart';
@@ -97,18 +94,7 @@ void main() {
     );
 
     final today = DateTime(2027, 1, 26);
-    await _pumpCalendar(
-      tester,
-      today,
-      events: [
-        CalendarEvent(
-          id: 'personal-event',
-          title: 'ಸಭೆ',
-          startsAt: DateTime(2027, 1, 25, 23).toUtc(),
-          endsAt: DateTime(2027, 1, 27).toUtc(),
-        ),
-      ],
-    );
+    await _pumpCalendar(tester, today);
     final context = tester.element(find.byType(MonthGrid));
     final strings = AppLocalizations.of(context)!;
     final dates = MaterialLocalizations.of(context);
@@ -120,16 +106,8 @@ void main() {
     expect(find.text(strings.panchangaSampleNotice), findsOneWidget);
     expect(find.text(strings.sundayShort), findsOneWidget);
     expect(find.text(strings.republicDay), findsOneWidget);
-    Finder marked(DateTime date) => find.bySemanticsLabel(
-      RegExp(
-        '^${RegExp.escape(dates.formatFullDate(date))},.*${strings.personalEvent}',
-      ),
-    );
     await tester.ensureVisible(find.text(strings.republicDay));
     await tester.pumpAndSettle();
-    expect(marked(DateTime(2027, 1, 25)), findsOneWidget);
-    expect(marked(today), findsOneWidget);
-    expect(marked(DateTime(2027, 1, 27)), findsNothing);
     expect(
       find.bySemanticsLabel(
         RegExp(
@@ -187,19 +165,7 @@ void main() {
   });
 }
 
-Future<void> _pumpCalendar(
-  WidgetTester tester,
-  DateTime today, {
-  List<CalendarEvent> events = const [],
-}) async {
-  await tester.pumpWidget(
-    ProviderScope(
-      overrides: [
-        deviceClockProvider.overrideWithValue(() => today),
-        personalEventsProvider.overrideWith((ref) async => events),
-      ],
-      child: const DinachariApp(),
-    ),
-  );
+Future<void> _pumpCalendar(WidgetTester tester, DateTime today) async {
+  await tester.pumpWidget(DinachariApp(today: today));
   await tester.pumpAndSettle();
 }
