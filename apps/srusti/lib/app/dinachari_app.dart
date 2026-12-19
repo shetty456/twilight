@@ -26,9 +26,13 @@ class DinachariApp extends StatelessWidget {
       home: Consumer(
         builder: (context, ref, child) {
           final today = DateUtils.dateOnly(ref.watch(deviceClockProvider)());
-          return MonthlyCalendarPage(
-            today: today,
-            onOpenToday: () => _openDay(context, today),
+          return Theme(
+            // The printed-paper palette stays legible in either device theme.
+            data: DinachariTheme.light,
+            child: MonthlyCalendarPage(
+              today: today,
+              onOpenDate: (date) => _openDay(context, date),
+            ),
           );
         },
       ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:srusti/app/dinachari_app.dart';
 import 'package:srusti/features/events/domain/calendar_event.dart';
+import 'package:srusti/features/events/event_providers.dart';
 import 'package:srusti/features/events/presentation/event_editor_page.dart';
 
 void main() {
@@ -18,7 +19,10 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [deviceClockProvider.overrideWithValue(() => date)],
+        overrides: [
+          deviceClockProvider.overrideWithValue(() => date),
+          personalEventsProvider.overrideWith((ref) async => []),
+        ],
         child: const DinachariApp(),
       ),
     );
@@ -31,17 +35,22 @@ void main() {
       Theme.of(context).textTheme.displayMedium?.fontFamily,
       'NotoSansKannada',
     );
-    expect(find.text(dates.formatMonthYear(date)), findsOneWidget);
+    expect(find.bySemanticsLabel(dates.formatMonthYear(date)), findsOneWidget);
 
-    await tester.tap(find.text('ಇಂದಿನ ವೇಳಾಪಟ್ಟಿ'));
+    final selected = DateTime(2027, 1, 12);
+    await tester.tap(
+      find.bySemanticsLabel(
+        RegExp('^${RegExp.escape(dates.formatFullDate(selected))},'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('ದಿನದ ವೇಳಾಪಟ್ಟಿ'), findsOneWidget);
-    expect(find.text(dates.formatFullDate(date)), findsOneWidget);
+    expect(find.text(dates.formatFullDate(selected)), findsOneWidget);
 
     await tester.tap(find.text('ಹೊಸ ಕಾರ್ಯಕ್ರಮ'));
     await tester.pumpAndSettle();
     expect(find.byType(EventEditorPage), findsOneWidget);
-    expect(find.text(dates.formatFullDate(date)), findsOneWidget);
+    expect(find.text(dates.formatFullDate(selected)), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
@@ -56,6 +65,7 @@ void main() {
       ProviderScope(
         overrides: [
           deviceClockProvider.overrideWithValue(() => DateTime(2027, 1, 15)),
+          personalEventsProvider.overrideWith((ref) async => []),
         ],
         child: const DinachariApp(),
       ),

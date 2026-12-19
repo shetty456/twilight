@@ -13,6 +13,8 @@ abstract final class DinachariTheme {
   // The app bar and button supply their own text styles outside the text theme.
   static ThemeData _applyBrandFont(ThemeData theme) {
     final buttonStyle = theme.filledButtonTheme.style!;
+    final textButtonStyle = theme.textButtonTheme.style!;
+    final outlinedButtonStyle = theme.outlinedButtonTheme.style!;
     return theme.copyWith(
       appBarTheme: theme.appBarTheme.copyWith(
         titleTextStyle: theme.appBarTheme.titleTextStyle?.copyWith(
@@ -20,14 +22,22 @@ abstract final class DinachariTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: buttonStyle.copyWith(
-          textStyle: WidgetStateProperty.resolveWith(
-            (states) => buttonStyle.textStyle
-                ?.resolve(states)
-                ?.copyWith(fontFamily: _brand.fontFamily),
-          ),
-        ),
+        style: _brandButtonStyle(buttonStyle),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: _brandButtonStyle(textButtonStyle),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: _brandButtonStyle(outlinedButtonStyle),
       ),
     );
   }
+
+  static ButtonStyle _brandButtonStyle(ButtonStyle style) => style.copyWith(
+    textStyle: WidgetStateProperty.resolveWith(
+      (states) => style.textStyle
+          ?.resolve(states)
+          ?.copyWith(fontFamily: _brand.fontFamily),
+    ),
+  );
 }
