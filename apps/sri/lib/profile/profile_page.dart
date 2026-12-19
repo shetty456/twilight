@@ -219,35 +219,14 @@ class _ProfileContentState extends ConsumerState<ProfileContent> {
                 supportEmail.isEmpty ? '' : 'mailto:$supportEmail',
               ),
             ),
+            const AppVersionRow(),
             AppSettingsRow(
-              icon: Icons.info_outline_rounded,
-              title: 'About Sri',
-                  subtitle: AppVersionRow.label,
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'Sri',
-                applicationVersion: AppVersionRow.label,
-                applicationIcon: Image.asset(
-                  'assets/images/peacock_feather_transparent.png',
-                  width: 48,
-                  height: 48,
-                ),
-                children: [
-                  const Text(
-                    'A quiet place to track your meditation practice.',
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Meditation audio: “Shambho” by Sounds of Isha. © Isha Foundation.',
-                  ),
-                  TextButton(
-                    onPressed: () => _openUrl(
-                      'Shambho',
-                      'https://isha.sadhguru.org/en/blog/article/mystic-chants-shambho',
-                    ),
-                    child: const Text('About the chant'),
-                  ),
-                ],
+              icon: Icons.music_note_outlined,
+              title: 'Meditation audio',
+              subtitle: '“Shambho” by Sounds of Isha. © Isha Foundation.',
+              onTap: () => _openUrl(
+                'Shambho',
+                'https://isha.sadhguru.org/en/blog/article/mystic-chants-shambho',
               ),
             ),
             AppSettingsRow(

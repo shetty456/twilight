@@ -12,7 +12,7 @@ The source URL and exact license for the **particular recording and excerpt** in
 this repository have not been recorded. Do not describe the file as Creative
 Commons or assume that a free download permits redistribution in an app until
 the original source page, license version, and any permission are documented
-here. The app credits the creator during playback and in About Sri.
+here. The app credits the creator during playback and in the Meditation audio row on the profile page.
 
 ## `opening_guidance.mp3`
 

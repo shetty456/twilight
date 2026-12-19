@@ -197,21 +197,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     supportEmail.isEmpty ? '' : 'mailto:$supportEmail',
                   ),
                 ),
-                AppSettingsRow(
-                  icon: Icons.info_outline_rounded,
-                  title: 'About Deeksha',
-                  subtitle: AppVersionRow.label,
-                  onTap: () => showAboutDialog(
-                    context: context,
-                    applicationName: 'Deeksha',
-                    applicationVersion: AppVersionRow.label,
-                    applicationIcon: const Icon(
-                      Icons.nightlight_round,
-                      size: 40,
-                    ),
-                    children: const [Text('Stories for a quieter moment.')],
-                  ),
-                ),
+                const AppVersionRow(),
                 AppSettingsRow(
                   icon: Icons.logout_rounded,
                   title: _busy ? 'Signing out…' : 'Sign out',

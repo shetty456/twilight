@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network/network.dart';
 import 'package:storage/storage.dart';
+import 'package:ui/ui.dart';
 import 'package:deeksha/config/providers.dart';
 import 'package:deeksha/data/origin_google_auth_repository.dart';
 import 'package:deeksha/features/listener/listener_library.dart';
@@ -85,7 +86,8 @@ void main() {
     expect(find.text('Account and support'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
     expect(find.text('Help'), findsOneWidget);
-    expect(find.text('About Deeksha'), findsOneWidget);
+    expect(find.widgetWithText(AppVersionRow, 'App version'), findsOneWidget);
+    expect(find.text('About Deeksha'), findsNothing);
     expect(tester.widget<CircleAvatar>(find.byType(CircleAvatar)).radius, 32);
     expect(find.text('Profile completion'), findsNothing);
     expect(find.text('My Library'), findsNothing);
