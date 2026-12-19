@@ -10,7 +10,7 @@ Build a simple Kannada-first calendar for people who know the traditional Sri Ma
 - The daily screen shows one date with a spacious schedule and a visible action for creating an event.
 - The event editor supports creating and editing a simple local event.
 - Target Android first and preserve iOS compatibility. Use the web runner for development.
-- The monthly screen provides Gregorian navigation with sample Panchanga and a small set of fixed-date observances. The daily schedule and event form are later work.
+- The monthly and daily screens use the same Panchanga repository for sample values and fixed-date observances. The daily screen also reads the local schedule. The event form is later work.
 
 ## Architecture
 

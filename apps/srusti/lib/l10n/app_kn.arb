@@ -39,6 +39,34 @@
   "kannadaRajyotsava": "ಕನ್ನಡ ರಾಜ್ಯೋತ್ಸವ",
   "christmas": "ಕ್ರಿಸ್ಮಸ್",
   "dailyCalendar": "ದಿನದ ವೇಳಾಪಟ್ಟಿ",
+  "previousDay": "ಹಿಂದಿನ ದಿನ",
+  "nextDay": "ಮುಂದಿನ ದಿನ",
+  "dailyPanchanga": "ಪಂಚಾಂಗ",
+  "samvatsara": "ಸಂವತ್ಸರ",
+  "masa": "ಮಾಸ",
+  "paksha": "ಪಕ್ಷ",
+  "yoga": "ಯೋಗ",
+  "karana": "ಕರಣ",
+  "sunrise": "ಸೂರ್ಯೋದಯ",
+  "sunset": "ಸೂರ್ಯಾಸ್ತ",
+  "importantTimings": "ಪ್ರಮುಖ ಸಮಯಗಳು",
+  "rahuKala": "ರಾಹುಕಾಲ",
+  "yamaganda": "ಯಮಗಂಡ",
+  "gulika": "ಗುಳಿಕ ಕಾಲ",
+  "unavailable": "ಲಭ್ಯವಿಲ್ಲ",
+  "personalSchedule": "ನನ್ನ ಕಾರ್ಯಕ್ರಮಗಳು",
+  "allDay": "ಇಡೀ ದಿನ",
+  "noEvents": "ಈ ದಿನ ಯಾವುದೇ ಕಾರ್ಯಕ್ರಮಗಳಿಲ್ಲ",
+  "loadingEvents": "ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ತೆರೆಯಲಾಗುತ್ತಿದೆ",
+  "eventsUnavailable": "ಕಾರ್ಯಕ್ರಮಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ",
+  "retry": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+  "timeRange": "{start} – {end}",
+  "@timeRange": {
+    "placeholders": {
+      "start": {"type": "String"},
+      "end": {"type": "String"}
+    }
+  },
   "createEvent": "ಹೊಸ ಕಾರ್ಯಕ್ರಮ",
   "editEvent": "ಕಾರ್ಯಕ್ರಮ ತಿದ್ದುಪಡಿ"
 }

@@ -44,7 +44,7 @@ class DinachariApp extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => DailyCalendarPage(
           date: date,
-          onCreateEvent: () => _openEditor(context, date),
+          onCreateEvent: (selectedDate) => _openEditor(context, selectedDate),
         ),
       ),
     );
