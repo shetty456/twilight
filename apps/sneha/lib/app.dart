@@ -39,7 +39,12 @@ class SnehaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       builder: (context, child) =>
           CallLayer(child: child ?? const SizedBox.shrink()),
-      home: const _AuthGate(),
+      home: AppStartupGate(
+        checkForUpdate: () =>
+            checkPlayStoreUpdate(() => ref.read(apiConfigProvider)),
+        splash: const _SnehaLoading(),
+        child: const _AuthGate(),
+      ),
     );
   }
 }
@@ -48,18 +53,9 @@ class _SnehaLoading extends StatelessWidget {
   const _SnehaLoading();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => const AppStartupSplash(
         backgroundColor: Color(0xFFFFF8F6),
-        body: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.favorite, color: _heartRed, size: 52),
-            SizedBox(height: 24),
-            SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2)),
-          ]),
-        ),
+        mark: Icon(Icons.favorite, color: _heartRed, size: 52),
       );
 }
 

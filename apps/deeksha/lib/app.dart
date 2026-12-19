@@ -142,10 +142,19 @@ class DeekshaApp extends ConsumerWidget {
         child: child!,
       ),
       debugShowCheckedModeBanner: false,
-      home: const _AuthGate(),
+      home: AppStartupGate(
+        checkForUpdate: () =>
+            checkPlayStoreUpdate(() => ref.read(apiConfigProvider)),
+        splash: _splash,
+        child: const _AuthGate(),
+      ),
     );
   }
 }
+
+const _splash = AppStartupSplash(
+  mark: Icon(Icons.nightlight_round, color: VelaColors.apricot, size: 52),
+);
 
 class _AuthGate extends ConsumerWidget {
   const _AuthGate();
@@ -203,7 +212,7 @@ class _AuthGate extends ConsumerWidget {
                     );
                   },
                 ),
-          loading: () => const ListenerShellLoading(),
+          loading: () => _splash,
           error: (_, __) => Scaffold(
             body: SafeArea(
               child: AppErrorState(
