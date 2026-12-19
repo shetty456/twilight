@@ -51,7 +51,7 @@ cd apps/deeksha
 fvm flutter run
 ```
 
-The default API is `https://origin-production-5ab8.up.railway.app/api/v1/`.
+The default API is `https://origin.triveniapp.com/api/v1/`.
 Set `--dart-define=API_BASE_URL=https://<host>/api/v1/` to use another backend.
 
 > For iOS you need Xcode installed and a valid Apple developer account configured.

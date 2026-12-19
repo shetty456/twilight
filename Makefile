@@ -1,6 +1,6 @@
 FLUTTER := fvm flutter
 DART    := fvm dart
-API_BASE_URL ?= https://origin-production-5ab8.up.railway.app/api/v1/
+API_BASE_URL ?= https://origin.triveniapp.com/api/v1/
 WEB_PORT ?= 3000
 APP ?= deeksha
 APP_DIR := apps/$(APP)
