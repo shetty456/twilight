@@ -57,12 +57,25 @@ class _DailyCalendarPageState extends State<DailyCalendarPage> {
     final locale = Localizations.localeOf(context).toString();
     final panchanga = PanchangaSamples(strings);
     final scrollBehavior = ScrollConfiguration.of(context);
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final contentInset = narrow ? AppSpacing.md : AppSpacing.lg;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
       appBar: AppBar(
         backgroundColor: colorScheme.surface,
-        title: Text(strings.dailyCalendar),
+        title: Text(
+          strings.dailyCalendar,
+          style: theme.appBarTheme.titleTextStyle?.copyWith(
+            color: AppColors.grey600,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: colorScheme.outlineVariant),
+        ),
         actions: [
           AppIconButton(
             icon: Icons.chevron_left,
@@ -78,6 +91,7 @@ class _DailyCalendarPageState extends State<DailyCalendarPage> {
                 ? () => _goTo(_dayIndex + 1)
                 : null,
           ),
+          const SizedBox(width: AppSpacing.xs),
         ],
       ),
       body: SafeArea(
@@ -100,29 +114,31 @@ class _DailyCalendarPageState extends State<DailyCalendarPage> {
                   final date = _dateAt(index);
                   return ListView(
                     key: PageStorageKey(date),
-                    padding: const EdgeInsets.fromLTRB(
+                    padding: EdgeInsets.fromLTRB(
+                      contentInset,
                       AppSpacing.lg,
-                      AppSpacing.md,
-                      AppSpacing.lg,
+                      contentInset,
                       AppSpacing.lg,
                     ),
                     children: [
+                      Text(
+                        DateFormat.EEEE(locale).format(date),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
                       Semantics(
                         header: true,
                         child: Text(
                           DateFormat.yMMMMd(locale).format(date),
                           style: theme.textTheme.displayMedium?.copyWith(
-                            fontSize: 32,
-                            height: 1.35,
-                            fontWeight: FontWeight.w700,
+                            fontSize: narrow ? 30 : 34,
+                            height: 1.32,
+                            fontWeight: FontWeight.w800,
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        DateFormat.EEEE(locale).format(date),
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),

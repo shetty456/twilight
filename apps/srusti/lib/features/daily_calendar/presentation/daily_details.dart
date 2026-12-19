@@ -19,11 +19,11 @@ class DailyDetails extends StatelessWidget {
       children: [
         if (day.observances.isNotEmpty) ...[
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Icon(
                 Icons.celebration_outlined,
-                size: 20,
+                size: 18,
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -36,7 +36,7 @@ class DailyDetails extends StatelessWidget {
                         name,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                   ],
@@ -51,7 +51,11 @@ class DailyDetails extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             strings.panchangaSampleNotice,
-            style: theme.textTheme.bodyMedium,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: AppColors.grey600,
+              fontSize: 13,
+              height: 1.5,
+            ),
           ),
         ],
         const SizedBox(height: AppSpacing.md),
@@ -109,7 +113,7 @@ class _Facts extends StatelessWidget {
         final width = (constraints.maxWidth - gap * (count - 1)) / count;
         return Wrap(
           spacing: gap,
-          runSpacing: AppSpacing.md,
+          runSpacing: AppSpacing.md + AppSpacing.xs,
           children: [
             for (final (label, value) in facts)
               SizedBox(
@@ -120,15 +124,25 @@ class _Facts extends StatelessWidget {
                     Text(
                       label,
                       style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
+                        height: 1.4,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       value ?? strings.unavailable,
-                      style: value == null
-                          ? theme.textTheme.bodyMedium
-                          : theme.textTheme.bodyLarge,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: value == null
+                            ? AppColors.grey600
+                            : theme.colorScheme.onSurface,
+                        fontSize: value == null ? 14 : 16,
+                        fontWeight: value == null
+                            ? FontWeight.w400
+                            : FontWeight.w600,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -148,7 +162,14 @@ class _SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(text, style: Theme.of(context).textTheme.titleLarge),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        height: 1.4,
+      ),
+    ),
   );
 }
 
@@ -157,7 +178,9 @@ class _SectionDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+    padding: const EdgeInsets.symmetric(
+      vertical: AppSpacing.md + AppSpacing.xs,
+    ),
     child: Divider(
       height: 1,
       color: Theme.of(context).colorScheme.outlineVariant,
