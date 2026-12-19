@@ -29,7 +29,7 @@ fvm flutter analyze
 fvm flutter test
 ```
 
-Flutter generates localization code from `lib/l10n/app_kn.arb`. The bundled [Noto Sans Kannada](https://github.com/google/fonts/tree/9d71243b7/ofl/notosanskannada) font uses the [SIL Open Font License](assets/fonts/OFL.txt).
+Flutter generates localization code from `lib/l10n/app_kn.arb`. Noto Serif Kannada gives the month heading and masthead a printed look. Noto Sans Kannada handles controls and the compact calendar entries. Both fonts are bundled for offline use. [Noto Kannada fonts](https://github.com/notofonts/kannada) · [SIL Open Font License](assets/fonts/OFL.txt).
 
 ## Calendar data
 

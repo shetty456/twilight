@@ -17,9 +17,12 @@ class CalendarMonth {
 
   int get index => (year - 1) * monthsPerYear + month - 1;
   DateTime date(int day) => DateTime(year, month, day);
-  int get firstColumn => date(1).weekday % daysPerWeek;
+  int get leadingEmptyDays => date(1).weekday % daysPerWeek;
   int get days => DateTime(year, month + 1, 0).day;
 
-  int get weeks => firstColumn + days > 5 * daysPerWeek ? 6 : 5;
+  int get weeks => leadingEmptyDays + days > 5 * daysPerWeek ? 6 : 5;
+
+  int dayAt({required int weekdayRow, required int weekColumn}) =>
+      weekColumn * daysPerWeek + weekdayRow - leadingEmptyDays + 1;
   bool get hasSamplePanchanga => year == 2026 || year == 2027;
 }

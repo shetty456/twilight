@@ -27,6 +27,7 @@ class MonthlyCalendarPage extends ConsumerStatefulWidget {
 }
 
 class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
+  final _todayCell = GlobalKey();
   late final _pages = PageController(
     initialPage: CalendarMonth.fromDate(widget.today).index,
   );
@@ -37,18 +38,35 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
     super.dispose();
   }
 
-  void _showMonth(int index) {
+  Future<void> _showMonth(int index) async {
     if (!_pages.hasClients) return;
     final current = _pages.page ?? _pages.initialPage.toDouble();
     if ((current - index).abs() > 1.5) {
       _pages.jumpToPage(index);
     } else {
-      _pages.animateToPage(
+      await _pages.animateToPage(
         index,
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
       );
     }
+  }
+
+  Future<void> _returnToToday() async {
+    await _showMonth(CalendarMonth.fromDate(widget.today).index);
+    if (!mounted) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final cell = _todayCell.currentContext;
+    if (cell == null || !cell.mounted) return;
+    final renderObject = cell.findRenderObject();
+    if (renderObject == null) return;
+    await Scrollable.of(cell).position.ensureVisible(
+      renderObject,
+      alignment: 0.7,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   Future<void> _chooseMonth(BuildContext context, CalendarMonth current) async {
@@ -83,69 +101,59 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
                 itemCount: CalendarMonth.count,
                 itemBuilder: (context, index) {
                   final month = CalendarMonth.fromIndex(index);
-                  return ListView(
+                  return CustomScrollView(
                     key: PageStorageKey(index),
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: CalendarPaper.sheet,
-                          border: Border.all(color: CalendarPaper.rule),
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                        sliver: SliverToBoxAdapter(
+                          child: CalendarMasthead(title: strings.appTitle),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            CalendarMasthead(title: strings.appTitle),
-                            _MonthHeading(
-                              month: month,
-                              onPick: () => _chooseMonth(context, month),
-                              onPrevious: index > 0
-                                  ? () => _showMonth(index - 1)
-                                  : null,
-                              onNext: index < CalendarMonth.count - 1
-                                  ? () => _showMonth(index + 1)
-                                  : null,
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              child: Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 8,
-                                children: [
-                                  if (month.hasSamplePanchanga)
-                                    Text(
-                                      strings.panchangaSampleNotice,
-                                      style: const TextStyle(
-                                        color: CalendarPaper.maroon,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  AppButton(
-                                    label: strings.today,
-                                    variant: AppButtonVariant.ghost,
-                                    size: AppButtonSize.medium,
-                                    onPressed: () => _showMonth(
-                                      CalendarMonth.fromDate(
-                                        widget.today,
-                                      ).index,
-                                    ),
-                                  ),
-                                ],
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        sliver: PinnedHeaderSliver(
+                          child: _MonthControls(
+                            month: month,
+                            onPick: () => _chooseMonth(context, month),
+                            onPrevious: index > 0
+                                ? () => _showMonth(index - 1)
+                                : null,
+                            onNext: index < CalendarMonth.count - 1
+                                ? () => _showMonth(index + 1)
+                                : null,
+                            onToday: _returnToToday,
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                        sliver: SliverToBoxAdapter(
+                          child: DecoratedBox(
+                            decoration: const BoxDecoration(
+                              color: CalendarPaper.sheet,
+                              border: Border(
+                                left: BorderSide(color: CalendarPaper.rule),
+                                right: BorderSide(color: CalendarPaper.rule),
+                                bottom: BorderSide(color: CalendarPaper.rule),
                               ),
                             ),
-                            MonthGrid(
-                              month: month,
-                              today: widget.today,
-                              events: events,
-                              onOpenDate: widget.onOpenDate,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                MonthGrid(
+                                  month: month,
+                                  today: widget.today,
+                                  todayCellKey: _todayCell,
+                                  events: events,
+                                  onOpenDate: widget.onOpenDate,
+                                ),
+                                _MonthLegend(
+                                  showSample: month.hasSamplePanchanga,
+                                ),
+                              ],
                             ),
-                            _MonthLegend(showSample: month.hasSamplePanchanga),
-                          ],
+                          ),
                         ),
                       ),
                     ],
@@ -155,6 +163,74 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MonthControls extends StatelessWidget {
+  const _MonthControls({
+    required this.month,
+    required this.onPick,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onToday,
+  });
+
+  final CalendarMonth month;
+  final VoidCallback onPick;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback onToday;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppLocalizations.of(context)!;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: CalendarPaper.sheet,
+        border: Border.symmetric(
+          vertical: BorderSide(color: CalendarPaper.rule),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _MonthHeading(
+            month: month,
+            onPick: onPick,
+            onPrevious: onPrevious,
+            onNext: onNext,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Wrap(
+              alignment: month.hasSamplePanchanga
+                  ? WrapAlignment.spaceBetween
+                  : WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                if (month.hasSamplePanchanga)
+                  Text(
+                    strings.panchangaSampleNotice,
+                    style: const TextStyle(
+                      color: CalendarPaper.secondaryInk,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                AppButton(
+                  label: strings.today,
+                  variant: AppButtonVariant.secondary,
+                  size: AppButtonSize.medium,
+                  onPressed: onToday,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -198,52 +274,66 @@ class _MonthHeading extends StatelessWidget {
               size: 48,
             ),
             Expanded(
-              child: Semantics(
-                container: true,
-                header: true,
-                button: true,
-                label: dates.formatMonthYear(date),
-                hint: strings.chooseMonth,
-                onTap: onPick,
-                excludeSemantics: true,
-                child: Material(
-                  type: MaterialType.transparency,
-                  // The printed two-line month heading doubles as the picker.
-                  child: InkWell(
-                    onTap: onPick,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          monthName,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: CalendarPaper.maroon,
-                            fontSize: 32,
-                            height: 1.3,
-                            fontWeight: FontWeight.w800,
-                          ),
+              child: Tooltip(
+                message: strings.chooseMonth,
+                excludeFromSemantics: true,
+                child: Semantics(
+                  container: true,
+                  header: true,
+                  button: true,
+                  label: dates.formatMonthYear(date),
+                  hint: strings.chooseMonth,
+                  onTap: onPick,
+                  excludeSemantics: true,
+                  child: Material(
+                    color: CalendarPaper.sheet,
+                    shape: const RoundedRectangleBorder(
+                      side: BorderSide(color: CalendarPaper.rule),
+                    ),
+                    // The printed two-line month heading doubles as the picker.
+                    child: InkWell(
+                      onTap: onPick,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 3,
                         ),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              dates.formatYear(date),
+                              monthName,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: CalendarPaper.maroon,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
+                                fontFamily: CalendarPaper.displayFont,
+                                fontSize: 34,
+                                height: 1.4,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const Icon(
-                              Icons.arrow_drop_down,
-                              size: 20,
-                              color: CalendarPaper.maroon,
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  dates.formatYear(date),
+                                  style: const TextStyle(
+                                    color: CalendarPaper.maroon,
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 20,
+                                  color: CalendarPaper.maroon,
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

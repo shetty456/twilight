@@ -6,17 +6,21 @@ import '../data/monthly_calendar_samples.dart';
 import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 
+const _gridRule = BorderSide(color: CalendarPaper.rule);
+
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
     super.key,
     required this.month,
     required this.today,
+    required this.todayCellKey,
     required this.events,
     required this.onOpenDate,
   });
 
   final CalendarMonth month;
   final DateTime today;
+  final Key todayCellKey;
   final List<CalendarEvent> events;
   final ValueChanged<DateTime> onOpenDate;
 
@@ -32,47 +36,22 @@ class MonthGrid extends StatelessWidget {
       strings.fridayShort,
       strings.saturdayShort,
     ];
-    const rule = BorderSide(color: CalendarPaper.rule);
-
     return Table(
+      columnWidths: const {0: FlexColumnWidth(0.95)},
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
       border: const TableBorder(
-        top: rule,
-        bottom: rule,
-        horizontalInside: rule,
-        verticalInside: rule,
+        top: _gridRule,
+        bottom: _gridRule,
+        horizontalInside: _gridRule,
+        verticalInside: _gridRule,
       ),
       children: [
-        TableRow(
-          decoration: const BoxDecoration(color: CalendarPaper.heading),
-          children: [
-            for (final (column, weekday) in weekdays.indexed)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
-                child: Text(
-                  weekday,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.35,
-                    fontWeight: FontWeight.w700,
-                    color: column == 0 ? CalendarPaper.red : CalendarPaper.ink,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        for (var row = 0; row < month.weeks; row++)
+        for (final (row, weekday) in weekdays.indexed)
           TableRow(
             children: [
-              for (var column = 0; column < CalendarMonth.daysPerWeek; column++)
-                _cell(
-                  strings,
-                  row * CalendarMonth.daysPerWeek +
-                      column -
-                      month.firstColumn +
-                      1,
-                ),
+              _WeekdayLabel(weekday: weekday, sunday: row == 0),
+              for (var week = 0; week < month.weeks; week++)
+                _cell(strings, month.dayAt(weekdayRow: row, weekColumn: week)),
             ],
           ),
       ],
@@ -89,9 +68,11 @@ class MonthGrid extends StatelessWidget {
 
     final date = month.date(day);
     final nextDate = month.date(day + 1);
+    final isToday = DateUtils.isSameDay(date, today);
     return _DateCell(
+      key: isToday ? todayCellKey : null,
       date: date,
-      isToday: DateUtils.isSameDay(date, today),
+      isToday: isToday,
       observance: fixedObservance(strings, date),
       sample: month.hasSamplePanchanga ? samplePanchanga(strings, day) : null,
       hasEvent: events.any(
@@ -104,8 +85,41 @@ class MonthGrid extends StatelessWidget {
   }
 }
 
+class _WeekdayLabel extends StatelessWidget {
+  const _WeekdayLabel({required this.weekday, required this.sunday});
+
+  final String weekday;
+  final bool sunday;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: sunday ? CalendarPaper.maroon : CalendarPaper.weekday,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+          child: Semantics(
+            header: true,
+            child: Text(
+              weekday,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                fontWeight: FontWeight.w700,
+                color: sunday ? CalendarPaper.sheet : CalendarPaper.maroon,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DateCell extends StatelessWidget {
   const _DateCell({
+    super.key,
     required this.date,
     required this.isToday,
     required this.observance,
@@ -179,9 +193,10 @@ class _DateCell extends StatelessWidget {
                           color: sunday || holiday != null
                               ? CalendarPaper.red
                               : CalendarPaper.ink,
-                          fontSize: 27,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                          height: 1.05,
+                          letterSpacing: -0.65,
                         ),
                       ),
                     ),
@@ -244,7 +259,7 @@ class _CellCaption extends StatelessWidget {
     textAlign: TextAlign.center,
     style: TextStyle(
       color: color,
-      fontSize: 10,
+      fontSize: 10.5,
       fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
       height: 1.28,
     ),

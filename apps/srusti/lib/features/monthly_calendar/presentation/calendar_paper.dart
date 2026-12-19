@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 
 abstract final class CalendarPaper {
-  static const background = Color(0xFFFFF7E4);
-  static const sheet = Color(0xFFFFFBEE);
-  static const emptyCell = Color(0xFFF7EAD3);
-  static const sundayCell = Color(0xFFFFF1E5);
-  static const gold = Color(0xFFF3CD80);
-  static const heading = Color(0xFFF6E0AF);
-  static const ink = Color(0xFF37251C);
-  static const secondaryInk = Color(0xFF745342);
-  static const maroon = Color(0xFF722D29);
-  static const red = Color(0xFFA12622);
-  static const rule = Color(0xFFBD8B71);
-  static const today = Color(0xFFFFE7A5);
-  static const todayRule = Color(0xFFA56116);
+  static const background = Color(0xFFFCF1D7);
+  static const sheet = Color(0xFFFFFAEB);
+  static const emptyCell = Color(0xFFF4E6C5);
+  static const sundayCell = Color(0xFFFCEBDE);
+  static const gold = Color(0xFFF6CC60);
+  static const weekday = Color(0xFFF4D881);
+  static const ink = Color(0xFF271812);
+  static const secondaryInk = Color(0xFF684735);
+  static const maroon = Color(0xFF751E22);
+  static const red = Color(0xFFAA241F);
+  static const rule = Color(0xFFB18463);
+  static const today = Color(0xFFFFDD82);
+  static const todayRule = Color(0xFF9B5316);
+  static const displayFont = 'NotoSerifKannada';
 }
 
 class CalendarMasthead extends StatelessWidget {
@@ -31,77 +32,31 @@ class CalendarMasthead extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           children: [
-            const _MastheadOrnament(),
+            const Expanded(child: Divider(color: CalendarPaper.gold)),
             Flexible(
-              flex: 2,
+              flex: 3,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Center(
-                  child: Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: CalendarPaper.background,
-                      fontWeight: FontWeight.w700,
-                      height: 1.35,
-                    ),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: CalendarPaper.sheet,
+                    fontFamily: CalendarPaper.displayFont,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    height: 1.4,
                   ),
                 ),
               ),
             ),
-            const _MastheadOrnament(),
+            const Expanded(child: Divider(color: CalendarPaper.gold)),
           ],
         ),
       ),
     );
   }
-}
-
-class _MastheadOrnament extends StatelessWidget {
-  const _MastheadOrnament();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Expanded(
-      child: Row(
-        children: [
-          Expanded(child: Divider(color: CalendarPaper.rule)),
-          CustomPaint(size: Size(36, 22), painter: _LotusPainter()),
-          Expanded(child: Divider(color: CalendarPaper.rule)),
-        ],
-      ),
-    );
-  }
-}
-
-class _LotusPainter extends CustomPainter {
-  const _LotusPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 36, size.height / 22);
-    final outline = Paint()
-      ..color = CalendarPaper.gold
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    final petals = Path()
-      ..moveTo(18, 17)
-      ..quadraticBezierTo(10, 9, 18, 3)
-      ..quadraticBezierTo(26, 9, 18, 17)
-      ..quadraticBezierTo(8, 16, 5, 8)
-      ..quadraticBezierTo(14, 8, 18, 17)
-      ..quadraticBezierTo(22, 8, 31, 8)
-      ..quadraticBezierTo(28, 16, 18, 17)
-      ..moveTo(12, 20)
-      ..lineTo(24, 20);
-    canvas.drawPath(petals, outline);
-  }
-
-  @override
-  bool shouldRepaint(_LotusPainter oldDelegate) => false;
 }

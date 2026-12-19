@@ -6,7 +6,7 @@ Build a simple Kannada-first calendar for people who know the traditional Sri Ma
 
 ## MVP scope
 
-- The monthly screen is the home screen. Use a familiar calendar grid and clear Kannada labels for traditional calendar information.
+- The monthly screen is the home screen. Place Kannada weekday labels down the left, starting with Sunday, with weeks advancing to the right. Keep month navigation and the Today action visible while the date grid scrolls.
 - The daily screen shows one date with a spacious schedule and a visible action for creating an event.
 - The event editor supports creating and editing a simple local event.
 - Target Android first and preserve iOS compatibility. Use the web runner for development.

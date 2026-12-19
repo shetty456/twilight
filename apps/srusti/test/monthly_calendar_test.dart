@@ -15,15 +15,18 @@ void main() {
     'Gregorian months have correct Sunday offsets, lengths and week rows',
     () {
       const february = CalendarMonth(2026, 2);
-      expect(february.firstColumn, 0);
+      expect(february.leadingEmptyDays, 0);
       expect(february.days, 28);
       expect(february.weeks, 5);
       expect(const CalendarMonth(2028, 2).days, 29);
       expect(const CalendarMonth(2100, 2).days, 28);
       expect(const CalendarMonth(2000, 2).days, 29);
       const may = CalendarMonth(2027, 5);
-      expect(may.firstColumn, 6);
+      expect(may.leadingEmptyDays, 6);
       expect(may.weeks, 6);
+      expect(may.dayAt(weekdayRow: 6, weekColumn: 0), 1);
+      expect(may.dayAt(weekdayRow: 6, weekColumn: 1), 8);
+      expect(may.dayAt(weekdayRow: 1, weekColumn: 5), 31);
       final next = CalendarMonth.fromIndex(
         const CalendarMonth(2026, 12).index + 1,
       );
@@ -48,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(heading(DateTime(2027)), findsOneWidget);
 
-    await tester.fling(find.byType(MonthGrid), const Offset(420, 0), 900);
+    await tester.fling(heading(DateTime(2027)), const Offset(420, 0), 900);
     await tester.pumpAndSettle();
     expect(heading(today), findsOneWidget);
 
@@ -66,15 +69,22 @@ void main() {
     await tester.tap(may);
     await tester.pumpAndSettle();
     expect(heading(DateTime(2027, 5)), findsOneWidget);
-    expect(tester.widget<Table>(find.byType(Table)).children.length, 7);
+    final mayTable = tester.widget<Table>(find.byType(Table));
+    expect(mayTable.children.length, 7);
+    expect(mayTable.children.every((row) => row.children.length == 7), isTrue);
 
     await tester.tap(find.text(strings.today));
     await tester.pumpAndSettle();
     expect(heading(today), findsOneWidget);
-    expect(tester.widget<Table>(find.byType(Table)).children.length, 6);
+    final decemberTable = tester.widget<Table>(find.byType(Table));
+    expect(decemberTable.children.length, 7);
+    expect(
+      decemberTable.children.every((row) => row.children.length == 6),
+      isTrue,
+    );
   });
 
-  testWidgets('six-row Kannada grid fits and labels real and sample data', (
+  testWidgets('six-week Kannada grid fits and labels real and sample data', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 700);
@@ -129,6 +139,51 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('weekdays run down the left and month controls stay in view', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 670);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await _pumpCalendar(tester, DateTime(2026, 12, 19));
+    final context = tester.element(find.byType(MonthGrid));
+    final strings = AppLocalizations.of(context)!;
+    final dates = MaterialLocalizations.of(context);
+    final sunday = tester.getCenter(find.text(strings.sundayShort));
+    final monday = tester.getCenter(find.text(strings.mondayShort));
+    expect(sunday.dx, monday.dx);
+    expect(sunday.dy, lessThan(monday.dy));
+
+    Finder cell(int day) => find.bySemanticsLabel(
+      RegExp(
+        '^${RegExp.escape(dates.formatFullDate(DateTime(2026, 12, day)))},',
+      ),
+    );
+    final first = tester.getCenter(cell(1));
+    final second = tester.getCenter(cell(2));
+    final eighth = tester.getCenter(cell(8));
+    expect(first.dx, greaterThan(sunday.dx));
+    expect(second.dx, first.dx);
+    expect(second.dy, greaterThan(first.dy));
+    expect(eighth.dy, first.dy);
+    expect(eighth.dx, greaterThan(first.dx));
+
+    final today = find.text(strings.today);
+    final initialToday = tester.getCenter(today);
+    await tester.drag(cell(1), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    final pinnedToday = tester.getCenter(today);
+    expect(pinnedToday.dy, lessThan(initialToday.dy));
+    expect(today.hitTestable(), findsOneWidget);
+    expect(find.byTooltip(strings.nextMonth).hitTestable(), findsOneWidget);
+
+    await tester.tap(today);
+    await tester.pumpAndSettle();
+    expect(cell(19).hitTestable(), findsOneWidget);
   });
 }
 
