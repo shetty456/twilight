@@ -36,7 +36,7 @@ class CalendarMasthead extends StatelessWidget {
         child: Row(
           children: [
             const Expanded(child: Divider(color: CalendarPaper.gold)),
-            Flexible(
+            Expanded(
               flex: 3,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
