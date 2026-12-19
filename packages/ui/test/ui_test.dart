@@ -6,6 +6,26 @@ import 'package:ui/ui.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 void main() {
+  testWidgets('floating action exposes its tooltip and handles taps', (
+    tester,
+  ) async {
+    var presses = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          floatingActionButton: AppFloatingActionButton(
+            icon: Icons.add,
+            tooltip: 'Add event',
+            onPressed: () => presses++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Add event'));
+    expect(presses, 1);
+  });
+
   test('app theme applies the same brand to light and dark schemes', () {
     const config = AppThemeConfig(primaryColor: Colors.teal);
     final light = AppTheme.light(config: config);
