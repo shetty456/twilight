@@ -42,6 +42,20 @@ class PhoneSignInPage extends ConsumerWidget {
       resendCooldown: const Duration(seconds: 30),
       developmentCodeLabel: 'Development OTP',
       startupError: startupError,
+      errorMessageFor: (error, {required verifying}) => switch (error) {
+        NetworkException(message: 'No internet connection') =>
+          'You’re offline. Check your internet connection and try again.',
+        NetworkException(message: 'Request timed out') =>
+          'The request took too long. Try again.',
+        NetworkException(statusCode: 429) =>
+          'Too many attempts. Wait a moment and try again.',
+        NetworkException(statusCode: 400 || 401 || 410) when verifying =>
+          'That code is incorrect or has expired. Check the code or request a new one.',
+        _ =>
+          verifying
+              ? 'Could not verify your code. Try again.'
+              : 'Could not send a code. Check your phone number and try again.',
+      },
       onRequestCode: (phone) async {
         final code = await ref
             .read(phoneAuthRepositoryProvider)

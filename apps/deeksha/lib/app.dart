@@ -22,6 +22,7 @@ abstract final class VelaColors {
   static const apricot = Color(0xFFF0BD9D);
   static const action = Color(0xFFD62B4C);
   static const onAction = Colors.white;
+  static const error = Color(0xFFFFB4A9);
 }
 
 abstract final class VelaSystemUi {
@@ -52,6 +53,8 @@ class DeekshaApp extends ConsumerWidget {
     final scheme = base.colorScheme.copyWith(
       primary: VelaColors.action,
       onPrimary: VelaColors.onAction,
+      error: VelaColors.error,
+      onError: VelaColors.cream,
       primaryContainer: VelaColors.raised,
       onPrimaryContainer: VelaColors.ink,
       secondary: VelaColors.apricot,
@@ -112,17 +115,12 @@ class DeekshaApp extends ConsumerWidget {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
-      inputDecorationTheme:
-          AppControlStyles.inputs(
-            scheme,
-            fillColor: VelaColors.surface,
-            enabledBorderColor: const Color(0xFF8A6C7E),
-            focusedBorderColor: VelaColors.ink,
-          ).copyWith(
-            labelStyle: const TextStyle(color: VelaColors.plum),
-            floatingLabelStyle: const TextStyle(color: VelaColors.ink),
-            hintStyle: const TextStyle(color: VelaColors.plum),
-          ),
+      inputDecorationTheme: AppControlStyles.inputs(
+        scheme,
+        fillColor: VelaColors.surface,
+        enabledBorderColor: const Color(0xFF8A6C7E),
+        focusedBorderColor: VelaColors.ink,
+      ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: VelaColors.ink,
         selectionColor: VelaColors.blush,

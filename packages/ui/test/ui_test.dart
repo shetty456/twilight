@@ -28,6 +28,10 @@ void main() {
     final filled = theme.filledButtonTheme.style!;
     final outlined = theme.outlinedButtonTheme.style!;
     final input = theme.inputDecorationTheme;
+    expect(input.labelStyle?.color, theme.colorScheme.onSurfaceVariant);
+    expect(input.floatingLabelStyle?.color, theme.colorScheme.onSurface);
+    expect(input.errorStyle?.color, theme.colorScheme.error);
+    expect(input.errorMaxLines, greaterThan(1));
 
     expect(filled.backgroundColor!.resolve({}), theme.colorScheme.primary);
     expect(filled.minimumSize!.resolve({}), const Size(0, 56));
@@ -154,6 +158,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(requestedPhone, '+919876543210');
     expect(find.text('Enter the code sent to +919876543210.'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(AppMessageBox, 'Enter the 4-digit code.'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byType(TextField), '1234');
     await tester.tap(find.text('Continue'));

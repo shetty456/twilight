@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_button.dart';
+import 'app_feedback.dart';
 import 'app_text_field.dart';
 
 enum AppOtpStyle { field, boxes }
@@ -308,6 +309,7 @@ class AppPhoneSignInScreen extends StatefulWidget {
     this.resendCooldown,
     this.developmentCodeLabel = 'Local test code',
     this.startupError,
+    this.errorMessageFor,
     this.onTermsTap,
     this.onPrivacyTap,
   });
@@ -328,6 +330,8 @@ class AppPhoneSignInScreen extends StatefulWidget {
   final Duration? resendCooldown;
   final String developmentCodeLabel;
   final String? startupError;
+  final String Function(Object error, {required bool verifying})?
+  errorMessageFor;
   final AppRequestCode onRequestCode;
   final AppVerifyCode onVerifyCode;
   final VoidCallback? onTermsTap;
@@ -424,7 +428,7 @@ class _AppPhoneSignInScreenState extends State<AppPhoneSignInScreen> {
         _startCooldown();
       });
     } catch (error) {
-      if (mounted) setState(() => _error = _message(error));
+      if (mounted) setState(() => _error = _message(error, verifying: false));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -444,13 +448,14 @@ class _AppPhoneSignInScreenState extends State<AppPhoneSignInScreen> {
     try {
       await widget.onVerifyCode(phone, _code.text.trim());
     } catch (error) {
-      if (mounted) setState(() => _error = _message(error));
+      if (mounted) setState(() => _error = _message(error, verifying: true));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  String _message(Object error) =>
+  String _message(Object error, {required bool verifying}) =>
+      widget.errorMessageFor?.call(error, verifying: verifying) ??
       error.toString().replaceFirst(RegExp(r'^[^:]+: '), '');
 
   void _changePhone() {
@@ -496,7 +501,9 @@ class _AppPhoneSignInScreenState extends State<AppPhoneSignInScreen> {
           if (!codeSent) ...[
             Text(
               widget.phoneLabel,
-              style: Theme.of(context).textTheme.labelLarge,
+              style: Theme.of(
+                context,
+              ).textTheme.labelLarge?.copyWith(color: scheme.onSurface),
             ),
             const SizedBox(height: 10),
             AppTextField(
@@ -548,9 +555,12 @@ class _AppPhoneSignInScreenState extends State<AppPhoneSignInScreen> {
           ],
           if (_error != null || widget.startupError != null) ...[
             const SizedBox(height: 12),
-            Text(
-              _error ?? widget.startupError!,
-              style: TextStyle(color: scheme.error),
+            Semantics(
+              liveRegion: true,
+              child: AppMessageBox(
+                message: _error ?? widget.startupError!,
+                kind: AppMessageKind.error,
+              ),
             ),
           ],
           const SizedBox(height: 20),
