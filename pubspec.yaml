@@ -8,6 +8,7 @@ workspace:
   - apps/sri
   - apps/deeksha
   - apps/sneha
+  - apps/srusti
   - packages/core
   - packages/auth
   - packages/network
