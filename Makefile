@@ -6,7 +6,7 @@ APP ?= deeksha
 APP_DIR := apps/$(APP)
 AVAILABLE_APPS := $(patsubst apps/%/pubspec.yaml,%,$(wildcard apps/*/pubspec.yaml))
 
-.PHONY: help setup get analyze format format-check test clean gen check-app run run-deeksha-web run-sneha-local run-sneha-web build-apk build-apk-debug build-aab build-ipa
+.PHONY: help setup get analyze format format-check test clean gen check-app run run-deeksha-web run-sneha-local run-sneha-web srusti-web build-apk build-apk-debug build-aab build-ipa
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -65,6 +65,9 @@ run-sneha-local: ## Run Sneha against localhost:8000 (Android emulator uses 10.0
 
 run-sneha-web: ## Run Sneha at localhost:3000 against backend localhost:8000 (WEB_PORT=3000)
 	cd apps/sneha && bash ../../scripts/flutter_app.sh run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --dart-define=APP_ENV=development --dart-define=API_BASE_URL=http://localhost:8000/api/v1/
+
+srusti-web: ## Run Dinachari in Chrome at localhost:3000 (override WEB_PORT)
+	cd apps/srusti && $(FLUTTER) run -d chrome --web-hostname=localhost --web-port=$(WEB_PORT) --no-web-resources-cdn
 
 .PHONY: run-sneha-chat-preview
 run-sneha-chat-preview: ## Run development-only chat and People fixtures at localhost:3000
