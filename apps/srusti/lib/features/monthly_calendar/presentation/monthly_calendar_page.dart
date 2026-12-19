@@ -104,13 +104,13 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                     key: PageStorageKey(index),
                     slivers: [
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
                         sliver: SliverToBoxAdapter(
                           child: CalendarMasthead(title: strings.appTitle),
                         ),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         sliver: PinnedHeaderSliver(
                           child: _MonthControls(
                             month: month,
@@ -127,30 +127,20 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                         ),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
                         sliver: SliverToBoxAdapter(
-                          child: DecoratedBox(
-                            decoration: const BoxDecoration(
-                              color: CalendarPaper.sheet,
-                              border: Border(
-                                left: BorderSide(color: CalendarPaper.rule),
-                                right: BorderSide(color: CalendarPaper.rule),
-                                bottom: BorderSide(color: CalendarPaper.rule),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              MonthGrid(
+                                month: month,
+                                today: widget.today,
+                                todayCellKey: _todayCell,
+                                panchanga: panchanga,
+                                onOpenDate: widget.onOpenDate,
                               ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                MonthGrid(
-                                  month: month,
-                                  today: widget.today,
-                                  todayCellKey: _todayCell,
-                                  panchanga: panchanga,
-                                  onOpenDate: widget.onOpenDate,
-                                ),
-                                if (showSample) const _MonthLegend(),
-                              ],
-                            ),
+                              if (showSample) const _MonthLegend(),
+                            ],
                           ),
                         ),
                       ),
@@ -203,7 +193,7 @@ class _MonthControls extends StatelessWidget {
             onNext: onNext,
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
             child: Wrap(
               alignment: showSample
                   ? WrapAlignment.spaceBetween
@@ -223,8 +213,9 @@ class _MonthControls extends StatelessWidget {
                   ),
                 AppButton(
                   label: strings.today,
-                  variant: AppButtonVariant.secondary,
+                  variant: AppButtonVariant.ghost,
                   size: AppButtonSize.medium,
+                  icon: Icons.today_outlined,
                   onPressed: onToday,
                 ),
               ],
@@ -260,11 +251,15 @@ class _MonthHeading extends StatelessWidget {
 
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: CalendarPaper.background,
-        border: Border(bottom: BorderSide(color: CalendarPaper.rule)),
+        color: CalendarPaper.sheet,
+        border: Border(
+          left: BorderSide(color: CalendarPaper.rule),
+          right: BorderSide(color: CalendarPaper.rule),
+          bottom: BorderSide(color: CalendarPaper.gridRule),
+        ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
         child: Row(
           children: [
             AppIconButton(
@@ -286,17 +281,14 @@ class _MonthHeading extends StatelessWidget {
                   onTap: onPick,
                   excludeSemantics: true,
                   child: Material(
-                    color: CalendarPaper.sheet,
-                    shape: const RoundedRectangleBorder(
-                      side: BorderSide(color: CalendarPaper.rule),
-                    ),
+                    type: MaterialType.transparency,
                     // The printed two-line month heading doubles as the picker.
                     child: InkWell(
                       onTap: onPick,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 4,
-                          vertical: 3,
+                          vertical: 1,
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -307,8 +299,8 @@ class _MonthHeading extends StatelessWidget {
                               style: const TextStyle(
                                 color: CalendarPaper.maroon,
                                 fontFamily: CalendarPaper.displayFont,
-                                fontSize: 34,
-                                height: 1.4,
+                                fontSize: 35,
+                                height: 1.35,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -320,8 +312,9 @@ class _MonthHeading extends StatelessWidget {
                                   dates.formatYear(date),
                                   style: const TextStyle(
                                     color: CalendarPaper.maroon,
-                                    fontSize: 17,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.2,
                                   ),
                                 ),
                                 const Icon(
@@ -363,31 +356,41 @@ class _MonthLegend extends StatelessWidget {
       (MoonPhase.purnima, strings.purnima),
     ];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 14,
-        runSpacing: 4,
-        children: [
-          for (final (kind, label) in marks)
-            Text.rich(
-              TextSpan(
-                children: [
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: CalendarMark(phase: kind),
-                  ),
-                  TextSpan(text: '  $label'),
-                ],
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: CalendarPaper.background,
+        border: Border(
+          left: BorderSide(color: CalendarPaper.rule),
+          right: BorderSide(color: CalendarPaper.rule),
+          bottom: BorderSide(color: CalendarPaper.rule),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 4,
+          children: [
+            for (final (kind, label) in marks)
+              Text.rich(
+                TextSpan(
+                  children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: CalendarMark(phase: kind),
+                    ),
+                    TextSpan(text: '  $label'),
+                  ],
+                ),
+                style: const TextStyle(
+                  color: CalendarPaper.secondaryInk,
+                  fontSize: 11,
+                  height: 1.45,
+                ),
               ),
-              style: const TextStyle(
-                color: CalendarPaper.secondaryInk,
-                fontSize: 11,
-                height: 1.45,
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

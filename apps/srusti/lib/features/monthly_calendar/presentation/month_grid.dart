@@ -6,6 +6,7 @@ import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 
 const _gridRule = BorderSide(color: CalendarPaper.rule);
+const _insideRule = BorderSide(color: CalendarPaper.gridRule);
 
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
@@ -40,9 +41,11 @@ class MonthGrid extends StatelessWidget {
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
       border: const TableBorder(
         top: _gridRule,
+        left: _gridRule,
+        right: _gridRule,
         bottom: _gridRule,
-        horizontalInside: _gridRule,
-        verticalInside: _gridRule,
+        horizontalInside: _insideRule,
+        verticalInside: _insideRule,
       ),
       children: [
         for (final (row, weekday) in weekdays.indexed)
@@ -98,7 +101,7 @@ class _WeekdayLabel extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 height: 1.35,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
                 color: sunday ? CalendarPaper.sheet : CalendarPaper.maroon,
               ),
             ),
@@ -166,7 +169,7 @@ class _DateCell extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: minimumHeight),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(2, 5, 2, 5),
+                padding: const EdgeInsets.fromLTRB(2, 7, 2, 5),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -179,9 +182,9 @@ class _DateCell extends StatelessWidget {
                           color: sunday || holiday != null
                               ? CalendarPaper.red
                               : CalendarPaper.ink,
-                          fontSize: 32,
+                          fontSize: 31,
                           fontWeight: FontWeight.w900,
-                          height: 1.05,
+                          height: 1.1,
                           letterSpacing: -0.65,
                         ),
                       ),
@@ -225,14 +228,16 @@ class _CellCaption extends StatelessWidget {
   final bool bold;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    textAlign: TextAlign.center,
-    style: TextStyle(
-      color: color,
-      fontSize: 10.5,
-      fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-      height: 1.28,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        color: color,
+        fontSize: constraints.maxWidth < 48 ? 10 : 11,
+        fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+        height: 1.28,
+      ),
     ),
   );
 }
