@@ -9,7 +9,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(['Noto Sans Kannada'], license);
+    yield LicenseEntryWithLineBreaks([
+      'Noto Sans Kannada',
+      'Noto Serif Kannada',
+    ], license);
   });
   runApp(const ProviderScope(child: DinachariApp()));
 }

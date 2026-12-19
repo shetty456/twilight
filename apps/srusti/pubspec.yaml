@@ -33,3 +33,6 @@ flutter:
     - family: NotoSansKannada
       fonts:
         - asset: assets/fonts/NotoSansKannada.ttf
+    - family: NotoSerifKannada
+      fonts:
+        - asset: assets/fonts/NotoSerifKannada.ttf
