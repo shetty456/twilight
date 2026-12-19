@@ -42,16 +42,16 @@ Connect your device via USB (enable USB debugging on Android / trust the Mac on 
 # List connected devices
 fvm flutter devices
 
-# Run the template app on a specific device against the shared testing backend
-cd apps/template
+# Run the deeksha app on a specific device against the shared testing backend
+cd apps/deeksha
 fvm flutter run -d <device-id>
 
 # Or let Flutter pick the only connected device
-cd apps/template
+cd apps/deeksha
 fvm flutter run
 ```
 
-The default API is `https://origin-production-5ab8.up.railway.app/api/v1/`.
+The default API is `https://origin.triveniapp.com/api/v1/`.
 Set `--dart-define=API_BASE_URL=https://<host>/api/v1/` to use another backend.
 
 > For iOS you need Xcode installed and a valid Apple developer account configured.
@@ -77,7 +77,7 @@ fvm flutter pub get
 ### Android APK (sideload / testing)
 
 ```bash
-cd apps/template
+cd apps/deeksha
 
 # Debug APK
 fvm flutter build apk --debug \
@@ -94,7 +94,7 @@ Output: `build/app/outputs/flutter-apk/app-release.apk`
 ### Android App Bundle (Google Play)
 
 ```bash
-cd apps/template
+cd apps/deeksha
 fvm flutter build appbundle --release \
   --dart-define=APP_ENV=production \
   --dart-define=API_BASE_URL=https://<production-host>/api/v1/
@@ -105,7 +105,7 @@ Output: `build/app/outputs/bundle/release/app-release.aab`
 ### iOS Archive (App Store / TestFlight)
 
 ```bash
-cd apps/template
+cd apps/deeksha
 fvm flutter build ipa --release \
   --dart-define=APP_ENV=production \
   --dart-define=API_BASE_URL=https://<production-host>/api/v1/
@@ -133,8 +133,8 @@ make build-aab APP=deeksha API_BASE_URL=https://<production-host>/api/v1/
 make build-ipa APP=deeksha API_BASE_URL=https://<production-host>/api/v1/
 ```
 
-Use `APP=template`, `APP=deeksha`, or `APP=nine_lamps`. Omitting `APP` keeps the
-template as the default. Build artifacts are written under the selected app's
+Use `APP=sneha`, `APP=deeksha` or `APP=sri`. Omitting `APP` keeps the
+deeksha as the default. Build artifacts are written under the selected app's
 `build/` directory.
 
 Or run the underlying commands directly:
@@ -153,7 +153,7 @@ See **[docs/creating-an-app.md](docs/creating-an-app.md)** for the full step-by-
 
 The short version:
 
-1. Copy `apps/template` → `apps/<your-product>`
+1. Create a Flutter app in `apps/<your-product>`
 2. Update the `name`, bundle ID, and `ProductConfig` in the new app
 3. Add the new path to the `workspace:` list in the root `pubspec.yaml`
 4. Add the new path to `packages:` in `melos.yaml`
@@ -167,7 +167,9 @@ The short version:
 ```
 twilight/
 ├── apps/
-│   └── template/          # Reference app — copy this to start a new product
+│   ├── deeksha/
+│   ├── sneha/
+│   └── sri/
 ├── packages/
 │   ├── core/              # Config, errors, logging, result type
 │   ├── auth/              # Auth abstractions and Riverpod providers
@@ -203,3 +205,9 @@ twilight/
 ## Flutter Version
 
 Pinned to **Flutter 3.35.6** (Dart 3.9.2) via FVM. See `.fvmrc`.
+
+### Profile version and release build number
+
+Use `make run APP=sneha` or a workspace build target such as `make build-aab APP=deeksha`. The profile shows the app's marketing version, build number, and Git revision. The build target embeds the same version and number in the native package. Direct Flutter or IDE launches without the workspace defines show “Local build”.
+
+By default the build number is the app's pubspec build-number baseline plus the number of commits reachable from HEAD. Release from a single mainline with full Git history. Before enabling Play uploads, compare with the highest code already uploaded for each app and set a sufficient baseline. To rebuild the same commit for a new upload, or use a per-app CI counter, pass a higher `BUILD_NUMBER`. The marketing version can stay unchanged across feature commits.

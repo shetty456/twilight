@@ -2,7 +2,7 @@ import 'package:core/core.dart';
 
 class ApiConfig {
   static const defaultBaseUrl =
-      'https://origin-production-5ab8.up.railway.app/api/v1/';
+      'https://origin.triveniapp.com/api/v1/';
 
   const ApiConfig({
     required this.baseUrl,

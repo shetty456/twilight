@@ -8,3 +8,4 @@ export 'src/network_availability.dart';
 export 'src/origin_phone_auth_service.dart';
 export 'src/origin_google_auth_service.dart';
 export 'src/request_metrics_interceptor.dart';
+export 'src/play_store_update.dart';

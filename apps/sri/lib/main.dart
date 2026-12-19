@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:core/core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +14,13 @@ import 'profile/profile_repository.dart';
 import 'tracker/today_page.dart';
 import 'tracker/tracker_repository.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   final api = ApiConfig.fromBuildEnvironment();
   runApp(
     ProviderScope(
@@ -61,61 +68,78 @@ class SriApp extends ConsumerWidget {
           ref.watch(profileSettingsProvider).valueOrNull?.appearance ??
           ThemeMode.dark,
       debugShowCheckedModeBanner: false,
-      home: ref
-          .watch(sriSessionProvider)
-          .when(
-            data: (signedIn) => signedIn
-                ? const TodayPage()
-                : Builder(
-                    builder: (context) {
-                      final api = ref.watch(apiConfigProvider);
-                      final googleAvailable =
-                          !kIsWeb &&
-                          (defaultTargetPlatform != TargetPlatform.iOS ||
-                              const String.fromEnvironment(
-                                'GOOGLE_IOS_CLIENT_ID',
-                              ).isNotEmpty);
-                      return AppAuthMethodScreen(
-                        icon: Image.asset(
-                          'assets/images/peacock_feather_transparent.png',
-                          width: 64,
-                          height: 64,
-                        ),
-                        title: 'Grow within.',
-                        subtitle: 'Sign in to keep your practice close.',
-                        onGoogleTap: googleAvailable
-                            ? () async {
-                                await ref
-                                    .read(sriSessionProvider.notifier)
-                                    .signInWithGoogle();
-                              }
-                            : null,
-                        onPhoneTap: api.environment.isDevelopment
-                            ? () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const PhoneSignInPage(),
-                                ),
-                              )
-                            : null,
-                        phoneUnavailableMessage: api.environment.isDevelopment
-                            ? null
-                            : 'Phone sign-in will be available when SMS is ready.',
-                      );
-                    },
-                  ),
-            loading: () => const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            ),
-            error: (_, __) => Scaffold(
-              body: Center(
-                child: TextButton(
-                  onPressed: () =>
-                      ref.read(sriSessionProvider.notifier).restore(),
-                  child: const Text('Could not restore session. Try again'),
-                ),
-              ),
-            ),
-          ),
+      home: AppStartupGate(
+        checkForUpdate: () =>
+            checkPlayStoreUpdate(() => ref.read(apiConfigProvider)),
+        splash: _splash,
+        child: const _SriAuthGate(),
+      ),
     );
   }
+}
+
+const _splash = AppStartupSplash(
+  mark: Image(
+    image: AssetImage('assets/images/peacock_feather_transparent.png'),
+    width: 52,
+    height: 52,
+  ),
+);
+
+class _SriAuthGate extends ConsumerWidget {
+  const _SriAuthGate();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(sriSessionProvider)
+      .when(
+        data: (signedIn) => signedIn
+            ? const TodayPage()
+            : Builder(
+                builder: (context) {
+                  final api = ref.watch(apiConfigProvider);
+                  final googleAvailable =
+                      !kIsWeb &&
+                      (defaultTargetPlatform != TargetPlatform.iOS ||
+                          const String.fromEnvironment(
+                            'GOOGLE_IOS_CLIENT_ID',
+                          ).isNotEmpty);
+                  return AppAuthMethodScreen(
+                    icon: Image.asset(
+                      'assets/images/peacock_feather_transparent.png',
+                      width: 64,
+                      height: 64,
+                    ),
+                    title: 'Grow within.',
+                    subtitle: 'Sign in to keep your practice close.',
+                    onGoogleTap: googleAvailable
+                        ? () async {
+                            await ref
+                                .read(sriSessionProvider.notifier)
+                                .signInWithGoogle();
+                          }
+                        : null,
+                    onPhoneTap: api.environment.isDevelopment
+                        ? () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const PhoneSignInPage(),
+                            ),
+                          )
+                        : null,
+                    phoneUnavailableMessage: api.environment.isDevelopment
+                        ? null
+                        : 'Phone sign-in will be available when SMS is ready.',
+                  );
+                },
+              ),
+        loading: () => _splash,
+        error: (_, __) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () => ref.read(sriSessionProvider.notifier).restore(),
+              child: const Text('Could not restore session. Try again'),
+            ),
+          ),
+        ),
+      );
 }

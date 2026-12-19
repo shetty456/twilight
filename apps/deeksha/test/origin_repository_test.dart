@@ -34,9 +34,9 @@ class _Adapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-ResponseBody _json(Object body) => ResponseBody.fromString(
+ResponseBody _json(Object body, {int status = 200}) => ResponseBody.fromString(
   jsonEncode(body),
-  200,
+  status,
   headers: {
     Headers.contentTypeHeader: ['application/json'],
   },
@@ -106,6 +106,12 @@ void main() {
             'title': 'Gentle Evenings',
             'description': 'A calming story.',
             'is_featured': true,
+            'stats': {
+              'active_episode_count': 2,
+              'audio_episode_count': 1,
+              'total_audio_seconds': null,
+              'listen_count': 42,
+            },
             'status': 'active',
           },
         ]);
@@ -139,7 +145,71 @@ void main() {
 
     expect(series.single.title, 'Gentle Evenings');
     expect(series.single.isFeatured, isTrue);
+    expect(series.single.stats?.listenCount, 42);
     expect(episodes.single.audioKey, 'stories/audio/one.mp3');
     expect(media.audioUrl, 'https://assets.example/one.mp3');
   });
+
+  test(
+    'listener API follows saved cursors and returns canonical conflicts',
+    () async {
+      final tokens = _Tokens()
+        ..value = const AuthTokens(
+          access: 'access-jwt',
+          refresh: 'refresh-jwt',
+        );
+      const cursor =
+          'https://api.example.com/api/v1/stories/me/saved-series/?cursor=abc%3D';
+      final dio = Dio(BaseOptions(baseUrl: config.baseUrl));
+      dio.httpClientAdapter = _Adapter((request) {
+        expect(request.headers['Authorization'], 'Bearer access-jwt');
+        switch (request.path) {
+          case 'stories/me/saved-series/':
+            return _json({
+              'next': cursor,
+              'results': [
+                {
+                  'series': {'id': 'one'},
+                },
+              ],
+            });
+          case cursor:
+            return _json({
+              'next': null,
+              'results': [
+                {
+                  'series': {'id': 'two'},
+                },
+              ],
+            });
+          case 'stories/playback-progress/':
+            expect(request.method, 'POST');
+            return _json({
+              'episode_id': 'episode',
+              'state': 'completed',
+              'revision': 5,
+            }, status: 409);
+          default:
+            throw StateError('Unexpected request: ${request.path}');
+        }
+      });
+      final repository = OriginListenerRepository(
+        DioClient(config, dio: dio, tokenStore: tokens),
+      );
+      expect(
+        (await repository.savedSeries()).map((item) => item['series']['id']),
+        ['one', 'two'],
+      );
+      final (status, canonical) = await repository.writeProgress({
+        'episode_id': 'episode',
+        'progress_seconds': 20,
+        'state': 'in_progress',
+        'base_revision': 4,
+        'mutation_id': 'mutation',
+      });
+      expect(status, 409);
+      expect(canonical['state'], 'completed');
+      expect(canonical['revision'], 5);
+    },
+  );
 }

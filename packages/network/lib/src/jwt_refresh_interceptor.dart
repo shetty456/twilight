@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:auth/auth.dart';
 import 'package:dio/dio.dart';
 
@@ -20,12 +21,37 @@ class JwtRefreshInterceptor extends Interceptor {
     RequestInterceptorHandler handler,
   ) async {
     if (options.extra[skipAuthKey] != true) {
-      final tokens = await _tokens.read();
+      var tokens = await _tokens.read();
+      if (tokens != null) {
+        if (_accessExpired(tokens.access)) {
+          final refresh = _refreshing ??= _refreshTokens(tokens);
+          try {
+            tokens = await refresh ?? await _tokens.read();
+          } finally {
+            if (identical(_refreshing, refresh)) _refreshing = null;
+          }
+        }
+      }
       if (tokens != null) {
         options.headers['Authorization'] = 'Bearer ${tokens.access}';
       }
     }
     handler.next(options);
+  }
+
+  bool _accessExpired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final payload = jsonDecode(
+              utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))))
+          as Map<String, dynamic>;
+      final expiry = payload['exp'];
+      return expiry is num &&
+          DateTime.now().millisecondsSinceEpoch >= expiry * 1000 - 30000;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

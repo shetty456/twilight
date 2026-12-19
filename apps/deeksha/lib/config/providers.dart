@@ -5,6 +5,7 @@ import 'package:network/network.dart';
 import 'package:storage/storage.dart';
 
 import '../data/origin_repository.dart';
+import '../features/listener/listener_library.dart';
 import '../data/origin_google_auth_repository.dart';
 import '../stories/models/story_models.dart';
 import 'product_config.dart';
@@ -81,6 +82,7 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
     final completed = await _repository.signIn();
     if (!completed) return false;
     _refreshStories();
+    _ref.invalidate(listenerLibraryProvider);
     _ref.invalidate(signedInProfileProvider);
     state = const AsyncData(true);
     return true;
@@ -89,12 +91,14 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
   Future<void> verify(String phone, String code) async {
     await _phoneRepository.verifyCode(phone, code);
     _refreshStories();
+    _ref.invalidate(listenerLibraryProvider);
     _ref.invalidate(signedInProfileProvider);
     state = const AsyncData(true);
   }
 
   Future<void> signOut() async {
     await _repository.signOut();
+    _ref.invalidate(listenerLibraryProvider);
     _ref.invalidate(signedInProfileProvider);
     state = const AsyncData(false);
   }

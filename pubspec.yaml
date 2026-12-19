@@ -6,9 +6,8 @@ environment:
 
 workspace:
   - apps/sri
-  - apps/nine_lamps
-  - apps/template
   - apps/deeksha
+  - apps/sneha
   - packages/core
   - packages/auth
   - packages/network

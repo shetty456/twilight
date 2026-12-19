@@ -16,6 +16,7 @@ class StorySeries with _$StorySeries {
     String? thumbnail,
     @JsonKey(name: 'thumbnail_url') String? thumbnailUrl,
     @Default(false) @JsonKey(name: 'is_featured') bool isFeatured,
+    SeriesStats? stats,
     @Default('active') String status,
   }) = _StorySeries;
 
@@ -51,4 +52,17 @@ class EpisodeMedia with _$EpisodeMedia {
 
   factory EpisodeMedia.fromJson(Map<String, dynamic> json) =>
       _$EpisodeMediaFromJson(json);
+}
+
+@freezed
+class SeriesStats with _$SeriesStats {
+  const factory SeriesStats({
+    @JsonKey(name: 'active_episode_count') required int episodeCount,
+    @JsonKey(name: 'audio_episode_count') required int audioEpisodeCount,
+    @JsonKey(name: 'total_audio_seconds') int? totalAudioSeconds,
+    @JsonKey(name: 'listen_count') required int listenCount,
+  }) = _SeriesStats;
+
+  factory SeriesStats.fromJson(Map<String, dynamic> json) =>
+      _$SeriesStatsFromJson(json);
 }

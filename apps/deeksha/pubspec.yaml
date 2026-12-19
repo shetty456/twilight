@@ -18,6 +18,7 @@ dependencies:
   skeletonizer: ^3.0.0
   flutter_svg: ^2.0.10+1
   url_launcher: ^6.3.1
+  uuid: ^4.5.2
   audio_session: ^0.2.2
   just_audio_background: ^0.0.1-beta.17
   core:

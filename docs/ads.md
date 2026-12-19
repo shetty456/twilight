@@ -1,6 +1,6 @@
 # AdMob in a product app
 
-`packages/ads` provides Google Mobile Ads setup, UMP consent handling, a banner widget, and one cached interstitial and rewarded ad. Apps choose their own ad placements and own their AdMob app IDs and ad unit IDs. The package is opt-in; the template app does not initialize the Ads SDK.
+`packages/ads` provides Google Mobile Ads setup, UMP consent handling, a banner widget, and one cached interstitial and rewarded ad. Apps choose their own ad placements and own their AdMob app IDs and ad unit IDs. The package is opt-in; each app controls SDK initialization.
 
 The workspace is pinned to Flutter 3.35.6, so this package uses `google_mobile_ads` 7.x. The current 8.x and 9.x releases require a newer Dart SDK. Recheck the plugin requirements when upgrading Flutter.
 

@@ -28,6 +28,10 @@ void main() {
     final filled = theme.filledButtonTheme.style!;
     final outlined = theme.outlinedButtonTheme.style!;
     final input = theme.inputDecorationTheme;
+    expect(input.labelStyle?.color, theme.colorScheme.onSurfaceVariant);
+    expect(input.floatingLabelStyle?.color, theme.colorScheme.onSurface);
+    expect(input.errorStyle?.color, theme.colorScheme.error);
+    expect(input.errorMaxLines, greaterThan(1));
 
     expect(filled.backgroundColor!.resolve({}), theme.colorScheme.primary);
     expect(filled.minimumSize!.resolve({}), const Size(0, 56));
@@ -96,6 +100,41 @@ void main() {
     );
   });
 
+  testWidgets('multiline field can hide its count and icon action is compact', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Row(
+            children: [
+              const Expanded(
+                child: AppTextField(
+                  hint: 'Message',
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  showCounter: false,
+                ),
+              ),
+              AppIconButton(
+                icon: Icons.send,
+                tooltip: 'Send message',
+                filled: true,
+                onPressed: () {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.minLines, 1);
+    expect(field.maxLines, 4);
+    expect(field.decoration!.counterText, '');
+    expect(tester.getSize(find.byType(AppIconButton)).width, 48);
+  });
+
   testWidgets('shared phone screen owns the OTP steps', (tester) async {
     String? requestedPhone;
     String? verifiedCode;
@@ -119,6 +158,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(requestedPhone, '+919876543210');
     expect(find.text('Enter the code sent to +919876543210.'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(AppMessageBox, 'Enter the 4-digit code.'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byType(TextField), '1234');
     await tester.tap(find.text('Continue'));
@@ -387,6 +433,25 @@ void main() {
     completer.complete();
     await tester.pump();
     expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+
+  testWidgets('auth method accepts app legal copy', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppAuthMethodScreen(
+          icon: const Icon(Icons.favorite),
+          title: 'Sneha',
+          subtitle: 'Welcome',
+          legalPrefix: 'By continuing, you agree to our ',
+          onTermsTap: () {},
+          onPrivacyTap: () {},
+        ),
+      ),
+    );
+    expect(
+      find.textContaining('By continuing, you agree to our'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('skeleton grid renders placeholders without data', (

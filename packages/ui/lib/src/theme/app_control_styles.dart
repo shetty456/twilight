@@ -15,6 +15,13 @@ abstract final class AppControlStyles {
       borderSide: BorderSide(color: color),
     );
     return InputDecorationTheme(
+      labelStyle: TextStyle(color: scheme.onSurfaceVariant),
+      floatingLabelStyle: TextStyle(color: scheme.onSurface),
+      hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+      errorStyle: TextStyle(color: scheme.error, fontSize: 13, height: 1.35),
+      errorMaxLines: 4,
+      errorBorder: border(scheme.error),
+      focusedErrorBorder: border(scheme.error),
       filled: true,
       fillColor: fillColor ?? scheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),

@@ -52,6 +52,35 @@ void main() {
     environment: AppEnvironment.production,
   );
 
+  test('refreshes an expired JWT before the first protected request', () async {
+    final payload = base64Url
+        .encode(utf8.encode(jsonEncode({'exp': 1})))
+        .replaceAll('=', '');
+    final store = _MemoryTokens()
+      ..tokens =
+          AuthTokens(access: 'header.$payload.signature', refresh: 'refresh');
+    var protectedCalls = 0;
+    var refreshes = 0;
+    final dio = Dio(BaseOptions(baseUrl: config.baseUrl));
+    final refreshDio = Dio(BaseOptions(baseUrl: config.baseUrl));
+    dio.httpClientAdapter = _Adapter((options) {
+      protectedCalls++;
+      expect(options.headers['Authorization'], 'Bearer new');
+      return _json(200, {'ok': true});
+    });
+    refreshDio.httpClientAdapter = _Adapter((_) {
+      refreshes++;
+      return _json(200, {'access': 'new', 'refresh': 'new-refresh'});
+    });
+    final client =
+        DioClient(config, tokenStore: store, dio: dio, refreshDio: refreshDio);
+
+    await client.dio.get<Map<String, dynamic>>('items/');
+
+    expect(protectedCalls, 1);
+    expect(refreshes, 1);
+  });
+
   test('rotates tokens and retries a 401 once', () async {
     final store = _MemoryTokens()
       ..tokens = const AuthTokens(

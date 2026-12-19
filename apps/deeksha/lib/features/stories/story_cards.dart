@@ -90,6 +90,7 @@ class _StoryPosterCardState extends State<StoryPosterCard> {
               height: 1.2,
             ),
           ),
+          SeriesStatsLabel(series: widget.series),
         ],
       ),
     ),
@@ -181,6 +182,29 @@ class RecentListenCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class SeriesStatsLabel extends StatelessWidget {
+  const SeriesStatsLabel({super.key, required this.series, this.color});
+
+  final StorySeries series;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = series.stats;
+    if (stats == null) return const SizedBox.shrink();
+    final format = MaterialLocalizations.of(context).formatDecimal;
+    final episodes = stats.episodeCount;
+    return Text(
+      [
+        '${format(episodes)} ${episodes == 1 ? 'episode' : 'episodes'}',
+        if (stats.audioEpisodeCount > 0 && stats.listenCount > 0)
+          '${format(stats.listenCount)} ${stats.listenCount == 1 ? 'listen' : 'listens'}',
+      ].join(' · '),
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
     );
   }
 }

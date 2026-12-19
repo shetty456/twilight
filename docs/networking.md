@@ -5,13 +5,13 @@ Twilight apps use the single Django REST Framework backend in `~/Desktop/origin/
 ## Development and production
 
 Apps using Origin default to `APP_ENV=development` and
-`API_BASE_URL=https://origin-production-5ab8.up.railway.app/api/v1/` for initial
+`API_BASE_URL=https://origin.triveniapp.com/api/v1/` for initial
 testing. The shared `ApiConfig.fromBuildEnvironment()` reads both settings.
 Override either with `--dart-define`; production requires HTTPS. The URL is
-normalized to a trailing slash. `nine_lamps` does not use Origin yet.
+normalized to a trailing slash.
 
 ```bash
-cd ~/Desktop/twilight/apps/template
+cd ~/Desktop/twilight/apps/deeksha
 fvm flutter run
 ```
 
@@ -26,16 +26,16 @@ cd ~/Desktop/origin
 make up
 ```
 
-Origin's Docker Compose configuration publishes port 8000 and binds Django to `0.0.0.0:8000`. Find the computer's Wi-Fi LAN address (on macOS, often `ipconfig getifaddr en0`). Then run the template from Twilight:
+Origin's Docker Compose configuration publishes port 8000 and binds Django to `0.0.0.0:8000`. Find the computer's Wi-Fi LAN address (on macOS, often `ipconfig getifaddr en0`). Then run Deeksha from Twilight:
 
 ```bash
-cd ~/Desktop/twilight/apps/template
+cd ~/Desktop/twilight/apps/deeksha
 fvm flutter run -d <phone-id> \
   --dart-define=APP_ENV=development \
   --dart-define=API_BASE_URL=http://<computer-lan-ip>:8000/api/v1/
 ```
 
-Replace `<computer-lan-ip>` with the computer's actual address, for example `192.168.1.20`. `localhost` on the phone means the phone, not the computer. The phone and computer must be able to reach each other on the LAN; some guest Wi-Fi networks isolate clients. The template permits local HTTP in Android debug builds and local networking on iOS. Its release Android manifest includes internet permission. If a new app is scaffolded independently, copy those platform settings from the template. [Flutter's network policy guidance](https://docs.flutter.dev/release/breaking-changes/network-policy-ios-android) explains the platform restrictions.
+Replace `<computer-lan-ip>` with the computer's actual address, for example `192.168.1.20`. `localhost` on the phone means the phone, not the computer. The phone and computer must be able to reach each other on the LAN; some guest Wi-Fi networks isolate clients. Permit local HTTP in Android debug builds and local networking on iOS. Its release Android manifest includes internet permission. If a new app is scaffolded independently, copy those platform settings from Deeksha. [Flutter's network policy guidance](https://docs.flutter.dev/release/breaking-changes/network-policy-ios-android) explains the platform restrictions.
 
 If Django itself is running on the **same phone** as the app, use `http://127.0.0.1:8000/api/v1/` instead. Origin's current Docker Compose setup runs on a computer; running Django on a phone requires a separate Python/server setup for that device.
 
@@ -75,9 +75,9 @@ await store.write(AuthTokens(
 ));
 ```
 
-The template overrides `authTokenStoreProvider` with `SecureAuthTokenStore`, which stores the pair together in Android Keystore/iOS Keychain. Its storage key includes the environment and API host/port; that keeps development tokens separate from production tokens when one build replaces the other on a phone. Product apps should copy that override when they adopt Origin authentication. Clear it on logout with `await store.clear()`. Do not use `SharedPreferencesStorage` for JWTs.
+Override `authTokenStoreProvider` with `SecureAuthTokenStore`, which stores the pair together in Android Keystore/iOS Keychain. Its storage key includes the environment and API host/port; that keeps development tokens separate from production tokens when one build replaces the other on a phone. Product apps should copy that override when they adopt Origin authentication. Clear it on logout with `await store.clear()`. Do not use `SharedPreferencesStorage` for JWTs.
 
-The template also disables Android backup for encrypted token data and configures iOS Keychain Sharing. New product apps should carry over those native settings or choose an equivalent Android backup exclusion; see the [secure storage plugin setup](https://pub.dev/packages/flutter_secure_storage/versions/10.3.4).
+Disable Android backup for encrypted token data and configure iOS Keychain Sharing. New product apps should carry over those native settings or choose an equivalent Android backup exclusion; see the [secure storage plugin setup](https://pub.dev/packages/flutter_secure_storage/versions/10.3.4).
 
 For a public login or OTP request, skip attaching any existing access token:
 

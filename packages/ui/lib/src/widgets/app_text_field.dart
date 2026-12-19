@@ -17,7 +17,9 @@ class AppTextField extends StatelessWidget {
     this.autofocus = false,
     this.validator,
     this.maxLines = 1,
+    this.minLines,
     this.maxLength,
+    this.showCounter = true,
     this.prefixIcon,
     this.suffixIcon,
     this.enabled = true,
@@ -38,7 +40,9 @@ class AppTextField extends StatelessWidget {
   final bool autofocus;
   final FormFieldValidator<String>? validator;
   final int? maxLines;
+  final int? minLines;
   final int? maxLength;
+  final bool showCounter;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final bool enabled;
@@ -59,6 +63,7 @@ class AppTextField extends StatelessWidget {
       obscureText: obscureText,
       validator: validator,
       maxLines: obscureText ? 1 : maxLines,
+      minLines: obscureText ? 1 : minLines,
       maxLength: maxLength,
       enabled: enabled,
       inputFormatters: inputFormatters,
@@ -71,6 +76,7 @@ class AppTextField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
+        counterText: showCounter ? null : '',
         errorText: errorText,
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,

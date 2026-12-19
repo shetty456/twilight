@@ -7,7 +7,7 @@ and iOS bundle ID are `com.twilight.deeksha`.
 ## Run the app
 
 The app uses the shared testing backend at
-`https://origin-production-5ab8.up.railway.app/api/v1/` by default.
+`https://origin.triveniapp.com/api/v1/` by default.
 The backend must be reachable from the device.
 
 ```sh
