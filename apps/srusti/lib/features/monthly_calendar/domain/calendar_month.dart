@@ -24,5 +24,4 @@ class CalendarMonth {
 
   int dayAt({required int weekdayRow, required int weekColumn}) =>
       weekColumn * daysPerWeek + weekdayRow - leadingEmptyDays + 1;
-  bool get hasSamplePanchanga => year == 2026 || year == 2027;
 }

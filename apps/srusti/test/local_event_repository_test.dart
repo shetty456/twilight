@@ -46,6 +46,7 @@ void main() {
     final events = await reopened.listEvents();
     expect(events.map((event) => event.id), ['morning', 'afternoon']);
     expect(events.first.title, 'ಸಭೆ');
+    expect(events.first.isAllDay, isFalse);
     expect(events.first.startsAt, morning.toUtc());
     expect(events.first.endsAt, morning.add(const Duration(hours: 1)).toUtc());
 
@@ -61,5 +62,35 @@ void main() {
       'ತಂಡದ ಸಭೆ',
       'ಊಟ',
     ]);
+  });
+
+  test('round trips all-day civil dates with an exclusive end day', () async {
+    final originalPlatform = SharedPreferencesAsyncPlatform.instance;
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(
+      () => SharedPreferencesAsyncPlatform.instance = originalPlatform,
+    );
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final repository = container.read(eventRepositoryProvider);
+    await repository.saveEvent(
+      CalendarEvent(
+        id: 'all-day',
+        title: 'ಪ್ರವಾಸ',
+        startsAt: DateTime(2027, 1, 15),
+        endsAt: DateTime(2027, 1, 17),
+        isAllDay: true,
+      ),
+    );
+
+    final stored = (await repository.listEvents()).single;
+    expect(stored.isAllDay, isTrue);
+    expect(stored.startsAt, DateTime.utc(2027, 1, 15));
+    expect(stored.occursOn(DateTime(2027, 1, 14)), isFalse);
+    expect(stored.occursOn(DateTime(2027, 1, 15)), isTrue);
+    expect(stored.occursOn(DateTime(2027, 1, 16)), isTrue);
+    expect(stored.occursOn(DateTime(2027, 1, 17)), isFalse);
   });
 }

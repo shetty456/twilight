@@ -6,6 +6,7 @@ import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../events/event_providers.dart';
+import '../../panchanga/panchanga_providers.dart';
 import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 import 'month_grid.dart';
@@ -80,6 +81,7 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
+    final panchanga = ref.watch(panchangaRepositoryProvider(strings));
     final events = ref.watch(personalEventsProvider).valueOrNull ?? const [];
     final scrollBehavior = ScrollConfiguration.of(context);
 
@@ -101,6 +103,7 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
                 itemCount: CalendarMonth.count,
                 itemBuilder: (context, index) {
                   final month = CalendarMonth.fromIndex(index);
+                  final showSample = panchanga.hasSamplesInMonth(month.date(1));
                   return CustomScrollView(
                     key: PageStorageKey(index),
                     slivers: [
@@ -115,6 +118,7 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
                         sliver: PinnedHeaderSliver(
                           child: _MonthControls(
                             month: month,
+                            showSample: showSample,
                             onPick: () => _chooseMonth(context, month),
                             onPrevious: index > 0
                                 ? () => _showMonth(index - 1)
@@ -146,11 +150,10 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
                                   today: widget.today,
                                   todayCellKey: _todayCell,
                                   events: events,
+                                  panchanga: panchanga,
                                   onOpenDate: widget.onOpenDate,
                                 ),
-                                _MonthLegend(
-                                  showSample: month.hasSamplePanchanga,
-                                ),
+                                _MonthLegend(showSample: showSample),
                               ],
                             ),
                           ),
@@ -171,6 +174,7 @@ class _MonthlyCalendarPageState extends ConsumerState<MonthlyCalendarPage> {
 class _MonthControls extends StatelessWidget {
   const _MonthControls({
     required this.month,
+    required this.showSample,
     required this.onPick,
     required this.onPrevious,
     required this.onNext,
@@ -178,6 +182,7 @@ class _MonthControls extends StatelessWidget {
   });
 
   final CalendarMonth month;
+  final bool showSample;
   final VoidCallback onPick;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
@@ -205,13 +210,13 @@ class _MonthControls extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Wrap(
-              alignment: month.hasSamplePanchanga
+              alignment: showSample
                   ? WrapAlignment.spaceBetween
                   : WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 8,
               children: [
-                if (month.hasSamplePanchanga)
+                if (showSample)
                   Text(
                     strings.panchangaSampleNotice,
                     style: const TextStyle(

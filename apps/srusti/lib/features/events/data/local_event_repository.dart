@@ -31,10 +31,18 @@ final class LocalEventRepository implements EventRepository {
       '$_keyPrefix${event.id}',
       jsonEncode({
         'title': event.title,
-        'startsAt': event.startsAt.toUtc().toIso8601String(),
-        'endsAt': event.endsAt.toUtc().toIso8601String(),
+        'startsAt': _encodeDate(event.startsAt, isAllDay: event.isAllDay),
+        'endsAt': _encodeDate(event.endsAt, isAllDay: event.isAllDay),
+        if (event.isAllDay) 'isAllDay': true,
       }),
     );
+  }
+
+  String _encodeDate(DateTime date, {required bool isAllDay}) {
+    final stored = isAllDay
+        ? DateTime.utc(date.year, date.month, date.day)
+        : date.toUtc();
+    return stored.toIso8601String();
   }
 
   CalendarEvent _decode(String id, String value) {
@@ -44,6 +52,7 @@ final class LocalEventRepository implements EventRepository {
       title: json['title'] as String,
       startsAt: DateTime.parse(json['startsAt'] as String),
       endsAt: DateTime.parse(json['endsAt'] as String),
+      isAllDay: json['isAllDay'] as bool? ?? false,
     );
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../events/domain/calendar_event.dart';
-import '../data/monthly_calendar_samples.dart';
+import '../../panchanga/domain/panchanga_repository.dart';
 import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 
@@ -15,6 +15,7 @@ class MonthGrid extends StatelessWidget {
     required this.today,
     required this.todayCellKey,
     required this.events,
+    required this.panchanga,
     required this.onOpenDate,
   });
 
@@ -22,6 +23,7 @@ class MonthGrid extends StatelessWidget {
   final DateTime today;
   final Key todayCellKey;
   final List<CalendarEvent> events;
+  final PanchangaRepository panchanga;
   final ValueChanged<DateTime> onOpenDate;
 
   @override
@@ -51,14 +53,14 @@ class MonthGrid extends StatelessWidget {
             children: [
               _WeekdayLabel(weekday: weekday, sunday: row == 0),
               for (var week = 0; week < month.weeks; week++)
-                _cell(strings, month.dayAt(weekdayRow: row, weekColumn: week)),
+                _cell(month.dayAt(weekdayRow: row, weekColumn: week)),
             ],
           ),
       ],
     );
   }
 
-  Widget _cell(AppLocalizations strings, int day) {
+  Widget _cell(int day) {
     if (day < 1 || day > month.days) {
       return const ColoredBox(
         color: CalendarPaper.emptyCell,
@@ -67,19 +69,13 @@ class MonthGrid extends StatelessWidget {
     }
 
     final date = month.date(day);
-    final nextDate = month.date(day + 1);
     final isToday = DateUtils.isSameDay(date, today);
     return _DateCell(
       key: isToday ? todayCellKey : null,
       date: date,
       isToday: isToday,
-      observance: fixedObservance(strings, date),
-      sample: month.hasSamplePanchanga ? samplePanchanga(strings, day) : null,
-      hasEvent: events.any(
-        (event) =>
-            event.startsAt.isBefore(nextDate) &&
-            (event.endsAt.isAfter(date) || !event.startsAt.isBefore(date)),
-      ),
+      panchanga: panchanga.forDate(date),
+      hasEvent: events.any((event) => event.occursOn(date)),
       onTap: () => onOpenDate(date),
     );
   }
@@ -122,8 +118,7 @@ class _DateCell extends StatelessWidget {
     super.key,
     required this.date,
     required this.isToday,
-    required this.observance,
-    required this.sample,
+    required this.panchanga,
     required this.hasEvent,
     required this.onTap,
   });
@@ -132,8 +127,7 @@ class _DateCell extends StatelessWidget {
 
   final DateTime date;
   final bool isToday;
-  final String? observance;
-  final SamplePanchanga? sample;
+  final PanchangaDay panchanga;
   final bool hasEvent;
   final VoidCallback onTap;
 
@@ -142,18 +136,17 @@ class _DateCell extends StatelessWidget {
     final strings = AppLocalizations.of(context)!;
     final dates = MaterialLocalizations.of(context);
     final sunday = date.weekday == DateTime.sunday;
-    final holiday = observance;
-    final panchanga = sample;
-    final moonPhase = panchanga?.moonPhase;
+    final holiday = panchanga.observances.firstOrNull;
+    final tithi = panchanga.tithi;
+    final nakshatra = panchanga.nakshatra;
+    final moonPhase = panchanga.moonPhase;
     final label = [
       dates.formatFullDate(date),
       if (isToday) strings.today,
       if (holiday != null) '${strings.holiday}: $holiday',
-      if (panchanga != null) ...[
-        strings.panchangaSampleDay,
-        '${strings.tithiLabel}: ${panchanga.tithi}',
-        '${strings.nakshatraLabel}: ${panchanga.nakshatra}',
-      ],
+      if (panchanga.isSample) strings.panchangaSampleDay,
+      if (tithi != null) '${strings.tithiLabel}: $tithi',
+      if (nakshatra != null) '${strings.nakshatraLabel}: $nakshatra',
       if (hasEvent) strings.personalEvent,
     ].join(', ');
 
@@ -200,10 +193,10 @@ class _DateCell extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (panchanga != null) ...[
+                    if (tithi != null || nakshatra != null) ...[
                       const SizedBox(height: 2),
-                      _CellCaption(panchanga.tithi),
-                      _CellCaption(panchanga.nakshatra),
+                      if (tithi != null) _CellCaption(tithi),
+                      if (nakshatra != null) _CellCaption(nakshatra),
                     ],
                     if (holiday != null)
                       _CellCaption(
@@ -222,7 +215,7 @@ class _DateCell extends StatelessWidget {
                           children: [
                             if (moonPhase != null)
                               CalendarMark(
-                                kind: moonPhase == SampleMoonPhase.amavasya
+                                kind: moonPhase == MoonPhase.amavasya
                                     ? CalendarMarkKind.amavasya
                                     : CalendarMarkKind.purnima,
                               ),
