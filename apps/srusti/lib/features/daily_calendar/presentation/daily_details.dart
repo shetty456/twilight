@@ -114,7 +114,7 @@ class _Facts extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final strings = AppLocalizations.of(context)!;
-    final minimumWidth = MediaQuery.textScalerOf(context).scale(104);
+    final minimumWidth = MediaQuery.textScalerOf(context).scale(100);
 
     return LayoutBuilder(
       builder: (context, constraints) {

@@ -42,9 +42,13 @@ class DinachariApp extends StatelessWidget {
   void _openDay(BuildContext context, DateTime date) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) => DailyCalendarPage(
-          date: date,
-          onCreateEvent: (selectedDate) => _openEditor(context, selectedDate),
+        builder: (context) => Theme(
+          // Keep the daily sheet on the shared white surface in either mode.
+          data: DinachariTheme.light,
+          child: DailyCalendarPage(
+            date: date,
+            onCreateEvent: (selectedDate) => _openEditor(context, selectedDate),
+          ),
         ),
       ),
     );

@@ -17,6 +17,11 @@ void main() {
       'US',
     );
     addTearDown(tester.binding.platformDispatcher.clearLocaleTestValue);
+    tester.binding.platformDispatcher.platformBrightnessTestValue =
+        Brightness.dark;
+    addTearDown(
+      tester.binding.platformDispatcher.clearPlatformBrightnessTestValue,
+    );
 
     await tester.pumpWidget(
       ProviderScope(
@@ -46,6 +51,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('ದಿನದ ವೇಳಾಪಟ್ಟಿ'), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text('ದಿನದ ವೇಳಾಪಟ್ಟಿ'))).colorScheme.surface,
+      Colors.white,
+    );
     expect(find.text(DateFormat.yMMMMd('kn').format(selected)), findsOneWidget);
     expect(find.text(DateFormat.EEEE('kn').format(selected)), findsOneWidget);
 
