@@ -19,6 +19,10 @@ void main() {
     expect(find.text(strings.panchangaSampleNotice), findsOneWidget);
     expect(find.text(source.tithi!), findsOneWidget);
     expect(find.text(source.nakshatra!), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text(strings.tithiLabel)).dy,
+      lessThan(tester.getTopLeft(find.text(strings.nakshatraLabel)).dy),
+    );
     expect(find.text(source.paksha!), findsOneWidget);
     expect(find.text(source.sunrise!), findsOneWidget);
     expect(find.text(source.sunset!), findsOneWidget);

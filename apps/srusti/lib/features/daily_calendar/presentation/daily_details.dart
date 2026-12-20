@@ -57,7 +57,6 @@ class DailyDetails extends StatelessWidget {
               ],
               const SizedBox(height: AppSpacing.md),
               _Facts(
-                columns: 2,
                 facts: [
                   (strings.tithiLabel, day.tithi),
                   (strings.nakshatraLabel, day.nakshatra),
@@ -79,19 +78,9 @@ class DailyDetails extends StatelessWidget {
               _SectionHeading(strings.importantTimings),
               const SizedBox(height: AppSpacing.md),
               _Facts(
-                columns: 2,
                 facts: [
                   (strings.sunrise, day.sunrise),
                   (strings.sunset, day.sunset),
-                ],
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: AppDivider(),
-              ),
-              _Facts(
-                columns: 3,
-                facts: [
                   (strings.rahuKala, day.rahuKala),
                   (strings.yamaganda, day.yamaganda),
                   (strings.gulika, day.gulika),
@@ -106,63 +95,56 @@ class DailyDetails extends StatelessWidget {
 }
 
 class _Facts extends StatelessWidget {
-  const _Facts({required this.facts, required this.columns});
+  const _Facts({required this.facts});
 
   final List<(String, String?)> facts;
-  final int columns;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final strings = AppLocalizations.of(context)!;
-    final minimumWidth = MediaQuery.textScalerOf(context).scale(100);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = AppSpacing.md;
-        final count = ((constraints.maxWidth + gap) / (minimumWidth + gap))
-            .floor()
-            .clamp(1, columns);
-        final width = (constraints.maxWidth - gap * (count - 1)) / count;
-        return Wrap(
-          spacing: gap,
-          runSpacing: AppSpacing.md,
-          children: [
-            for (final (label, value) in facts)
-              SizedBox(
-                width: width,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
+    return Column(
+      children: [
+        for (final (index, (label, value)) in facts.indexed) ...[
+          if (index > 0) const AppDivider(),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: AppSpacing.sm + AppSpacing.xs,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurface,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      value ?? strings.unavailable,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: value == null
-                            ? theme.colorScheme.onSurfaceVariant
-                            : theme.colorScheme.onSurface,
-                        fontSize: value == null ? 13 : 16,
-                        fontWeight: value == null
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-          ],
-        );
-      },
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    value ?? strings.unavailable,
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: value == null
+                          ? scheme.onSurfaceVariant
+                          : scheme.primary,
+                      fontWeight: value == null
+                          ? FontWeight.w400
+                          : FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
