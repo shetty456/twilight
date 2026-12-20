@@ -103,7 +103,7 @@ void main() {
     expect(find.text(strings.panchangaSampleNotice), findsNothing);
     expect(find.text('ಮಾದರಿ ಟಿಪ್ಪಣಿಗಳು'), findsNothing);
     expect(find.text('ದಿನಗಳ ಗುರುತುಗಳು'), findsNothing);
-    expect(find.textContaining(strings.sampleLabel), findsWidgets);
+    expect(find.textContaining('ಮಾದರಿ'), findsNothing);
     expect(find.text(strings.sundayShort), findsOneWidget);
     expect(find.text(strings.republicDay), findsOneWidget);
     expect(find.byIcon(Icons.circle), findsOneWidget);

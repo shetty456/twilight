@@ -169,7 +169,7 @@ class _WeekdayLabel extends StatelessWidget {
               Semantics(
                 label: '${strings.panchangaSampleDay}: $time',
                 excludeSemantics: true,
-                child: _RailCaption('${strings.sampleLabel}\n$time', size: 7),
+                child: _RailCaption(time, size: 7),
               ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 3),
@@ -198,7 +198,6 @@ class _RailCaption extends StatelessWidget {
       style: TextStyle(
         color: CalendarPaper.sheet,
         fontFamily: CalendarPaper.condensedFont,
-        fontFamilyFallback: const ['NotoSansKannada'],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.2,
@@ -282,10 +281,6 @@ class _DateCell extends StatelessWidget {
                       if (sunrise != null) sunrise,
                       if (sunset != null) sunset,
                     ];
-                    final timeLabels = [
-                      if (panchanga.isSample) strings.sampleLabel,
-                      ...times,
-                    ];
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -319,7 +314,7 @@ class _DateCell extends StatelessWidget {
                               const SizedBox(width: 2),
                               Expanded(
                                 child: Text(
-                                  timeLabels.join('\n'),
+                                  times.join('\n'),
                                   textAlign: TextAlign.right,
                                   style: const TextStyle(
                                     color: CalendarPaper.blue,
@@ -334,7 +329,7 @@ class _DateCell extends StatelessWidget {
                         ),
                         if (!inlineTimes && times.isNotEmpty)
                           _CellCaption(
-                            timeLabels.join(' · '),
+                            times.join(' · '),
                             color: CalendarPaper.blue,
                           ),
                         if (holiday != null)
