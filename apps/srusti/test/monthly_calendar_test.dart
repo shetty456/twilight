@@ -51,11 +51,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(heading(today), findsOneWidget);
 
-    await tester.tap(heading(today));
-    await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(heading(today), findsOneWidget);
-
     await tester.fling(heading(today), const Offset(-420, 0), 900);
     await tester.pumpAndSettle();
     expect(heading(DateTime(2027)), findsOneWidget);
@@ -75,6 +70,67 @@ void main() {
       decemberTable.children.every((row) => row.children.length == 6),
       isTrue,
     );
+  });
+
+  testWidgets('opens another year and returns to today from either view', (
+    tester,
+  ) async {
+    final today = DateTime(2026, 12, 19);
+    await _pumpCalendar(tester, today);
+    final context = tester.element(find.byType(MonthGrid));
+    final dates = MaterialLocalizations.of(context);
+    final todayTooltip = AppLocalizations.of(context)!.today;
+    final currentMonth = find.bySemanticsLabel(dates.formatMonthYear(today));
+    final nextJanuary = find.bySemanticsLabel(
+      dates.formatMonthYear(DateTime(2027)),
+    );
+
+    expect(find.text('2026/12'), findsOneWidget);
+    final fab = find.byType(FloatingActionButton);
+    final fabNumber = find.descendant(
+      of: fab,
+      matching: find.text(dates.formatDecimal(today.day)),
+    );
+    expect(tester.getCenter(fabNumber), tester.getCenter(fab));
+    await tester.tap(currentMonth);
+    await tester.pumpAndSettle();
+    final previews = find.byType(MonthPreview);
+    expect(previews, findsNWidgets(12));
+    expect(
+      tester.getTopLeft(previews.at(0)).dy,
+      tester.getTopLeft(previews.at(3)).dy,
+    );
+    expect(
+      tester.getTopLeft(previews.at(4)).dy,
+      greaterThan(tester.getTopLeft(previews.at(3)).dy),
+    );
+    final previewTable = tester.widget<Table>(
+      find.descendant(of: previews.first, matching: find.byType(Table)),
+    );
+    expect(previewTable.children, hasLength(7));
+    await tester.fling(find.byType(PageView), const Offset(-450, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.tap(nextJanuary);
+    await tester.pumpAndSettle();
+    expect(nextJanuary, findsOneWidget);
+
+    expect(
+      find.descendant(
+        of: find.byType(FloatingActionButton),
+        matching: find.text(dates.formatDecimal(today.day)),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip(todayTooltip));
+    await tester.pumpAndSettle();
+    expect(currentMonth, findsOneWidget);
+
+    await tester.tap(currentMonth);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(todayTooltip));
+    await tester.pumpAndSettle();
+    expect(currentMonth, findsOneWidget);
+    expect(find.byType(MonthGrid), findsOneWidget);
   });
 
   testWidgets('six-week Kannada grid fits and labels real and sample data', (

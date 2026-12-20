@@ -51,14 +51,7 @@ class MonthGrid extends StatelessWidget {
           padding: EdgeInsets.zero,
           child: Table(
             columnWidths: const {0: FlexColumnWidth(0.96)},
-            border: TableBorder(
-              horizontalInside: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.55),
-              ),
-              verticalInside: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.34),
-              ),
-            ),
+            border: _monthTableBorder(scheme),
             children: [
               for (final (row, weekday) in weekdays.indexed)
                 TableRow(
@@ -328,3 +321,113 @@ class _DateCell extends StatelessWidget {
     );
   }
 }
+
+/// A compact month with the same weekday rows and week columns as home.
+class MonthPreview extends StatelessWidget {
+  const MonthPreview({super.key, required this.month, required this.today});
+
+  final CalendarMonth month;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dates = MaterialLocalizations.of(context);
+    final weekdays = dates.narrowWeekdays;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final rowHeight = constraints.maxHeight / CalendarMonth.daysPerWeek;
+        return Table(
+          columnWidths: const {0: FlexColumnWidth(0.96)},
+          border: _monthTableBorder(scheme),
+          children: [
+            for (var row = 0; row < CalendarMonth.daysPerWeek; row++)
+              TableRow(
+                children: [
+                  _label(
+                    weekdays[row],
+                    rowHeight,
+                    row == 0
+                        ? scheme.primaryContainer
+                        : scheme.surfaceContainerLow,
+                    row == 0
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                  ),
+                  for (var week = 0; week < month.weeks; week++)
+                    _day(row, week, rowHeight, scheme, dates),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _day(
+    int row,
+    int week,
+    double height,
+    ColorScheme scheme,
+    MaterialLocalizations dates,
+  ) {
+    final day = month.dayAt(weekdayRow: row, weekColumn: week);
+    if (day < 1 || day > month.days) {
+      return ColoredBox(
+        color: scheme.surfaceContainerLow,
+        child: SizedBox(height: height),
+      );
+    }
+    final isToday = DateUtils.isSameDay(month.date(day), today);
+    return _label(
+      dates.formatDecimal(day),
+      height,
+      isToday ? scheme.primary : scheme.surface,
+      isToday
+          ? scheme.onPrimary
+          : row == 0
+          ? scheme.primary
+          : scheme.onSurface,
+    );
+  }
+
+  Widget _label(
+    String label,
+    double height,
+    Color background,
+    Color foreground,
+  ) {
+    return ColoredBox(
+      color: background,
+      child: SizedBox(
+        height: height,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: foreground,
+                fontFamily: AppFonts.googleSansFlex,
+                fontFamilyFallback: const ['NotoSansKannada'],
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                height: 1,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+TableBorder _monthTableBorder(ColorScheme scheme) => TableBorder(
+  horizontalInside: BorderSide(
+    color: scheme.outlineVariant.withValues(alpha: 0.55),
+  ),
+  verticalInside: BorderSide(
+    color: scheme.outlineVariant.withValues(alpha: 0.34),
+  ),
+);

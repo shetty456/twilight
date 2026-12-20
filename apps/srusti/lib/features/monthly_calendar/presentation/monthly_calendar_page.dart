@@ -1,11 +1,12 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../panchanga/panchanga_samples.dart';
 import '../domain/calendar_month.dart';
+import 'calendar_frame.dart';
 import 'month_grid.dart';
+import 'year_calendar_page.dart';
 
 class MonthlyCalendarPage extends StatefulWidget {
   const MonthlyCalendarPage({
@@ -26,6 +27,16 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
     initialPage: CalendarMonth.fromDate(widget.today).index,
   );
 
+  Future<void> _openYear(CalendarMonth month) async {
+    final selected = await Navigator.of(context).push<CalendarMonth>(
+      MaterialPageRoute(
+        builder: (context) =>
+            YearCalendarPage(initialMonth: month, today: widget.today),
+      ),
+    );
+    if (mounted && selected != null) _pages.jumpToPage(selected.index);
+  }
+
   @override
   void dispose() {
     _pages.dispose();
@@ -35,60 +46,41 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
   @override
   Widget build(BuildContext context) {
     final panchanga = PanchangaSamples(AppLocalizations.of(context)!);
-    final scrollBehavior = ScrollConfiguration.of(context);
-    final narrow = MediaQuery.sizeOf(context).width < 360;
-    final inset = narrow ? AppSpacing.sm : AppSpacing.md;
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640, maxHeight: 840),
-            child: ScrollConfiguration(
-              behavior: scrollBehavior.copyWith(
-                dragDevices: {
-                  ...scrollBehavior.dragDevices,
-                  PointerDeviceKind.mouse,
-                },
+    return CalendarFrame(
+      today: widget.today,
+      onToday: () =>
+          _pages.jumpToPage(CalendarMonth.fromDate(widget.today).index),
+      child: PageView.builder(
+        controller: _pages,
+        itemCount: CalendarMonth.count,
+        itemBuilder: (context, index) {
+          final month = CalendarMonth.fromIndex(index);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _MonthHeader(date: month.date(1), onTap: () => _openYear(month)),
+              Expanded(
+                child: MonthGrid(
+                  key: ValueKey(month.index),
+                  month: month,
+                  today: widget.today,
+                  panchanga: panchanga,
+                  onOpenDate: widget.onOpenDate,
+                ),
               ),
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: CalendarMonth.count,
-                itemBuilder: (context, index) {
-                  final month = CalendarMonth.fromIndex(index);
-                  return Padding(
-                    padding: EdgeInsets.fromLTRB(inset, 0, inset, inset),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _MonthHeader(date: month.date(1), narrow: narrow),
-                        Expanded(
-                          child: MonthGrid(
-                            key: ValueKey(month.index),
-                            month: month,
-                            today: widget.today,
-                            panchanga: panchanga,
-                            onOpenDate: widget.onOpenDate,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({required this.date, required this.narrow});
+  const _MonthHeader({required this.date, required this.onTap});
 
   final DateTime date;
-  final bool narrow;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -97,34 +89,27 @@ class _MonthHeader extends StatelessWidget {
     final monthLabel = MaterialLocalizations.of(context).formatMonthYear(date);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        narrow ? AppSpacing.sm : AppSpacing.md,
-        AppSpacing.xs,
-        narrow ? AppSpacing.sm : AppSpacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            strings.appTitle,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w700,
+          Expanded(
+            child: Text(
+              strings.appTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-          Semantics(
-            container: true,
-            header: true,
-            label: monthLabel,
-            excludeSemantics: true,
-            child: Text(
-              monthLabel,
-              style: theme.textTheme.displayLarge?.copyWith(
-                fontSize: narrow ? 25 : 32,
-                fontWeight: FontWeight.w800,
-                height: 1.3,
-              ),
+          const SizedBox(width: AppSpacing.sm),
+          Flexible(
+            child: CalendarHeading(
+              label: '${date.year}/${date.month.toString().padLeft(2, '0')}',
+              semanticLabel: monthLabel,
+              onPressed: onTap,
             ),
           ),
         ],
