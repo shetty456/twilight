@@ -104,6 +104,8 @@ void main() {
     expect(find.text('ಮಾದರಿ ಟಿಪ್ಪಣಿಗಳು'), findsNothing);
     expect(find.text('ದಿನಗಳ ಗುರುತುಗಳು'), findsNothing);
     expect(find.textContaining('ಮಾದರಿ'), findsNothing);
+    expect(find.text('16:30–18:00'), findsNothing);
+    expect(find.text('07:30–09:00'), findsNothing);
     expect(find.text(strings.sundayShort), findsOneWidget);
     expect(find.text(strings.republicDay), findsOneWidget);
     expect(find.byIcon(Icons.circle), findsOneWidget);

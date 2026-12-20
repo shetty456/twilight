@@ -8,16 +8,6 @@ import 'calendar_paper.dart';
 
 const _edge = BorderSide(color: CalendarPaper.rule);
 const _grid = BorderSide(color: CalendarPaper.gridRule);
-// Fixed examples for the printed weekday rail. They are not computed timings.
-const _weekdaySampleTimes = [
-  '16:30–18:00',
-  '07:30–09:00',
-  '15:00–16:30',
-  '12:00–13:30',
-  '13:30–15:00',
-  '10:30–12:00',
-  '09:00–10:30',
-];
 
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
@@ -48,7 +38,6 @@ class MonthGrid extends StatelessWidget {
       strings.saturdayShort,
     ];
     final englishWeekdays = DateFormat.EEEE('en').dateSymbols.WEEKDAYS;
-    final showSamples = panchanga.hasSamplesInMonth(month.date(1));
     return Table(
       columnWidths: const {0: FlexColumnWidth(0.63)},
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
@@ -68,7 +57,6 @@ class MonthGrid extends StatelessWidget {
                 weekday: weekday,
                 english: englishWeekdays[row].toUpperCase(),
                 color: CalendarPaper.weekdays[row],
-                sampleTime: showSamples ? _weekdaySampleTimes[row] : null,
               ),
               for (var week = 0; week < month.weeks; week++)
                 _cell(month.dayAt(weekdayRow: row, weekColumn: week)),
@@ -127,13 +115,11 @@ class _WeekdayLabel extends StatelessWidget {
     required this.weekday,
     required this.english,
     required this.color,
-    required this.sampleTime,
   });
 
   final String weekday;
   final String english;
   final Color color;
-  final String? sampleTime;
 
   @override
   Widget build(BuildContext context) {
@@ -149,8 +135,6 @@ class _WeekdayLabel extends StatelessWidget {
       ),
     );
     final enlargeText = MediaQuery.textScalerOf(context).scale(10) > 14;
-    final time = sampleTime;
-    final strings = AppLocalizations.of(context)!;
     return ColoredBox(
       color: color,
       child: Padding(
@@ -165,45 +149,31 @@ class _WeekdayLabel extends StatelessWidget {
                   ? title
                   : FittedBox(fit: BoxFit.scaleDown, child: title),
             ),
-            if (time != null)
-              Semantics(
-                label: '${strings.panchangaSampleDay}: $time',
-                excludeSemantics: true,
-                child: _RailCaption(time, size: 7),
-              ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 3),
               child: Divider(height: 1, color: CalendarPaper.gold),
             ),
-            ExcludeSemantics(child: _RailCaption(english, size: 10)),
+            ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  english,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: CalendarPaper.sheet,
+                    fontFamily: CalendarPaper.condensedFont,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
-}
-
-class _RailCaption extends StatelessWidget {
-  const _RailCaption(this.text, {required this.size});
-
-  final String text;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        color: CalendarPaper.sheet,
-        fontFamily: CalendarPaper.condensedFont,
-        fontSize: size,
-        fontWeight: FontWeight.w900,
-        height: 1.2,
-      ),
-    ),
-  );
 }
 
 class _DateCell extends StatelessWidget {
