@@ -406,7 +406,13 @@ class _DateCell extends StatelessWidget {
                         if (phase != null)
                           Align(
                             alignment: Alignment.centerRight,
-                            child: CalendarMark(phase: phase),
+                            child: Icon(
+                              phase == MoonPhase.amavasya
+                                  ? Icons.circle
+                                  : Icons.circle_outlined,
+                              size: 8,
+                              color: CalendarPaper.ink,
+                            ),
                           ),
                       ],
                     );
@@ -534,18 +540,5 @@ class _NotesPanel extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-class CalendarMark extends StatelessWidget {
-  const CalendarMark({super.key, required this.phase});
-
-  final MoonPhase phase;
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    phase == MoonPhase.amavasya ? Icons.circle : Icons.circle_outlined,
-    size: 8,
-    color: CalendarPaper.ink,
   );
 }

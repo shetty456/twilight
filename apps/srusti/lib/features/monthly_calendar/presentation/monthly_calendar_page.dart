@@ -90,7 +90,6 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                 itemCount: CalendarMonth.count,
                 itemBuilder: (context, index) {
                   final month = CalendarMonth.fromIndex(index);
-                  final showSample = panchanga.hasSamplesInMonth(month.date(1));
                   return CustomScrollView(
                     key: PageStorageKey(index),
                     slivers: [
@@ -112,18 +111,12 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                       SliverPadding(
                         padding: const EdgeInsets.fromLTRB(6, 0, 6, 16),
                         sliver: SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              MonthGrid(
-                                month: month,
-                                today: widget.today,
-                                todayCellKey: _todayCell,
-                                panchanga: panchanga,
-                                onOpenDate: widget.onOpenDate,
-                              ),
-                              if (showSample) const _MonthLegend(),
-                            ],
+                          child: MonthGrid(
+                            month: month,
+                            today: widget.today,
+                            todayCellKey: _todayCell,
+                            panchanga: panchanga,
+                            onOpenDate: widget.onOpenDate,
                           ),
                         ),
                       ),
@@ -276,57 +269,6 @@ class _MonthPlaque extends StatelessWidget {
                 label,
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthLegend extends StatelessWidget {
-  const _MonthLegend();
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    final marks = [
-      (MoonPhase.amavasya, strings.amavasya),
-      (MoonPhase.purnima, strings.purnima),
-    ];
-
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: CalendarPaper.gold,
-        border: Border(
-          left: BorderSide(color: CalendarPaper.rule),
-          right: BorderSide(color: CalendarPaper.rule),
-          bottom: BorderSide(color: CalendarPaper.rule),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            for (final (kind, label) in marks)
-              Text.rich(
-                TextSpan(
-                  children: [
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: CalendarMark(phase: kind),
-                    ),
-                    TextSpan(text: '  $label'),
-                  ],
-                ),
-                style: const TextStyle(
-                  color: CalendarPaper.secondaryInk,
-                  fontSize: 9,
-                  height: 1.45,
-                ),
-              ),
-          ],
         ),
       ),
     );

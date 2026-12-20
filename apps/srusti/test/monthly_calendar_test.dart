@@ -104,6 +104,8 @@ void main() {
     expect(find.text(strings.printedNotesTitle), findsOneWidget);
     expect(find.text(strings.sundayShort), findsOneWidget);
     expect(find.text(strings.republicDay), findsOneWidget);
+    expect(find.byIcon(Icons.circle), findsOneWidget);
+    expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
     await tester.ensureVisible(find.text(strings.republicDay));
     await tester.pumpAndSettle();
     expect(
