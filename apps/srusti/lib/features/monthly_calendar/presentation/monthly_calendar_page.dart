@@ -106,12 +106,6 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                           child: _MonthControls(
                             month: month,
                             showSample: showSample,
-                            onPrevious: index > 0
-                                ? () => _showMonth(index - 1)
-                                : null,
-                            onNext: index < CalendarMonth.count - 1
-                                ? () => _showMonth(index + 1)
-                                : null,
                             onToday: _returnToToday,
                           ),
                         ),
@@ -150,15 +144,11 @@ class _MonthControls extends StatelessWidget {
   const _MonthControls({
     required this.month,
     required this.showSample,
-    required this.onPrevious,
-    required this.onNext,
     required this.onToday,
   });
 
   final CalendarMonth month;
   final bool showSample;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
   final VoidCallback onToday;
 
   @override
@@ -174,7 +164,7 @@ class _MonthControls extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MonthHeading(month: month, onPrevious: onPrevious, onNext: onNext),
+          _MonthHeading(month: month),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
             child: Wrap(
@@ -211,19 +201,12 @@ class _MonthControls extends StatelessWidget {
 }
 
 class _MonthHeading extends StatelessWidget {
-  const _MonthHeading({
-    required this.month,
-    required this.onPrevious,
-    required this.onNext,
-  });
+  const _MonthHeading({required this.month});
 
   final CalendarMonth month;
-  final VoidCallback? onPrevious;
-  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
     final dates = MaterialLocalizations.of(context);
     final date = month.date(1);
     final monthName = DateFormat.LLLL(
@@ -232,66 +215,45 @@ class _MonthHeading extends StatelessWidget {
 
     final english = DateFormat.MMMM('en').format(date).toUpperCase();
 
-    return ColoredBox(
-      color: CalendarPaper.gold,
-      child: Row(
-        children: [
-          AppIconButton(
-            icon: Icons.chevron_left,
-            tooltip: strings.previousMonth,
-            onPressed: onPrevious,
-            size: 48,
-          ),
-          Expanded(
-            child: Semantics(
-              container: true,
-              header: true,
-              label: dates.formatMonthYear(date),
-              excludeSemantics: true,
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: _MonthPlaque(
-                        text: monthName,
-                        color: CalendarPaper.blue,
-                        fontSize: 19,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      flex: 4,
-                      child: _MonthPlaque(
-                        text: dates.formatYear(date),
-                        color: CalendarPaper.red,
-                        fontSize: 34,
-                        condensed: true,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      flex: 4,
-                      child: _MonthPlaque(
-                        text: english,
-                        color: CalendarPaper.violet,
-                        fontSize: 20,
-                        condensed: true,
-                      ),
-                    ),
-                  ],
-                ),
+    return Semantics(
+      container: true,
+      header: true,
+      label: dates.formatMonthYear(date),
+      excludeSemantics: true,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              flex: 5,
+              child: _MonthPlaque(
+                text: monthName,
+                color: CalendarPaper.blue,
+                fontSize: 19,
               ),
             ),
-          ),
-          AppIconButton(
-            icon: Icons.chevron_right,
-            tooltip: strings.nextMonth,
-            onPressed: onNext,
-            size: 48,
-          ),
-        ],
+            const SizedBox(width: 2),
+            Expanded(
+              flex: 4,
+              child: _MonthPlaque(
+                text: dates.formatYear(date),
+                color: CalendarPaper.red,
+                fontSize: 34,
+                condensed: true,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Expanded(
+              flex: 4,
+              child: _MonthPlaque(
+                text: english,
+                color: CalendarPaper.violet,
+                fontSize: 20,
+                condensed: true,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

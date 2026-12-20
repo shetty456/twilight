@@ -29,7 +29,9 @@ void main() {
     },
   );
 
-  testWidgets('moves between months by arrow, swipe and Today', (tester) async {
+  testWidgets('moves between months by swiping and returns to Today', (
+    tester,
+  ) async {
     final today = DateTime(2026, 12, 19);
     await _pumpCalendar(tester, today);
     final context = tester.element(find.byType(MonthGrid));
@@ -40,7 +42,9 @@ void main() {
         find.bySemanticsLabel(dates.formatMonthYear(date));
 
     expect(heading(today), findsOneWidget);
-    await tester.tap(find.byTooltip(strings.nextMonth));
+    expect(find.byIcon(Icons.chevron_left), findsNothing);
+    expect(find.byIcon(Icons.chevron_right), findsNothing);
+    await tester.fling(heading(today), const Offset(-420, 0), 900);
     await tester.pumpAndSettle();
     expect(heading(DateTime(2027)), findsOneWidget);
 
@@ -150,7 +154,6 @@ void main() {
     final pinnedToday = tester.getCenter(today);
     expect(pinnedToday.dy, lessThan(initialToday.dy));
     expect(today.hitTestable(), findsOneWidget);
-    expect(find.byTooltip(strings.nextMonth).hitTestable(), findsOneWidget);
 
     await tester.tap(today);
     await tester.pumpAndSettle();
