@@ -185,7 +185,7 @@ class _DateCell extends StatelessWidget {
 
   static const numberSize = 26.0;
   static const numberLineHeight = 1.1;
-  static const _captionSize = 7.0;
+  static const _captionSize = 6.0;
   static const _captionLineHeight = 1.15;
 
   static double captionHeight(TextScaler scaler) =>
@@ -218,9 +218,13 @@ class _DateCell extends StatelessWidget {
       for (final observance in observances)
         (label: observance, color: scheme.primary, icon: null),
       if (phaseLabel != null)
-        (label: phaseLabel, color: scheme.onSurfaceVariant, icon: phaseIcon)
-      else if (!hasHoliday && panchanga.tithi != null)
-        (label: panchanga.tithi!, color: scheme.onSurfaceVariant, icon: null),
+        (label: phaseLabel, color: scheme.onSurfaceVariant, icon: phaseIcon),
+      if (!hasHoliday && phaseLabel == null) ...[
+        if (panchanga.tithi case final tithi?)
+          (label: tithi, color: scheme.onSurfaceVariant, icon: null),
+        if (panchanga.nakshatra case final nakshatra?)
+          (label: nakshatra, color: scheme.onSurfaceVariant, icon: null),
+      ],
     ].take(2).toList();
     final label = [
       dates.formatFullDate(date),
@@ -251,7 +255,7 @@ class _DateCell extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.fromLTRB(2, 5, 2, 0),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: DecoratedBox(

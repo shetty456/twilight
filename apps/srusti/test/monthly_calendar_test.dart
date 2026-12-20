@@ -112,6 +112,7 @@ void main() {
     expect(find.byIcon(Icons.circle), findsOneWidget);
     expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
     expect(find.text(strings.sampleTithiTritiya), findsWidgets);
+    expect(find.text(strings.sampleNakshatraAshwini), findsWidgets);
     final republicDay = find.bySemanticsLabel(
       RegExp(
         '^${RegExp.escape(dates.formatFullDate(today))}, '
