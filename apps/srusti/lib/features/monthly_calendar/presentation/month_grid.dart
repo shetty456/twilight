@@ -13,14 +13,12 @@ class MonthGrid extends StatelessWidget {
     super.key,
     required this.month,
     required this.today,
-    required this.todayCellKey,
     required this.panchanga,
     required this.onOpenDate,
   });
 
   final CalendarMonth month;
   final DateTime today;
-  final Key todayCellKey;
   final PanchangaSamples panchanga;
   final ValueChanged<DateTime> onOpenDate;
 
@@ -38,10 +36,11 @@ class MonthGrid extends StatelessWidget {
       strings.saturdayShort,
     ];
     final englishWeekdays = DateFormat.E('en').dateSymbols.SHORTWEEKDAYS;
-    final minimumRowHeight = math.max(
-      48.0,
-      MediaQuery.textScalerOf(context).scale(44) + AppSpacing.sm,
-    );
+    final textScaler = MediaQuery.textScalerOf(context);
+    final minimumRowHeight =
+        textScaler.scale(_DateCell.numberSize) * _DateCell.numberLineHeight +
+        _DateCell.captionHeight(textScaler) +
+        12;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -103,7 +102,6 @@ class MonthGrid extends StatelessWidget {
     final date = month.date(day);
     final isToday = DateUtils.isSameDay(date, today);
     return _DateCell(
-      key: isToday ? todayCellKey : null,
       date: date,
       isToday: isToday,
       panchanga: panchanga.forDate(date),
@@ -179,12 +177,19 @@ class _WeekdayLabel extends StatelessWidget {
 
 class _DateCell extends StatelessWidget {
   const _DateCell({
-    super.key,
     required this.date,
     required this.isToday,
     required this.panchanga,
     required this.onTap,
   });
+
+  static const numberSize = 26.0;
+  static const numberLineHeight = 1.1;
+  static const _captionSize = 9.0;
+  static const _captionLineHeight = 1.25;
+
+  static double captionHeight(TextScaler scaler) =>
+      (scaler.scale(_captionSize) * _captionLineHeight * 2).ceilToDouble() + 1;
 
   final DateTime date;
   final bool isToday;
@@ -197,12 +202,23 @@ class _DateCell extends StatelessWidget {
     final dates = MaterialLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final sunday = date.weekday == DateTime.sunday;
-    final holiday = panchanga.observances.firstOrNull;
-    final phase = panchanga.moonPhase;
+    final observances = panchanga.observances;
+    final hasHoliday = observances.isNotEmpty;
+    final phaseLabel = switch (panchanga.moonPhase) {
+      MoonPhase.amavasya => strings.amavasya,
+      MoonPhase.purnima => strings.purnima,
+      null => null,
+    };
+    final captions = [
+      for (final observance in observances)
+        (label: observance, color: scheme.primary),
+      if (phaseLabel != null)
+        (label: phaseLabel, color: scheme.onSurfaceVariant),
+    ].take(2).toList();
     final label = [
       dates.formatFullDate(date),
       if (isToday) strings.today,
-      if (holiday != null) '${strings.holiday}: $holiday',
+      for (final observance in observances) '${strings.holiday}: $observance',
       if (panchanga.isSample) strings.panchangaSampleDay,
       if (panchanga.tithi case final tithi?) '${strings.tithiLabel}: $tithi',
       if (panchanga.nakshatra case final nakshatra?)
@@ -210,7 +226,7 @@ class _DateCell extends StatelessWidget {
     ].join(', ');
     final numberColor = isToday
         ? scheme.onPrimary
-        : sunday || holiday != null
+        : sunday || hasHoliday
         ? scheme.primary
         : scheme.onSurface;
 
@@ -248,9 +264,9 @@ class _DateCell extends StatelessWidget {
                           fontFamily: AppFonts.googleSansFlex,
                           fontFamilyFallback: const ['NotoSansKannada'],
                           fontFeatures: const [FontFeature.tabularFigures()],
-                          fontSize: 26,
+                          fontSize: numberSize,
                           fontWeight: FontWeight.w700,
-                          height: 1.1,
+                          height: numberLineHeight,
                         ),
                       ),
                     ),
@@ -258,23 +274,26 @@ class _DateCell extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                height: 9,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (holiday != null)
-                      Icon(Icons.diamond, size: 7, color: scheme.primary),
-                    if (holiday != null && phase != null)
-                      const SizedBox(width: AppSpacing.xs),
-                    if (phase != null)
-                      Icon(
-                        phase == MoonPhase.amavasya
-                            ? Icons.circle
-                            : Icons.circle_outlined,
-                        size: 7,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                  ],
+                height: captionHeight(MediaQuery.textScalerOf(context)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Column(
+                    children: [
+                      for (final caption in captions)
+                        Text(
+                          caption.label,
+                          textAlign: TextAlign.center,
+                          maxLines: captions.length == 1 ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: caption.color,
+                            fontSize: _captionSize,
+                            height: _captionLineHeight,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],

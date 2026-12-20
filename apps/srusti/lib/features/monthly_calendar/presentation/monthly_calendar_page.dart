@@ -22,7 +22,6 @@ class MonthlyCalendarPage extends StatefulWidget {
 }
 
 class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
-  final _todayCell = GlobalKey();
   late final _pages = PageController(
     initialPage: CalendarMonth.fromDate(widget.today).index,
   );
@@ -31,35 +30,6 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
   void dispose() {
     _pages.dispose();
     super.dispose();
-  }
-
-  Future<void> _returnToToday() async {
-    if (!_pages.hasClients) return;
-    final today = CalendarMonth.fromDate(widget.today).index;
-    final current = _pages.page ?? _pages.initialPage.toDouble();
-    if ((current - today).abs() > 1.5) {
-      _pages.jumpToPage(today);
-    } else if (current != today) {
-      await _pages.animateToPage(
-        today,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
-    }
-    if (!mounted) return;
-    await WidgetsBinding.instance.endOfFrame;
-    final cell = _todayCell.currentContext;
-    if (cell == null || !cell.mounted) return;
-    final scroll = Scrollable.maybeOf(cell, axis: Axis.vertical);
-    final renderObject = cell.findRenderObject();
-    if (scroll == null || renderObject == null) return;
-
-    await scroll.position.ensureVisible(
-      renderObject,
-      alignment: 0.7,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-    );
   }
 
   @override
@@ -91,17 +61,12 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _MonthHeader(
-                          date: month.date(1),
-                          narrow: narrow,
-                          onToday: _returnToToday,
-                        ),
+                        _MonthHeader(date: month.date(1), narrow: narrow),
                         Expanded(
                           child: MonthGrid(
                             key: ValueKey(month.index),
                             month: month,
                             today: widget.today,
-                            todayCellKey: _todayCell,
                             panchanga: panchanga,
                             onOpenDate: widget.onOpenDate,
                           ),
@@ -120,15 +85,10 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
 }
 
 class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({
-    required this.date,
-    required this.narrow,
-    required this.onToday,
-  });
+  const _MonthHeader({required this.date, required this.narrow});
 
   final DateTime date;
   final bool narrow;
-  final VoidCallback onToday;
 
   @override
   Widget build(BuildContext context) {
@@ -137,49 +97,35 @@ class _MonthHeader extends StatelessWidget {
     final monthLabel = MaterialLocalizations.of(context).formatMonthYear(date);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.sm,
-        AppSpacing.md,
+        narrow ? AppSpacing.sm : AppSpacing.md,
         AppSpacing.xs,
-        AppSpacing.md,
+        narrow ? AppSpacing.sm : AppSpacing.md,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.appTitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Semantics(
-                  container: true,
-                  header: true,
-                  label: monthLabel,
-                  excludeSemantics: true,
-                  child: Text(
-                    monthLabel,
-                    style: theme.textTheme.displayLarge?.copyWith(
-                      fontSize: narrow ? 25 : 32,
-                      fontWeight: FontWeight.w800,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-              ],
+          Text(
+            strings.appTitle,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          AppButton(
-            label: strings.today,
-            size: AppButtonSize.medium,
-            variant: AppButtonVariant.secondary,
-            onPressed: onToday,
+          Semantics(
+            container: true,
+            header: true,
+            label: monthLabel,
+            excludeSemantics: true,
+            child: Text(
+              monthLabel,
+              style: theme.textTheme.displayLarge?.copyWith(
+                fontSize: narrow ? 25 : 32,
+                fontWeight: FontWeight.w800,
+                height: 1.3,
+              ),
+            ),
           ),
         ],
       ),

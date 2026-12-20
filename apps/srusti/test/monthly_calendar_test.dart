@@ -29,9 +29,7 @@ void main() {
     },
   );
 
-  testWidgets('moves between months by swiping and returns to Today', (
-    tester,
-  ) async {
+  testWidgets('moves between months by swiping', (tester) async {
     final today = DateTime(2026, 12, 19);
     await _pumpCalendar(tester, today);
     final context = tester.element(find.byType(MonthGrid));
@@ -42,6 +40,7 @@ void main() {
         find.bySemanticsLabel(dates.formatMonthYear(date));
 
     expect(heading(today), findsOneWidget);
+    expect(find.text(strings.today), findsNothing);
     expect(find.byIcon(Icons.chevron_left), findsNothing);
     expect(find.byIcon(Icons.chevron_right), findsNothing);
     await tester.fling(heading(today), const Offset(-420, 0), 900);
@@ -67,7 +66,7 @@ void main() {
       isTrue,
     );
 
-    await tester.tap(find.text(strings.today));
+    await tester.fling(heading(DateTime(2027)), const Offset(420, 0), 900);
     await tester.pumpAndSettle();
     expect(heading(today), findsOneWidget);
     final decemberTable = tester.widget<Table>(find.byType(Table));
@@ -107,10 +106,9 @@ void main() {
     expect(find.text('16:30–18:00'), findsNothing);
     expect(find.text('07:30–09:00'), findsNothing);
     expect(find.text(strings.sundayShort), findsOneWidget);
-    expect(find.text(strings.republicDay), findsNothing);
-    expect(find.byIcon(Icons.diamond), findsOneWidget);
-    expect(find.byIcon(Icons.circle), findsOneWidget);
-    expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
+    expect(find.text(strings.republicDay), findsOneWidget);
+    expect(find.text(strings.amavasya), findsOneWidget);
+    expect(find.text(strings.purnima), findsOneWidget);
     final republicDay = find.bySemanticsLabel(
       RegExp(
         '^${RegExp.escape(dates.formatFullDate(today))}, '
@@ -121,61 +119,64 @@ void main() {
     await tester.ensureVisible(republicDay);
     await tester.pumpAndSettle();
     expect(republicDay.hitTestable(), findsOneWidget);
+    await tester.tap(republicDay);
+    await tester.pumpAndSettle();
+    expect(find.text(strings.dailyCalendar), findsOneWidget);
+    expect(find.text(strings.republicDay), findsOneWidget);
   });
 
-  testWidgets('weekdays run down the left and month controls stay in view', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 670);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    'weekdays run down the left and the month heading stays in view',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 670);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await _pumpCalendar(tester, DateTime(2026, 12, 19));
-    final context = tester.element(find.byType(MonthGrid));
-    final strings = AppLocalizations.of(context)!;
-    final dates = MaterialLocalizations.of(context);
-    for (final abbreviation in [
-      'SUN',
-      'MON',
-      'TUE',
-      'WED',
-      'THU',
-      'FRI',
-      'SAT',
-    ]) {
-      expect(find.text(abbreviation), findsOneWidget);
-    }
-    final sunday = tester.getCenter(find.text(strings.sundayShort));
-    final monday = tester.getCenter(find.text(strings.mondayShort));
-    expect(sunday.dx, closeTo(monday.dx, 0.01));
-    expect(sunday.dy, lessThan(monday.dy));
+      await _pumpCalendar(tester, DateTime(2026, 12, 19));
+      final context = tester.element(find.byType(MonthGrid));
+      final strings = AppLocalizations.of(context)!;
+      final dates = MaterialLocalizations.of(context);
+      for (final abbreviation in [
+        'SUN',
+        'MON',
+        'TUE',
+        'WED',
+        'THU',
+        'FRI',
+        'SAT',
+      ]) {
+        expect(find.text(abbreviation), findsOneWidget);
+      }
+      final sunday = tester.getCenter(find.text(strings.sundayShort));
+      final monday = tester.getCenter(find.text(strings.mondayShort));
+      expect(sunday.dx, closeTo(monday.dx, 0.01));
+      expect(sunday.dy, lessThan(monday.dy));
 
-    Finder cell(int day) => find.bySemanticsLabel(
-      RegExp(
-        '^${RegExp.escape(dates.formatFullDate(DateTime(2026, 12, day)))},',
-      ),
-    );
-    final first = tester.getCenter(cell(1));
-    final second = tester.getCenter(cell(2));
-    final eighth = tester.getCenter(cell(8));
-    expect(first.dx, greaterThan(sunday.dx));
-    expect(second.dx, first.dx);
-    expect(second.dy, greaterThan(first.dy));
-    expect(eighth.dy, first.dy);
-    expect(eighth.dx, greaterThan(first.dx));
+      Finder cell(int day) => find.bySemanticsLabel(
+        RegExp(
+          '^${RegExp.escape(dates.formatFullDate(DateTime(2026, 12, day)))},',
+        ),
+      );
+      final first = tester.getCenter(cell(1));
+      final second = tester.getCenter(cell(2));
+      final eighth = tester.getCenter(cell(8));
+      expect(first.dx, greaterThan(sunday.dx));
+      expect(second.dx, first.dx);
+      expect(second.dy, greaterThan(first.dy));
+      expect(eighth.dy, first.dy);
+      expect(eighth.dx, greaterThan(first.dx));
 
-    final today = find.text(strings.today);
-    final initialToday = tester.getCenter(today);
-    await tester.drag(cell(1), const Offset(0, -600));
-    await tester.pumpAndSettle();
-    expect(tester.getCenter(today), initialToday);
-    expect(today.hitTestable(), findsOneWidget);
-
-    await tester.tap(today);
-    await tester.pumpAndSettle();
-    expect(cell(19).hitTestable(), findsOneWidget);
-  });
+      final heading = find.bySemanticsLabel(
+        dates.formatMonthYear(DateTime(2026, 12)),
+      );
+      final initialHeading = tester.getCenter(heading);
+      await tester.drag(cell(1), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(heading), initialHeading);
+      expect(cell(19).hitTestable(), findsOneWidget);
+    },
+  );
 
   for (final size in [const Size(320, 568), const Size(390, 844)]) {
     testWidgets('all dates fit without scrolling at $size', (tester) async {
