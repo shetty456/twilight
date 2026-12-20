@@ -49,7 +49,7 @@ class MonthGrid extends StatelessWidget {
     ];
     final englishWeekdays = DateFormat.EEEE('en').dateSymbols.WEEKDAYS;
     final showSamples = panchanga.hasSamplesInMonth(month.date(1));
-    final calendar = Table(
+    return Table(
       columnWidths: const {0: FlexColumnWidth(0.63)},
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
       border: const TableBorder(
@@ -75,38 +75,6 @@ class MonthGrid extends StatelessWidget {
             ],
           ),
       ],
-    );
-    if (!showSamples) return calendar;
-    final sample = panchanga.forDate(month.date(1));
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (MediaQuery.textScalerOf(context).scale(10) > 14) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              calendar,
-              _NotesRail(stacked: true, example: sample),
-            ],
-          );
-        }
-        final railWidth = constraints.maxWidth * 0.151;
-        return Stack(
-          children: [
-            Padding(
-              padding: EdgeInsets.only(right: railWidth),
-              child: calendar,
-            ),
-            Positioned(
-              top: 0,
-              bottom: 0,
-              right: 0,
-              width: railWidth,
-              child: _NotesRail(stacked: false, example: sample),
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -201,7 +169,7 @@ class _WeekdayLabel extends StatelessWidget {
               Semantics(
                 label: '${strings.panchangaSampleDay}: $time',
                 excludeSemantics: true,
-                child: _RailCaption(time, size: 7),
+                child: _RailCaption('${strings.sampleLabel}\n$time', size: 7),
               ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 3),
@@ -226,9 +194,11 @@ class _RailCaption extends StatelessWidget {
     fit: BoxFit.scaleDown,
     child: Text(
       text,
+      textAlign: TextAlign.center,
       style: TextStyle(
         color: CalendarPaper.sheet,
         fontFamily: CalendarPaper.condensedFont,
+        fontFamilyFallback: const ['NotoSansKannada'],
         fontSize: size,
         fontWeight: FontWeight.w900,
         height: 1.2,
@@ -312,6 +282,10 @@ class _DateCell extends StatelessWidget {
                       if (sunrise != null) sunrise,
                       if (sunset != null) sunset,
                     ];
+                    final timeLabels = [
+                      if (panchanga.isSample) strings.sampleLabel,
+                      ...times,
+                    ];
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -345,7 +319,7 @@ class _DateCell extends StatelessWidget {
                               const SizedBox(width: 2),
                               Expanded(
                                 child: Text(
-                                  times.join('\n'),
+                                  timeLabels.join('\n'),
                                   textAlign: TextAlign.right,
                                   style: const TextStyle(
                                     color: CalendarPaper.blue,
@@ -360,7 +334,7 @@ class _DateCell extends StatelessWidget {
                         ),
                         if (!inlineTimes && times.isNotEmpty)
                           _CellCaption(
-                            times.join(' · '),
+                            timeLabels.join(' · '),
                             color: CalendarPaper.blue,
                           ),
                         if (holiday != null)
@@ -447,98 +421,5 @@ class _CellCaption extends StatelessWidget {
       fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
       height: 1.28,
     ),
-  );
-}
-
-class _NotesRail extends StatelessWidget {
-  const _NotesRail({required this.stacked, required this.example});
-
-  final bool stacked;
-  final PanchangaDay example;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    final notes = _NotesPanel(
-      title: strings.printedNotesTitle,
-      body: [
-        strings.printedNotesBody,
-        if (example.tithi case final tithi?) '${strings.tithiLabel} · $tithi',
-        if (example.nakshatra case final nakshatra?)
-          '${strings.nakshatraLabel} · $nakshatra',
-        if (example.paksha case final paksha?) '${strings.paksha} · $paksha',
-        if (example.yoga case final yoga?) '${strings.yoga} · $yoga',
-        if (example.karana case final karana?) '${strings.karana} · $karana',
-      ].join('\n\n'),
-    );
-    final key = _NotesPanel(
-      title: strings.printedKeyTitle,
-      body: [
-        strings.printedKeyBody,
-        if (example.sunrise case final time?) '${strings.sunrise} · $time',
-        if (example.sunset case final time?) '${strings.sunset} · $time',
-        strings.panchangaSampleNotice,
-      ].join('\n\n'),
-    );
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: CalendarPaper.sidebar,
-        border: Border(top: _edge, right: _edge, bottom: _edge),
-      ),
-      child: stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [notes, key],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: notes),
-                Expanded(child: key),
-              ],
-            ),
-    );
-  }
-}
-
-class _NotesPanel extends StatelessWidget {
-  const _NotesPanel({required this.title, required this.body});
-
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ColoredBox(
-        color: CalendarPaper.red,
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Text(
-            title,
-            style: const TextStyle(
-              color: CalendarPaper.sheet,
-              fontWeight: FontWeight.w800,
-              fontSize: 8,
-              height: 1.25,
-            ),
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.all(4),
-        child: Text(
-          body,
-          style: const TextStyle(
-            color: CalendarPaper.ink,
-            fontSize: 7,
-            height: 1.4,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    ],
   );
 }

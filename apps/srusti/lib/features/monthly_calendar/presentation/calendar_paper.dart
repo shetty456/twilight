@@ -6,7 +6,6 @@ abstract final class CalendarPaper {
   static const emptyCell = Color(0xFFF4FCFD);
   static const sundayCell = Color(0xFFFFF8F5);
   static const gold = Color(0xFFFFDC23);
-  static const sidebar = Color(0xFFFFEE8B);
   static const ink = Color(0xFF292266);
   static const secondaryInk = Color(0xFF185578);
   static const blue = Color(0xFF086C9F);

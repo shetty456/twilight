@@ -35,6 +35,6 @@ Flutter generates localization code from `lib/l10n/app_kn.arb`. The app bundles 
 
 ## Calendar data
 
-The month grid works offline and uses Gregorian dates. For 2026 and 2027, the monthly notes sidebar and daily Panchanga notice mark the illustrative Panchanga entries, lunar phases, and sunrise and sunset times. Sources for the selected fixed-date observances include [India Post](https://www.indiapost.gov.in/holidays-list), the [Indian Institute of Remote Sensing](https://www.iirs.gov.in/holidaycalender/), and [Karnataka central offices](https://gstkarnataka.gov.in/media/pdf/notifications/public-notices/2025-12-31_Holiday_List_for_the_year_2026_20251231_120602.pdf#page=2).
+The month grid works offline and uses Gregorian dates. For 2026 and 2027, labels in the month grid and the daily Panchanga notice mark the illustrative Panchanga entries, lunar phases, and sunrise and sunset times. Sources for the selected fixed-date observances include [India Post](https://www.indiapost.gov.in/holidays-list), the [Indian Institute of Remote Sensing](https://www.iirs.gov.in/holidaycalender/), and [Karnataka central offices](https://gstkarnataka.gov.in/media/pdf/notifications/public-notices/2025-12-31_Holiday_List_for_the_year_2026_20251231_120602.pdf#page=2).
 
 Both views share the same local sample data. The daily screen shows `ಲಭ್ಯವಿಲ್ಲ` for missing details. See the [MVP scope, implementation plan, and testing requirements](AGENTS.md).
