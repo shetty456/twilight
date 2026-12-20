@@ -61,9 +61,9 @@ class _DailyCalendarPageState extends State<DailyCalendarPage> {
     final contentInset = narrow ? AppSpacing.md : AppSpacing.lg;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: colorScheme.surface,
+        backgroundColor: theme.scaffoldBackgroundColor,
         title: Text(
           strings.dailyCalendar,
           style: theme.appBarTheme.titleTextStyle?.copyWith(
@@ -71,10 +71,6 @@ class _DailyCalendarPageState extends State<DailyCalendarPage> {
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: colorScheme.outlineVariant),
         ),
         actions: [
           AppIconButton(
@@ -98,7 +94,7 @@ class _DailyCalendarPageState extends State<DailyCalendarPage> {
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: ScrollConfiguration(
               behavior: scrollBehavior.copyWith(
                 dragDevices: {

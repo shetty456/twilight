@@ -18,74 +18,87 @@ class DailyDetails extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (day.observances.isNotEmpty) ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.celebration_outlined,
-                size: 18,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final name in day.observances)
-                      Text(
-                        name,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
+          for (final name in day.observances)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.event_outlined,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
                       ),
-                  ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionHeading(strings.dailyPanchanga),
+              if (day.isSample) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  strings.panchangaSampleNotice,
+                  style: theme.textTheme.bodyMedium,
                 ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              _Facts(
+                columns: 2,
+                facts: [
+                  (strings.tithiLabel, day.tithi),
+                  (strings.nakshatraLabel, day.nakshatra),
+                  (strings.paksha, day.paksha),
+                  (strings.masa, day.masa),
+                  (strings.yoga, day.yoga),
+                  (strings.karana, day.karana),
+                  (strings.samvatsara, day.samvatsara),
+                ],
               ),
             ],
           ),
-          const _SectionDivider(),
-        ],
-        _SectionHeading(strings.dailyPanchanga),
-        if (day.isSample) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            strings.panchangaSampleNotice,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppColors.grey600,
-              fontSize: 13,
-              height: 1.5,
-            ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionHeading(strings.importantTimings),
+              const SizedBox(height: AppSpacing.md),
+              _Facts(
+                columns: 2,
+                facts: [
+                  (strings.sunrise, day.sunrise),
+                  (strings.sunset, day.sunset),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: AppDivider(),
+              ),
+              _Facts(
+                columns: 3,
+                facts: [
+                  (strings.rahuKala, day.rahuKala),
+                  (strings.yamaganda, day.yamaganda),
+                  (strings.gulika, day.gulika),
+                ],
+              ),
+            ],
           ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        _Facts(
-          columns: 2,
-          facts: [
-            (strings.samvatsara, day.samvatsara),
-            (strings.masa, day.masa),
-            (strings.paksha, day.paksha),
-            (strings.tithiLabel, day.tithi),
-            (strings.nakshatraLabel, day.nakshatra),
-            (strings.yoga, day.yoga),
-            (strings.karana, day.karana),
-          ],
-        ),
-        const _SectionDivider(),
-        _Facts(
-          columns: 2,
-          facts: [(strings.sunrise, day.sunrise), (strings.sunset, day.sunset)],
-        ),
-        const _SectionDivider(),
-        _SectionHeading(strings.importantTimings),
-        const SizedBox(height: AppSpacing.md),
-        _Facts(
-          columns: 3,
-          facts: [
-            (strings.rahuKala, day.rahuKala),
-            (strings.yamaganda, day.yamaganda),
-            (strings.gulika, day.gulika),
-          ],
         ),
       ],
     );
@@ -113,7 +126,7 @@ class _Facts extends StatelessWidget {
         final width = (constraints.maxWidth - gap * (count - 1)) / count;
         return Wrap(
           spacing: gap,
-          runSpacing: AppSpacing.md + AppSpacing.xs,
+          runSpacing: AppSpacing.md,
           children: [
             for (final (label, value) in facts)
               SizedBox(
@@ -135,9 +148,9 @@ class _Facts extends StatelessWidget {
                       value ?? strings.unavailable,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: value == null
-                            ? AppColors.grey600
+                            ? theme.colorScheme.onSurfaceVariant
                             : theme.colorScheme.onSurface,
-                        fontSize: value == null ? 14 : 16,
+                        fontSize: value == null ? 13 : 16,
                         fontWeight: value == null
                             ? FontWeight.w400
                             : FontWeight.w600,
@@ -169,21 +182,6 @@ class _SectionHeading extends StatelessWidget {
         fontWeight: FontWeight.w700,
         height: 1.4,
       ),
-    ),
-  );
-}
-
-class _SectionDivider extends StatelessWidget {
-  const _SectionDivider();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(
-      vertical: AppSpacing.md + AppSpacing.xs,
-    ),
-    child: Divider(
-      height: 1,
-      color: Theme.of(context).colorScheme.outlineVariant,
     ),
   );
 }
