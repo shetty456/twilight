@@ -1,12 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../panchanga/panchanga_samples.dart';
 import '../domain/calendar_month.dart';
-import 'calendar_paper.dart';
 import 'month_grid.dart';
 
 class MonthlyCalendarPage extends StatefulWidget {
@@ -35,30 +33,28 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
     super.dispose();
   }
 
-  Future<void> _showMonth(int index) async {
+  Future<void> _returnToToday() async {
     if (!_pages.hasClients) return;
+    final today = CalendarMonth.fromDate(widget.today).index;
     final current = _pages.page ?? _pages.initialPage.toDouble();
-    if ((current - index).abs() > 1.5) {
-      _pages.jumpToPage(index);
-    } else {
+    if ((current - today).abs() > 1.5) {
+      _pages.jumpToPage(today);
+    } else if (current != today) {
       await _pages.animateToPage(
-        index,
+        today,
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOutCubic,
       );
     }
-  }
-
-  Future<void> _returnToToday() async {
-    await _showMonth(CalendarMonth.fromDate(widget.today).index);
     if (!mounted) return;
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
     final cell = _todayCell.currentContext;
     if (cell == null || !cell.mounted) return;
+    final scroll = Scrollable.maybeOf(cell, axis: Axis.vertical);
     final renderObject = cell.findRenderObject();
-    if (renderObject == null) return;
-    await Scrollable.of(cell).position.ensureVisible(
+    if (scroll == null || renderObject == null) return;
+
+    await scroll.position.ensureVisible(
       renderObject,
       alignment: 0.7,
       duration: const Duration(milliseconds: 220),
@@ -68,16 +64,16 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
 
   @override
   Widget build(BuildContext context) {
-    final strings = AppLocalizations.of(context)!;
-    final panchanga = PanchangaSamples(strings);
+    final panchanga = PanchangaSamples(AppLocalizations.of(context)!);
     final scrollBehavior = ScrollConfiguration.of(context);
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final inset = narrow ? AppSpacing.sm : AppSpacing.md;
 
     return Scaffold(
-      backgroundColor: CalendarPaper.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 780),
+            constraints: const BoxConstraints(maxWidth: 640, maxHeight: 840),
             child: ScrollConfiguration(
               behavior: scrollBehavior.copyWith(
                 dragDevices: {
@@ -90,28 +86,19 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                 itemCount: CalendarMonth.count,
                 itemBuilder: (context, index) {
                   final month = CalendarMonth.fromIndex(index);
-                  return CustomScrollView(
-                    key: PageStorageKey(index),
-                    slivers: [
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                        sliver: SliverToBoxAdapter(
-                          child: CalendarMasthead(title: strings.appTitle),
+                  return Padding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, inset, inset),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _MonthHeader(
+                          date: month.date(1),
+                          narrow: narrow,
+                          onToday: _returnToToday,
                         ),
-                      ),
-                      SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        sliver: PinnedHeaderSliver(
-                          child: _MonthControls(
-                            month: month,
-                            onToday: _returnToToday,
-                          ),
-                        ),
-                      ),
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(6, 0, 6, 16),
-                        sliver: SliverToBoxAdapter(
+                        Expanded(
                           child: MonthGrid(
+                            key: ValueKey(month.index),
                             month: month,
                             today: widget.today,
                             todayCellKey: _todayCell,
@@ -119,8 +106,8 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                             onOpenDate: widget.onOpenDate,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   );
                 },
               ),
@@ -132,144 +119,69 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
   }
 }
 
-class _MonthControls extends StatelessWidget {
-  const _MonthControls({required this.month, required this.onToday});
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader({
+    required this.date,
+    required this.narrow,
+    required this.onToday,
+  });
 
-  final CalendarMonth month;
+  final DateTime date;
+  final bool narrow;
   final VoidCallback onToday;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: CalendarPaper.gold,
-        border: Border.symmetric(
-          vertical: BorderSide(color: CalendarPaper.rule),
-        ),
+    final theme = Theme.of(context);
+    final monthLabel = MaterialLocalizations.of(context).formatMonthYear(date);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
       ),
       child: Row(
         children: [
-          Expanded(child: _MonthHeading(month: month)),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 2, end: 2),
-            child: AppButton(
-              label: strings.today,
-              variant: AppButtonVariant.ghost,
-              size: AppButtonSize.medium,
-              onPressed: onToday,
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  strings.appTitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Semantics(
+                  container: true,
+                  header: true,
+                  label: monthLabel,
+                  excludeSemantics: true,
+                  child: Text(
+                    monthLabel,
+                    style: theme.textTheme.displayLarge?.copyWith(
+                      fontSize: narrow ? 25 : 32,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          AppButton(
+            label: strings.today,
+            size: AppButtonSize.medium,
+            variant: AppButtonVariant.secondary,
+            onPressed: onToday,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MonthHeading extends StatelessWidget {
-  const _MonthHeading({required this.month});
-
-  final CalendarMonth month;
-
-  @override
-  Widget build(BuildContext context) {
-    final dates = MaterialLocalizations.of(context);
-    final date = month.date(1);
-    final monthName = DateFormat.LLLL(
-      Localizations.localeOf(context).toString(),
-    ).format(date);
-
-    final english = DateFormat.MMMM('en').format(date).toUpperCase();
-
-    return Semantics(
-      container: true,
-      header: true,
-      label: dates.formatMonthYear(date),
-      excludeSemantics: true,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              flex: 5,
-              child: _MonthPlaque(
-                text: monthName,
-                color: CalendarPaper.blue,
-                fontSize: 19,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              flex: 4,
-              child: _MonthPlaque(
-                text: dates.formatYear(date),
-                color: CalendarPaper.red,
-                fontSize: 34,
-                condensed: true,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              flex: 4,
-              child: _MonthPlaque(
-                text: english,
-                color: CalendarPaper.violet,
-                fontSize: 20,
-                condensed: true,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MonthPlaque extends StatelessWidget {
-  const _MonthPlaque({
-    required this.text,
-    required this.color,
-    required this.fontSize,
-    this.condensed = false,
-  });
-
-  final String text;
-  final Color color;
-  final double fontSize;
-  final bool condensed;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        color: CalendarPaper.sheet,
-        fontFamily: condensed
-            ? CalendarPaper.condensedFont
-            : CalendarPaper.displayFont,
-        fontSize: fontSize,
-        height: 1.12,
-        fontWeight: FontWeight.w900,
-      ),
-    );
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: ColoredBox(
-        color: color,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (condensed)
-                FittedBox(fit: BoxFit.scaleDown, child: label)
-              else
-                label,
-            ],
-          ),
-        ),
       ),
     );
   }

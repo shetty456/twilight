@@ -107,20 +107,20 @@ void main() {
     expect(find.text('16:30–18:00'), findsNothing);
     expect(find.text('07:30–09:00'), findsNothing);
     expect(find.text(strings.sundayShort), findsOneWidget);
-    expect(find.text(strings.republicDay), findsOneWidget);
+    expect(find.text(strings.republicDay), findsNothing);
+    expect(find.byIcon(Icons.diamond), findsOneWidget);
     expect(find.byIcon(Icons.circle), findsOneWidget);
     expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
-    await tester.ensureVisible(find.text(strings.republicDay));
-    await tester.pumpAndSettle();
-    expect(
-      find.bySemanticsLabel(
-        RegExp(
-          '^${RegExp.escape(dates.formatFullDate(today))}, '
-          '${strings.today},.*${strings.panchangaSampleDay}',
-        ),
+    final republicDay = find.bySemanticsLabel(
+      RegExp(
+        '^${RegExp.escape(dates.formatFullDate(today))}, '
+        '${strings.today},.*${strings.republicDay}.*${strings.panchangaSampleDay}',
       ),
-      findsOneWidget,
     );
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    await tester.ensureVisible(republicDay);
+    await tester.pumpAndSettle();
+    expect(republicDay.hitTestable(), findsOneWidget);
   });
 
   testWidgets('weekdays run down the left and month controls stay in view', (
@@ -135,7 +135,15 @@ void main() {
     final context = tester.element(find.byType(MonthGrid));
     final strings = AppLocalizations.of(context)!;
     final dates = MaterialLocalizations.of(context);
-    for (final abbreviation in ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']) {
+    for (final abbreviation in [
+      'SUN',
+      'MON',
+      'TUE',
+      'WED',
+      'THU',
+      'FRI',
+      'SAT',
+    ]) {
       expect(find.text(abbreviation), findsOneWidget);
     }
     final sunday = tester.getCenter(find.text(strings.sundayShort));
@@ -161,14 +169,40 @@ void main() {
     final initialToday = tester.getCenter(today);
     await tester.drag(cell(1), const Offset(0, -600));
     await tester.pumpAndSettle();
-    final pinnedToday = tester.getCenter(today);
-    expect(pinnedToday.dy, lessThan(initialToday.dy));
+    expect(tester.getCenter(today), initialToday);
     expect(today.hitTestable(), findsOneWidget);
 
     await tester.tap(today);
     await tester.pumpAndSettle();
     expect(cell(19).hitTestable(), findsOneWidget);
   });
+
+  for (final size in [const Size(320, 568), const Size(390, 844)]) {
+    testWidgets('all dates fit without scrolling at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final month = DateTime(2027, 1);
+      await _pumpCalendar(tester, month);
+      final grid = find.byType(MonthGrid);
+      final dates = MaterialLocalizations.of(tester.element(grid));
+
+      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(tester.getBottomRight(grid).dy, lessThanOrEqualTo(size.height));
+      for (var day = 1; day <= 31; day++) {
+        final label = dates.formatFullDate(DateTime(2027, 1, day));
+        expect(
+          find
+              .bySemanticsLabel(RegExp('^${RegExp.escape(label)},'))
+              .hitTestable(),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
 
 Future<void> _pumpCalendar(WidgetTester tester, DateTime today) async {

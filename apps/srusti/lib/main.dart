@@ -8,12 +8,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks([
-      'Noto Sans Kannada',
-      'Noto Serif Kannada',
-    ], license);
-    final barlow = await rootBundle.loadString('assets/fonts/OFL-Barlow.txt');
-    yield LicenseEntryWithLineBreaks(['Barlow Condensed'], barlow);
+    yield LicenseEntryWithLineBreaks(['Noto Sans Kannada'], license);
   });
   runApp(const DinachariApp());
 }

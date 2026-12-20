@@ -31,7 +31,7 @@ fvm flutter test
 
 Run `fvm flutter test --platform chrome` to check the same calendar flow in the browser.
 
-Flutter generates localization code from `lib/l10n/app_kn.arb`. The app bundles Noto Serif Kannada for month headings, Noto Sans Kannada for controls and notes, and Barlow Condensed for the printed date numerals and English captions. [Noto font license](assets/fonts/OFL.txt) · [Barlow font license](assets/fonts/OFL-Barlow.txt).
+Flutter generates localization code from `lib/l10n/app_kn.arb`. The app uses bundled Noto Sans Kannada for Kannada text and the shared Google Sans Flex asset for Latin date numerals and English weekday abbreviations. [Noto font license](assets/fonts/OFL.txt).
 
 ## Calendar data
 

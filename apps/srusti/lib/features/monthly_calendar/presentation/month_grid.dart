@@ -1,13 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:ui/ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../panchanga/panchanga_samples.dart';
 import '../domain/calendar_month.dart';
-import 'calendar_paper.dart';
-
-const _edge = BorderSide(color: CalendarPaper.rule);
-const _grid = BorderSide(color: CalendarPaper.gridRule);
 
 class MonthGrid extends StatelessWidget {
   const MonthGrid({
@@ -28,6 +27,7 @@ class MonthGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final weekdays = [
       strings.sundayShort,
       strings.mondayShort,
@@ -38,65 +38,67 @@ class MonthGrid extends StatelessWidget {
       strings.saturdayShort,
     ];
     final englishWeekdays = DateFormat.E('en').dateSymbols.SHORTWEEKDAYS;
-    return Table(
-      columnWidths: const {0: FlexColumnWidth(0.63)},
-      defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
-      border: const TableBorder(
-        top: _edge,
-        left: _edge,
-        right: _edge,
-        bottom: _edge,
-        verticalInside: _grid,
-        horizontalInside: _grid,
-      ),
-      children: [
-        for (final (row, weekday) in weekdays.indexed)
-          TableRow(
-            children: [
-              _WeekdayLabel(
-                weekday: weekday,
-                english: englishWeekdays[row].toUpperCase(),
-                color: CalendarPaper.weekdays[row],
+    final minimumRowHeight = math.max(
+      48.0,
+      MediaQuery.textScalerOf(context).scale(44) + AppSpacing.sm,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fittedRowHeight =
+            constraints.maxHeight / CalendarMonth.daysPerWeek;
+        final rowHeight = math.max(minimumRowHeight, fittedRowHeight);
+        final grid = AppCard(
+          padding: EdgeInsets.zero,
+          child: Table(
+            columnWidths: const {0: FlexColumnWidth(0.96)},
+            border: TableBorder(
+              horizontalInside: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.55),
               ),
-              for (var week = 0; week < month.weeks; week++)
-                _cell(month.dayAt(weekdayRow: row, weekColumn: week)),
+              verticalInside: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.34),
+              ),
+            ),
+            children: [
+              for (final (row, weekday) in weekdays.indexed)
+                TableRow(
+                  children: [
+                    SizedBox(
+                      height: rowHeight,
+                      child: _WeekdayLabel(
+                        kannada: weekday,
+                        english: englishWeekdays[row].toUpperCase(),
+                        sunday: row == 0,
+                      ),
+                    ),
+                    for (var week = 0; week < month.weeks; week++)
+                      SizedBox(
+                        height: rowHeight,
+                        child: _cell(
+                          month.dayAt(weekdayRow: row, weekColumn: week),
+                          scheme,
+                        ),
+                      ),
+                  ],
+                ),
             ],
           ),
-      ],
+        );
+        // Short windows and larger type can scroll without shrinking the dates.
+        return rowHeight > fittedRowHeight
+            ? SingleChildScrollView(
+                key: PageStorageKey(month.index),
+                child: grid,
+              )
+            : grid;
+      },
     );
   }
 
-  Widget _cell(int day) {
+  Widget _cell(int day, ColorScheme scheme) {
     if (day < 1 || day > month.days) {
-      return const ColoredBox(
-        color: CalendarPaper.emptyCell,
-        child: SizedBox(
-          height: _DateCell.minimumHeight,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              Divider(
-                height: 1,
-                color: CalendarPaper.gridRule,
-                indent: 2,
-                endIndent: 2,
-              ),
-              Divider(
-                height: 1,
-                color: CalendarPaper.gridRule,
-                indent: 2,
-                endIndent: 2,
-              ),
-              Divider(
-                height: 1,
-                color: CalendarPaper.gridRule,
-                indent: 2,
-                endIndent: 2,
-              ),
-            ],
-          ),
-        ),
-      );
+      return ColoredBox(color: scheme.surfaceContainerLow);
     }
     final date = month.date(day);
     final isToday = DateUtils.isSameDay(date, today);
@@ -112,59 +114,58 @@ class MonthGrid extends StatelessWidget {
 
 class _WeekdayLabel extends StatelessWidget {
   const _WeekdayLabel({
-    required this.weekday,
+    required this.kannada,
     required this.english,
-    required this.color,
+    required this.sunday,
   });
 
-  final String weekday;
+  final String kannada;
   final String english;
-  final Color color;
+  final bool sunday;
 
   @override
   Widget build(BuildContext context) {
-    final title = Text(
-      weekday,
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        color: CalendarPaper.sheet,
-        fontFamily: CalendarPaper.displayFont,
-        fontSize: 20,
-        height: 1.25,
-        fontWeight: FontWeight.w900,
-      ),
-    );
-    final enlargeText = MediaQuery.textScalerOf(context).scale(10) > 14;
+    final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
-      color: color,
+      color: sunday
+          ? scheme.primaryContainer.withValues(alpha: 0.6)
+          : scheme.surfaceContainerLow,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
           children: [
             Semantics(
               header: true,
-              child: enlargeText
-                  ? title
-                  : FittedBox(fit: BoxFit.scaleDown, child: title),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 3),
-              child: Divider(height: 1, color: CalendarPaper.gold),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  kannada,
+                  style: TextStyle(
+                    color: sunday
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurface,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.45,
+                  ),
+                ),
+              ),
             ),
             ExcludeSemantics(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   english,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: CalendarPaper.sheet,
-                    fontFamily: CalendarPaper.condensedFont,
+                  style: TextStyle(
+                    color: sunday
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
+                    fontFamily: AppFonts.googleSansFlex,
                     fontSize: 10,
-                    fontWeight: FontWeight.w900,
-                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                    height: 1.25,
                   ),
                 ),
               ),
@@ -185,8 +186,6 @@ class _DateCell extends StatelessWidget {
     required this.onTap,
   });
 
-  static const minimumHeight = 86.0;
-
   final DateTime date;
   final bool isToday;
   final PanchangaDay panchanga;
@@ -196,26 +195,24 @@ class _DateCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
     final dates = MaterialLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final sunday = date.weekday == DateTime.sunday;
     final holiday = panchanga.observances.firstOrNull;
-    final tithi = panchanga.tithi;
-    final nakshatra = panchanga.nakshatra;
     final phase = panchanga.moonPhase;
-    final sunrise = panchanga.sunrise;
-    final sunset = panchanga.sunset;
     final label = [
       dates.formatFullDate(date),
       if (isToday) strings.today,
       if (holiday != null) '${strings.holiday}: $holiday',
       if (panchanga.isSample) strings.panchangaSampleDay,
-      if (tithi != null) '${strings.tithiLabel}: $tithi',
-      if (nakshatra != null) '${strings.nakshatraLabel}: $nakshatra',
-      if (sunrise != null) '${strings.sunrise}: $sunrise',
-      if (sunset != null) '${strings.sunset}: $sunset',
-      if (panchanga.paksha case final paksha?) paksha,
-      if (panchanga.yoga case final yoga?) '${strings.yoga}: $yoga',
-      if (panchanga.karana case final karana?) '${strings.karana}: $karana',
+      if (panchanga.tithi case final tithi?) '${strings.tithiLabel}: $tithi',
+      if (panchanga.nakshatra case final nakshatra?)
+        '${strings.nakshatraLabel}: $nakshatra',
     ].join(', ');
+    final numberColor = isToday
+        ? scheme.onPrimary
+        : sunday || holiday != null
+        ? scheme.primary
+        : scheme.onSurface;
 
     return Semantics(
       button: true,
@@ -223,168 +220,67 @@ class _DateCell extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
-        color: isToday
-            ? CalendarPaper.today
-            : sunday
-            ? CalendarPaper.sundayCell
-            : CalendarPaper.sheet,
-        child: Ink(
-          decoration: isToday
-              ? BoxDecoration(
-                  border: Border.all(color: CalendarPaper.todayRule),
-                )
-              : null,
-          child: InkWell(
-            // The printed date cell is the navigation target.
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: minimumHeight),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(3, 2, 2, 4),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final narrow = constraints.maxWidth < 45;
-                    final inlineTimes =
-                        !narrow &&
-                        MediaQuery.textScalerOf(context).scale(10) <= 13;
-                    final times = [
-                      if (sunrise != null) sunrise,
-                      if (sunset != null) sunset,
-                    ];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  dates.formatDecimal(date.day),
-                                  style: TextStyle(
-                                    color: sunday || holiday != null
-                                        ? CalendarPaper.red
-                                        : CalendarPaper.ink,
-                                    fontFamily: CalendarPaper.condensedFont,
-                                    fontSize: narrow
-                                        ? 34
-                                        : constraints.maxWidth >= 72
-                                        ? 46
-                                        : 39,
-                                    fontWeight: FontWeight.w900,
-                                    height: 0.98,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (inlineTimes && times.isNotEmpty) ...[
-                              const SizedBox(width: 2),
-                              Expanded(
-                                child: Text(
-                                  times.join('\n'),
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    color: CalendarPaper.blue,
-                                    fontSize: 6.8,
-                                    height: 1.2,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+        color: sunday ? scheme.surfaceContainerLowest : scheme.surface,
+        child: InkWell(
+          // The full day cell is the calendar-specific tap target.
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isToday ? scheme.primary : Colors.transparent,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 3,
+                      ),
+                      child: Text(
+                        dates.formatDecimal(date.day),
+                        style: TextStyle(
+                          color: numberColor,
+                          fontFamily: AppFonts.googleSansFlex,
+                          fontFamilyFallback: const ['NotoSansKannada'],
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          height: 1.1,
                         ),
-                        if (!inlineTimes && times.isNotEmpty)
-                          _CellCaption(
-                            times.join(' · '),
-                            color: CalendarPaper.blue,
-                          ),
-                        if (holiday != null)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                date.month == 12
-                                    ? Icons.park
-                                    : Icons.flag_rounded,
-                                size: 8,
-                                color: CalendarPaper.red,
-                              ),
-                              const SizedBox(width: 2),
-                              Expanded(
-                                child: _CellCaption(
-                                  holiday,
-                                  color: CalendarPaper.red,
-                                  bold: true,
-                                ),
-                              ),
-                            ],
-                          ),
-                        if (tithi != null)
-                          _CellCaption(
-                            '${strings.tithiLabel} · $tithi',
-                            bold: true,
-                          ),
-                        if (nakshatra != null)
-                          _CellCaption(
-                            '${strings.nakshatraLabel} · $nakshatra',
-                          ),
-                        if (panchanga.paksha case final paksha?)
-                          _CellCaption(paksha, color: CalendarPaper.violet),
-                        if ((panchanga.yoga, panchanga.karana) case (
-                          final yoga?,
-                          final karana?,
-                        ))
-                          _CellCaption(
-                            '${strings.yoga} $yoga · ${strings.karana} $karana',
-                            color: CalendarPaper.blue,
-                          ),
-                        if (phase != null)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Icon(
-                              phase == MoonPhase.amavasya
-                                  ? Icons.circle
-                                  : Icons.circle_outlined,
-                              size: 8,
-                              color: CalendarPaper.ink,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              SizedBox(
+                height: 9,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (holiday != null)
+                      Icon(Icons.diamond, size: 7, color: scheme.primary),
+                    if (holiday != null && phase != null)
+                      const SizedBox(width: AppSpacing.xs),
+                    if (phase != null)
+                      Icon(
+                        phase == MoonPhase.amavasya
+                            ? Icons.circle
+                            : Icons.circle_outlined,
+                        size: 7,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-class _CellCaption extends StatelessWidget {
-  const _CellCaption(
-    this.text, {
-    this.color = CalendarPaper.secondaryInk,
-    this.bold = false,
-  });
-
-  final String text;
-  final Color color;
-  final bool bold;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(
-      color: color,
-      fontSize: 7.2,
-      fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-      height: 1.28,
-    ),
-  );
 }
