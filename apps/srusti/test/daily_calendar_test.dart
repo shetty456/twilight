@@ -19,7 +19,10 @@ void main() {
     expect(find.text(strings.panchangaSampleNotice), findsOneWidget);
     expect(find.text(source.tithi!), findsOneWidget);
     expect(find.text(source.nakshatra!), findsOneWidget);
-    expect(find.text(strings.unavailable), findsNWidgets(10));
+    expect(find.text(source.paksha!), findsOneWidget);
+    expect(find.text(source.sunrise!), findsOneWidget);
+    expect(find.text(source.sunset!), findsOneWidget);
+    expect(find.text(strings.unavailable), findsNWidgets(5));
 
     await tester.tap(find.byTooltip(strings.nextDay));
     await tester.pumpAndSettle();
@@ -46,7 +49,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(strings.panchangaSampleNotice), findsOneWidget);
-    expect(find.text(strings.unavailable), findsNWidgets(10));
+    expect(find.text(strings.unavailable), findsNWidgets(5));
   });
 
   testWidgets('daily details fit a narrow screen with larger Kannada text', (

@@ -60,6 +60,14 @@ final class PanchangaSamples {
     _strings.sampleNakshatraRevati,
   ];
 
+  // Printed examples only, with no location or astronomical calculation.
+  static const _sampleTimes = [
+    ('06:21', '18:14'),
+    ('06:26', '18:19'),
+    ('06:23', '18:16'),
+    ('06:25', '18:17'),
+  ];
+
   bool hasSamplesInMonth(DateTime month) =>
       month.year == 2026 || month.year == 2027;
 
@@ -74,14 +82,24 @@ final class PanchangaSamples {
       _ => null,
     };
     final observance = _fixedObservance(date);
+    final (sunrise, sunset) = _sampleTimes[(day - 1) % _sampleTimes.length];
     return PanchangaDay(
       observances: [if (observance != null) observance],
+      paksha: day <= 15
+          ? _strings.sampleShuklaPaksha
+          : _strings.sampleKrishnaPaksha,
       tithi: switch (phase) {
         MoonPhase.amavasya => _strings.amavasya,
         MoonPhase.purnima => _strings.purnima,
         null => _tithis[(day - 1) % _tithis.length],
       },
       nakshatra: _nakshatras[(day - 1) % _nakshatras.length],
+      yoga: day.isOdd ? _strings.sampleYogaSiddhi : _strings.sampleYogaShubha,
+      karana: day.isOdd
+          ? _strings.sampleKaranaBava
+          : _strings.sampleKaranaBalava,
+      sunrise: sunrise,
+      sunset: sunset,
       moonPhase: phase,
       isSample: true,
     );
