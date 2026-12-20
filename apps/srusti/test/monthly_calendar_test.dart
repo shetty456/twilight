@@ -100,7 +100,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(table.children.length, 7);
     expect(table.children.every((row) => row.children.length == 7), isTrue);
-    expect(find.text(strings.panchangaSampleNotice), findsOneWidget);
+    expect(find.text(strings.panchangaSampleNotice), findsNothing);
+    expect(find.text(strings.printedNotesTitle), findsOneWidget);
     expect(find.text(strings.sundayShort), findsOneWidget);
     expect(find.text(strings.republicDay), findsOneWidget);
     await tester.ensureVisible(find.text(strings.republicDay));

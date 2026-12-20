@@ -20,7 +20,7 @@ Personal event management, an event creation screen, reminders and notifications
 ## Implementation plan
 
 1. Keep date selection and paging in Flutter widget state. Pass the selected civil date directly from the month screen to the day screen. Use the stable SDK pinned by the workspace `.fvmrc`.
-2. Share a single read-only source of local sample data across both views. Use the Kannada sample notice for illustrative lunar information, keep real fixed-date observances distinct, and show unavailable fields as `ಲಭ್ಯವಿಲ್ಲ`. Keep the calendar usable outside the sample date range.
+2. Share a single read-only source of local sample data across both views. Label illustrative lunar information in the monthly sidebar and daily Panchanga section, keep real fixed-date observances distinct, and show unavailable fields as `ಲಭ್ಯವಿಲ್ಲ`. Keep the calendar usable outside the sample date range.
 3. Refine layout, type, and navigation at phone widths before adding capabilities. Keep the monthly view dense and easy to scan, and the daily view white, spacious, and readable. Use the shared Material 3 controls and neutral surfaces from `packages/ui`.
 4. Keep Kannada copy in the ARB resources. Use bundled Noto Serif Kannada for printed month headings and Noto Sans Kannada for calendar details and controls.
 

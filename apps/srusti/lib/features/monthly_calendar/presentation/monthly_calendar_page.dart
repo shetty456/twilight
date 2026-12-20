@@ -105,7 +105,6 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                         sliver: PinnedHeaderSliver(
                           child: _MonthControls(
                             month: month,
-                            showSample: showSample,
                             onToday: _returnToToday,
                           ),
                         ),
@@ -141,14 +140,9 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
 }
 
 class _MonthControls extends StatelessWidget {
-  const _MonthControls({
-    required this.month,
-    required this.showSample,
-    required this.onToday,
-  });
+  const _MonthControls({required this.month, required this.onToday});
 
   final CalendarMonth month;
-  final bool showSample;
   final VoidCallback onToday;
 
   @override
@@ -161,37 +155,16 @@ class _MonthControls extends StatelessWidget {
           vertical: BorderSide(color: CalendarPaper.rule),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          _MonthHeading(month: month),
+          Expanded(child: _MonthHeading(month: month)),
           Padding(
-            padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
-            child: Wrap(
-              alignment: showSample
-                  ? WrapAlignment.spaceBetween
-                  : WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                if (showSample)
-                  Text(
-                    strings.panchangaSampleNotice,
-                    style: const TextStyle(
-                      color: CalendarPaper.ink,
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      height: 1.4,
-                    ),
-                  ),
-                AppButton(
-                  label: strings.today,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.medium,
-                  icon: Icons.today_outlined,
-                  onPressed: onToday,
-                ),
-              ],
+            padding: const EdgeInsetsDirectional.only(start: 2, end: 2),
+            child: AppButton(
+              label: strings.today,
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.medium,
+              onPressed: onToday,
             ),
           ),
         ],
