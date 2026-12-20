@@ -185,8 +185,8 @@ class _DateCell extends StatelessWidget {
 
   static const numberSize = 26.0;
   static const numberLineHeight = 1.1;
-  static const _captionSize = 9.0;
-  static const _captionLineHeight = 1.25;
+  static const _captionSize = 7.0;
+  static const _captionLineHeight = 1.15;
 
   static double captionHeight(TextScaler scaler) =>
       (scaler.scale(_captionSize) * _captionLineHeight * 2).ceilToDouble() + 1;
@@ -209,11 +209,18 @@ class _DateCell extends StatelessWidget {
       MoonPhase.purnima => strings.purnima,
       null => null,
     };
+    final phaseIcon = switch (panchanga.moonPhase) {
+      MoonPhase.amavasya => Icons.circle,
+      MoonPhase.purnima => Icons.circle_outlined,
+      null => null,
+    };
     final captions = [
       for (final observance in observances)
-        (label: observance, color: scheme.primary),
+        (label: observance, color: scheme.primary, icon: null),
       if (phaseLabel != null)
-        (label: phaseLabel, color: scheme.onSurfaceVariant),
+        (label: phaseLabel, color: scheme.onSurfaceVariant, icon: phaseIcon)
+      else if (!hasHoliday && panchanga.tithi != null)
+        (label: panchanga.tithi!, color: scheme.onSurfaceVariant, icon: null),
     ].take(2).toList();
     final label = [
       dates.formatFullDate(date),
@@ -255,7 +262,7 @@ class _DateCell extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 5,
-                        vertical: 3,
+                        vertical: 2,
                       ),
                       child: Text(
                         dates.formatDecimal(date.day),
@@ -280,17 +287,31 @@ class _DateCell extends StatelessWidget {
                   child: Column(
                     children: [
                       for (final caption in captions)
-                        Text(
-                          caption.label,
-                          textAlign: TextAlign.center,
-                          maxLines: captions.length == 1 ? 2 : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: caption.color,
-                            fontSize: _captionSize,
-                            height: _captionLineHeight,
-                            fontWeight: FontWeight.w600,
-                          ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (caption.icon case final icon?) ...[
+                              Icon(icon, size: 6, color: caption.color),
+                              const SizedBox(width: 2),
+                            ],
+                            Flexible(
+                              child: Text(
+                                caption.label,
+                                textAlign: TextAlign.center,
+                                maxLines: captions.length == 1 ? 2 : 1,
+                                overflow: TextOverflow.ellipsis,
+                                textHeightBehavior: const TextHeightBehavior(
+                                  applyHeightToLastDescent: false,
+                                ),
+                                style: TextStyle(
+                                  color: caption.color,
+                                  fontSize: _captionSize,
+                                  height: _captionLineHeight,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                     ],
                   ),
