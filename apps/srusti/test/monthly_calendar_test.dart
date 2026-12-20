@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/intl.dart';
 import 'package:srusti/app/dinachari_app.dart';
 import 'package:srusti/features/monthly_calendar/domain/calendar_month.dart';
 import 'package:srusti/features/monthly_calendar/presentation/month_grid.dart';
-import 'package:srusti/features/monthly_calendar/presentation/month_picker.dart';
 import 'package:srusti/l10n/generated/app_localizations.dart';
 
 void main() {
@@ -31,9 +29,7 @@ void main() {
     },
   );
 
-  testWidgets('moves between months by arrow, swipe, picker and Today', (
-    tester,
-  ) async {
+  testWidgets('moves between months by arrow, swipe and Today', (tester) async {
     final today = DateTime(2026, 12, 19);
     await _pumpCalendar(tester, today);
     final context = tester.element(find.byType(MonthGrid));
@@ -54,21 +50,18 @@ void main() {
 
     await tester.tap(heading(today));
     await tester.pumpAndSettle();
-    final picker = find.byType(MonthPicker);
-    expect(picker, findsOneWidget);
-    await tester.tap(find.byTooltip(strings.nextYear));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(heading(today), findsOneWidget);
+
+    await tester.fling(heading(today), const Offset(-420, 0), 900);
     await tester.pumpAndSettle();
-    final may = find.descendant(
-      of: picker,
-      matching: find.text(DateFormat.LLLL('kn').format(DateTime(2027, 5))),
+    expect(heading(DateTime(2027)), findsOneWidget);
+    final januaryTable = tester.widget<Table>(find.byType(Table));
+    expect(januaryTable.children.length, 7);
+    expect(
+      januaryTable.children.every((row) => row.children.length == 7),
+      isTrue,
     );
-    await tester.ensureVisible(may);
-    await tester.tap(may);
-    await tester.pumpAndSettle();
-    expect(heading(DateTime(2027, 5)), findsOneWidget);
-    final mayTable = tester.widget<Table>(find.byType(Table));
-    expect(mayTable.children.length, 7);
-    expect(mayTable.children.every((row) => row.children.length == 7), isTrue);
 
     await tester.tap(find.text(strings.today));
     await tester.pumpAndSettle();

@@ -8,7 +8,7 @@ Perfect the visual experience of reading a Kannada calendar and moving between a
 
 The app has two screens.
 
-1. The monthly home screen uses Kannada weekday labels down the left, Sunday first, with weeks advancing to the right. Support swipes, previous and next month controls, month selection, Today, and tapping a date.
+1. The monthly home screen uses Kannada weekday labels down the left, Sunday first, with weeks advancing to the right. Support swipes, previous and next month controls, Today, and tapping a date.
 2. The daily screen opens on the selected Gregorian date and shows its Kannada weekday, relevant observances, and Panchanga details. Support swipes, previous and next day controls, and returning to the month grid.
 
 The MVP includes Gregorian date calculations, static local demonstration data, responsive mobile layouts, and bundled Kannada typography. Target Android first, keep iOS compatibility, and use the web preview for development.
@@ -27,6 +27,6 @@ Personal event management, an event creation screen, reminders and notifications
 ## Testing requirements
 
 - Run `fvm flutter analyze` and `fvm flutter test` from `apps/srusti` after calendar changes.
-- Cover Gregorian month lengths, leap years, month and year boundaries, month selection, Today, and navigation between the month and selected day.
+- Cover Gregorian month lengths, leap years, paging across month and year boundaries, Today, and navigation between the month and selected day.
 - Check the date, weekday, and previous and next day navigation. Verify that both screens agree on the sample data, that the sample notice is visible where appropriate, and that missing values remain unavailable.
 - Check narrow mobile widths and enlarged Kannada text. Use the Chrome preview to verify type rendering, control visibility, and the transition between the two screens.

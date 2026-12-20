@@ -8,7 +8,6 @@ import '../../panchanga/panchanga_samples.dart';
 import '../domain/calendar_month.dart';
 import 'calendar_paper.dart';
 import 'month_grid.dart';
-import 'month_picker.dart';
 
 class MonthlyCalendarPage extends StatefulWidget {
   const MonthlyCalendarPage({
@@ -67,14 +66,6 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
     );
   }
 
-  Future<void> _chooseMonth(BuildContext context, CalendarMonth current) async {
-    final month = await AppBottomSheet.show<CalendarMonth>(
-      context,
-      builder: (context) => MonthPicker(selected: current),
-    );
-    if (mounted && month != null) _showMonth(month.index);
-  }
-
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context)!;
@@ -115,7 +106,6 @@ class _MonthlyCalendarPageState extends State<MonthlyCalendarPage> {
                           child: _MonthControls(
                             month: month,
                             showSample: showSample,
-                            onPick: () => _chooseMonth(context, month),
                             onPrevious: index > 0
                                 ? () => _showMonth(index - 1)
                                 : null,
@@ -160,7 +150,6 @@ class _MonthControls extends StatelessWidget {
   const _MonthControls({
     required this.month,
     required this.showSample,
-    required this.onPick,
     required this.onPrevious,
     required this.onNext,
     required this.onToday,
@@ -168,7 +157,6 @@ class _MonthControls extends StatelessWidget {
 
   final CalendarMonth month;
   final bool showSample;
-  final VoidCallback onPick;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
   final VoidCallback onToday;
@@ -186,12 +174,7 @@ class _MonthControls extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _MonthHeading(
-            month: month,
-            onPick: onPick,
-            onPrevious: onPrevious,
-            onNext: onNext,
-          ),
+          _MonthHeading(month: month, onPrevious: onPrevious, onNext: onNext),
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
             child: Wrap(
@@ -230,13 +213,11 @@ class _MonthControls extends StatelessWidget {
 class _MonthHeading extends StatelessWidget {
   const _MonthHeading({
     required this.month,
-    required this.onPick,
     required this.onPrevious,
     required this.onNext,
   });
 
   final CalendarMonth month;
-  final VoidCallback onPick;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
 
@@ -262,59 +243,44 @@ class _MonthHeading extends StatelessWidget {
             size: 48,
           ),
           Expanded(
-            child: Tooltip(
-              message: strings.chooseMonth,
-              excludeFromSemantics: true,
-              child: Semantics(
-                container: true,
-                header: true,
-                button: true,
-                label: dates.formatMonthYear(date),
-                hint: strings.chooseMonth,
-                onTap: onPick,
-                excludeSemantics: true,
-                child: Material(
-                  type: MaterialType.transparency,
-                  // The printed month and year plaques are one picker target.
-                  child: InkWell(
-                    onTap: onPick,
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 5,
-                            child: _MonthPlaque(
-                              text: monthName,
-                              color: CalendarPaper.blue,
-                              fontSize: 19,
-                              showArrow: true,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          Expanded(
-                            flex: 4,
-                            child: _MonthPlaque(
-                              text: dates.formatYear(date),
-                              color: CalendarPaper.red,
-                              fontSize: 34,
-                              condensed: true,
-                            ),
-                          ),
-                          const SizedBox(width: 2),
-                          Expanded(
-                            flex: 4,
-                            child: _MonthPlaque(
-                              text: english,
-                              color: CalendarPaper.violet,
-                              fontSize: 20,
-                              condensed: true,
-                            ),
-                          ),
-                        ],
+            child: Semantics(
+              container: true,
+              header: true,
+              label: dates.formatMonthYear(date),
+              excludeSemantics: true,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: _MonthPlaque(
+                        text: monthName,
+                        color: CalendarPaper.blue,
+                        fontSize: 19,
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 2),
+                    Expanded(
+                      flex: 4,
+                      child: _MonthPlaque(
+                        text: dates.formatYear(date),
+                        color: CalendarPaper.red,
+                        fontSize: 34,
+                        condensed: true,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Expanded(
+                      flex: 4,
+                      child: _MonthPlaque(
+                        text: english,
+                        color: CalendarPaper.violet,
+                        fontSize: 20,
+                        condensed: true,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -337,14 +303,12 @@ class _MonthPlaque extends StatelessWidget {
     required this.color,
     required this.fontSize,
     this.condensed = false,
-    this.showArrow = false,
   });
 
   final String text;
   final Color color;
   final double fontSize;
   final bool condensed;
-  final bool showArrow;
 
   @override
   Widget build(BuildContext context) {
@@ -363,7 +327,7 @@ class _MonthPlaque extends StatelessWidget {
     );
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 48),
-      child: Ink(
+      child: ColoredBox(
         color: color,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
@@ -375,12 +339,6 @@ class _MonthPlaque extends StatelessWidget {
                 FittedBox(fit: BoxFit.scaleDown, child: label)
               else
                 label,
-              if (showArrow)
-                const Icon(
-                  Icons.arrow_drop_down,
-                  size: 13,
-                  color: CalendarPaper.sheet,
-                ),
             ],
           ),
         ),
