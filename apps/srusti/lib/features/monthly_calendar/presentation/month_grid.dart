@@ -37,7 +37,7 @@ class MonthGrid extends StatelessWidget {
       strings.fridayShort,
       strings.saturdayShort,
     ];
-    final englishWeekdays = DateFormat.EEEE('en').dateSymbols.WEEKDAYS;
+    final englishWeekdays = DateFormat.E('en').dateSymbols.SHORTWEEKDAYS;
     return Table(
       columnWidths: const {0: FlexColumnWidth(0.63)},
       defaultVerticalAlignment: TableCellVerticalAlignment.intrinsicHeight,

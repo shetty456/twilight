@@ -135,6 +135,9 @@ void main() {
     final context = tester.element(find.byType(MonthGrid));
     final strings = AppLocalizations.of(context)!;
     final dates = MaterialLocalizations.of(context);
+    for (final abbreviation in ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']) {
+      expect(find.text(abbreviation), findsOneWidget);
+    }
     final sunday = tester.getCenter(find.text(strings.sundayShort));
     final monday = tester.getCenter(find.text(strings.mondayShort));
     expect(sunday.dx, closeTo(monday.dx, 0.01));
