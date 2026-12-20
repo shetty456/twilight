@@ -26,6 +26,7 @@ flutter:
   generate: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/fonts/OFL-Barlow.txt
   fonts:
     - family: NotoSansKannada
       fonts:
@@ -33,3 +34,7 @@ flutter:
     - family: NotoSerifKannada
       fonts:
         - asset: assets/fonts/NotoSerifKannada.ttf
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-Black.ttf
+          weight: 900

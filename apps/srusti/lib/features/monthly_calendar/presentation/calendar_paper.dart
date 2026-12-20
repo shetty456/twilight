@@ -1,21 +1,33 @@
 import 'package:flutter/material.dart';
 
 abstract final class CalendarPaper {
-  static const background = Color(0xFFF7EEDC);
-  static const sheet = Color(0xFFFFFBF0);
-  static const emptyCell = Color(0xFFEFE1C5);
-  static const sundayCell = Color(0xFFFAEBE0);
-  static const gold = Color(0xFFEDC66F);
-  static const weekday = Color(0xFFF1D58E);
-  static const ink = Color(0xFF271812);
-  static const secondaryInk = Color(0xFF684735);
-  static const maroon = Color(0xFF751E22);
-  static const red = Color(0xFFAA241F);
-  static const rule = Color(0xFF9E7354);
-  static const gridRule = Color(0xFFC7A680);
-  static const today = Color(0xFFF9DA89);
-  static const todayRule = Color(0xFF9B5316);
+  static const background = Color(0xFFFDFBF1);
+  static const sheet = Color(0xFFFFFFFA);
+  static const emptyCell = Color(0xFFF4FCFD);
+  static const sundayCell = Color(0xFFFFF8F5);
+  static const gold = Color(0xFFFFDC23);
+  static const sidebar = Color(0xFFFFEE8B);
+  static const ink = Color(0xFF292266);
+  static const secondaryInk = Color(0xFF185578);
+  static const blue = Color(0xFF086C9F);
+  static const violet = Color(0xFF822467);
+  static const red = Color(0xFFC32630);
+  static const rule = Color(0xFFD6A82D);
+  static const gridRule = Color(0xFF50AFC5);
+  static const today = Color(0xFFFFF2B5);
+  static const todayRule = Color(0xFFBD6418);
   static const displayFont = 'NotoSerifKannada';
+  static const condensedFont = 'BarlowCondensed';
+
+  static const weekdays = [
+    Color(0xFFBD2930),
+    Color(0xFF037A9E),
+    Color(0xFF9D2466),
+    Color(0xFF245188),
+    Color(0xFFA34813),
+    Color(0xFF167143),
+    Color(0xFF9E2F34),
+  ];
 }
 
 class CalendarMasthead extends StatelessWidget {
@@ -27,51 +39,23 @@ class CalendarMasthead extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: CalendarPaper.maroon,
-        border: Border.symmetric(
-          horizontal: BorderSide(color: CalendarPaper.gold, width: 2),
-        ),
+        color: CalendarPaper.blue,
+        border: Border(bottom: BorderSide(color: CalendarPaper.gold, width: 2)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            const Expanded(child: _MastheadRules()),
-            Expanded(
-              flex: 3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: CalendarPaper.sheet,
-                    fontFamily: CalendarPaper.displayFont,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ),
-            const Expanded(child: _MastheadRules()),
-          ],
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: CalendarPaper.sheet,
+            fontFamily: CalendarPaper.displayFont,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            height: 1.35,
+          ),
         ),
       ),
     );
   }
-}
-
-class _MastheadRules extends StatelessWidget {
-  const _MastheadRules();
-
-  @override
-  Widget build(BuildContext context) => const Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Divider(height: 1, color: CalendarPaper.gold),
-      SizedBox(height: 3),
-      Divider(height: 1, color: CalendarPaper.gold),
-    ],
-  );
 }

@@ -45,7 +45,7 @@ class _MonthPickerState extends State<MonthPicker> {
                 textAlign: TextAlign.center,
                 style: Theme.of(
                   context,
-                ).textTheme.titleLarge?.copyWith(color: CalendarPaper.maroon),
+                ).textTheme.titleLarge?.copyWith(color: CalendarPaper.ink),
               ),
             ),
             AppIconButton(

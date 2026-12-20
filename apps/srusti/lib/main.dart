@@ -12,6 +12,8 @@ void main() {
       'Noto Sans Kannada',
       'Noto Serif Kannada',
     ], license);
+    final barlow = await rootBundle.loadString('assets/fonts/OFL-Barlow.txt');
+    yield LicenseEntryWithLineBreaks(['Barlow Condensed'], barlow);
   });
   runApp(const DinachariApp());
 }

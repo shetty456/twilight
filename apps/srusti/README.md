@@ -31,10 +31,10 @@ fvm flutter test
 
 Run `fvm flutter test --platform chrome` to check the same calendar flow in the browser.
 
-Flutter generates localization code from `lib/l10n/app_kn.arb`. Noto Serif Kannada gives the month heading and masthead a printed look. Noto Sans Kannada handles controls and the compact calendar entries. Both fonts are bundled for offline use. [Noto Kannada fonts](https://github.com/notofonts/kannada) · [SIL Open Font License](assets/fonts/OFL.txt).
+Flutter generates localization code from `lib/l10n/app_kn.arb`. The app bundles Noto Serif Kannada for month headings, Noto Sans Kannada for controls and notes, and Barlow Condensed for the printed date numerals and English captions. [Noto font license](assets/fonts/OFL.txt) · [Barlow font license](assets/fonts/OFL-Barlow.txt).
 
 ## Calendar data
 
-The month grid works offline and uses Gregorian dates. For 2026 and 2027, the Kannada sample notice marks the illustrative tithi, nakshatra, and lunar phase labels. They do not describe actual lunar dates. Sources for the selected fixed-date observances include [India Post](https://www.indiapost.gov.in/holidays-list), the [Indian Institute of Remote Sensing](https://www.iirs.gov.in/holidaycalender/), and [Karnataka central offices](https://gstkarnataka.gov.in/media/pdf/notifications/public-notices/2025-12-31_Holiday_List_for_the_year_2026_20251231_120602.pdf#page=2).
+The month grid works offline and uses Gregorian dates. For 2026 and 2027, the Kannada sample notice marks the illustrative Panchanga entries, lunar phases, and sunrise and sunset times. Sources for the selected fixed-date observances include [India Post](https://www.indiapost.gov.in/holidays-list), the [Indian Institute of Remote Sensing](https://www.iirs.gov.in/holidaycalender/), and [Karnataka central offices](https://gstkarnataka.gov.in/media/pdf/notifications/public-notices/2025-12-31_Holiday_List_for_the_year_2026_20251231_120602.pdf#page=2).
 
 Both views share the same local sample data. The daily screen shows `ಲಭ್ಯವಿಲ್ಲ` for missing details. See the [MVP scope, implementation plan, and testing requirements](AGENTS.md).

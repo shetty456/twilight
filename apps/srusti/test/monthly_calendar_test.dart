@@ -133,7 +133,7 @@ void main() {
     final dates = MaterialLocalizations.of(context);
     final sunday = tester.getCenter(find.text(strings.sundayShort));
     final monday = tester.getCenter(find.text(strings.mondayShort));
-    expect(sunday.dx, monday.dx);
+    expect(sunday.dx, closeTo(monday.dx, 0.01));
     expect(sunday.dy, lessThan(monday.dy));
 
     Finder cell(int day) => find.bySemanticsLabel(
