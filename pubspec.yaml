@@ -14,6 +14,7 @@ workspace:
   - packages/network
   - packages/ui
   - packages/audio
+  - packages/crash_reporting
   - packages/analytics
   - packages/ads
   - packages/storage
