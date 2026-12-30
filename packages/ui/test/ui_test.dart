@@ -228,6 +228,26 @@ void main() {
     expect(secondary.height, 56);
   });
 
+  testWidgets('shared auth choice can hide the phone option and its message', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: AppAuthMethodScreen(
+          icon: Icon(Icons.spa),
+          title: 'Welcome',
+          subtitle: 'Choose how to continue.',
+          showPhoneSignIn: false,
+          phoneUnavailableMessage: 'Phone sign-in is unavailable.',
+        ),
+      ),
+    );
+
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-sign-in-choice')), findsNothing);
+    expect(find.text('Phone sign-in is unavailable.'), findsNothing);
+  });
+
   testWidgets('shared settings section groups rows and handles actions', (
     tester,
   ) async {

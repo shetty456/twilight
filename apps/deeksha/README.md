@@ -30,8 +30,10 @@ certificate SHA-1 for the build being tested. See
 [Google sign-in integration](docs/google-sign-in.md) for the full Android, iOS,
 and backend setup.
 
-The phone and OTP screens remain in the code for future use. To show them for
-testing, run with `--dart-define=DEEKSHA_GOOGLE_AUTH_ENABLED=false`.
+Phone and OTP sign-in appear only in debug builds with
+`APP_ENV=development`, including `make run APP=deeksha` and
+`make build-apk-debug APP=deeksha`. Release APK and AAB builds show only
+Google sign-in.
 
 ## Backend contract
 
@@ -82,3 +84,61 @@ the key. The bundle is written to
 re-signs installs with its app signing certificate, so register that
 certificate's SHA-1 for `com.twilight.deeksha` in the Android Google OAuth
 client before testing Google sign-in through Play.
+
+## Mixpanel on Android
+
+1. Create a Deeksha project in Mixpanel and copy its **Project Token** from
+   **Settings → Project Settings**. Save it in `apps/deeksha/.env`, which Git
+   ignores. Keep only public build configuration in this file because Flutter
+   can embed its values in the app. Deeksha's Mixpanel project is hosted in
+   the EU, so use these settings.
+
+   ```dotenv
+   DEEKSHA_MIXPANEL_PROJECT_TOKEN=YOUR_PROJECT_TOKEN
+   DEEKSHA_MIXPANEL_SERVER_URL=https://api-eu.mixpanel.com
+   ```
+
+   If you use a separate test project, match its data residency. Use
+   `https://api-in.mixpanel.com` for India or omit the server URL for the
+   US SDK default.
+2. Connect an Android device and run `make run APP=deeksha` from the repository
+   root. The Makefile loads `apps/deeksha/.env` automatically. If you invoke
+   Flutter directly from this directory, pass the file explicitly.
+
+   ```sh
+   fvm flutter run -d ANDROID_DEVICE_ID --dart-define-from-file=.env
+   ```
+3. Launch the app, sign in with Google, and play an episode. Look for
+   `app_opened`, `login_completed`, `play_started`, and
+   `listen_time_recorded` in Mixpanel after the SDK uploads them.
+4. Run `make build-apk-debug APP=deeksha` for a debug APK or
+   `make build-aab APP=deeksha` for a release bundle. Both load the same file.
+   Use the production project's token for the release bundle if you tested
+   with a separate Mixpanel project.
+
+Mixpanel stays off in web builds and when the project token is omitted.
+
+| Event | Trigger |
+| --- | --- |
+| `app_opened` | App process starts |
+| `login_started`, `login_completed` | Google sign-in begins and succeeds, with `method=google` |
+| `home_page_visited` | Listener shell opens on Home or the listener switches back to the Home tab |
+| `series_detail_page_opened` | Series detail opens, with `series_id` |
+| `episode_play_clicked` | Listener explicitly requests playback of an episode |
+| `play_started` | Audio begins advancing, with `start_position_ms` and `start_reason` (`user` or `autoplay_next`) |
+| `play_completed` | Playback reaches the end of an episode |
+| `play_failed` | An episode fails to load or play, or autoplay cannot advance. Includes `stage`, `reason`, and `http_status` when available. |
+| `listen_time_recorded` | New measured listening time, sent about every 30 seconds and when playback pauses, changes episode, completes, or stops |
+
+Playback events include episode and series IDs. `play_started`,
+`play_completed`, and `listen_time_recorded` also share a
+`playback_session_id` for each episode play. A pause and resume keep the same
+ID. Phone and OTP sign-in are development-only and emit no login events.
+
+For total listen time, sum the `listen_time_ms` property on
+`listen_time_recorded` and divide by 60,000 for minutes. Use Mixpanel's unique
+users on the same event for unique listeners. Divide total minutes by unique
+listeners only when reporting average minutes per listener. The app identifies
+users with the stable Origin account ID when present in the session, without
+sending account contact details. Pauses, buffering, and seeked-over audio are
+excluded. A force-close can lose the most recent unreported interval.

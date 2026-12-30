@@ -27,6 +27,11 @@ typedef AudioPositionCallback =
     void Function(AudioQueueItem item, Duration position, Duration duration);
 typedef AudioItemCallback = void Function(AudioQueueItem item);
 
+enum AudioFailureStage { load, playback, autoplayNext }
+
+typedef AudioFailureCallback =
+    void Function(AudioQueueItem item, AudioFailureStage stage, Object error);
+
 /// Owns one player for the app lifetime. The queue continues when a route is closed.
 class BackgroundAudioQueue extends ChangeNotifier {
   BackgroundAudioQueue({
@@ -37,13 +42,17 @@ class BackgroundAudioQueue extends ChangeNotifier {
     this.onItemFinished,
     this.onQueueCompleted,
     this.onSeek,
+    this.onFailure,
   }) : _resolveUrl = resolveUrl,
        player = player ?? AudioPlayer() {
     _subscriptions.addAll([
       this.player.positionStream.listen((value) {
         position = value;
         final item = currentItem;
-        if (item != null && ready && playing && !buffering) {
+        if (item != null &&
+            ready &&
+            playing &&
+            processingState == ProcessingState.ready) {
           onPlaybackSample?.call(item, value, duration);
         }
         _notifyPosition();
@@ -69,7 +78,11 @@ class BackgroundAudioQueue extends ChangeNotifier {
       }),
       this.player.currentIndexStream.listen(_onPlayerIndex),
       this.player.errorStream.listen((error) {
-        this.error = error;
+        _reportFailure(
+          currentItem,
+          loading ? AudioFailureStage.load : AudioFailureStage.playback,
+          error,
+        );
         notifyListeners();
       }),
     ]);
@@ -93,6 +106,7 @@ class BackgroundAudioQueue extends ChangeNotifier {
   final AudioPositionCallback? onPosition, onPlaybackSample;
   final AudioItemCallback? onItemFinished, onQueueCompleted;
   final VoidCallback? onSeek;
+  final AudioFailureCallback? onFailure;
   final List<StreamSubscription<dynamic>> _subscriptions = [];
   Timer? _retryTimer;
   List<AudioQueueItem> _items = const [];
@@ -101,6 +115,7 @@ class BackgroundAudioQueue extends ChangeNotifier {
   int _generation = 0;
   bool _adding = false;
   int _lastPositionSecond = -1;
+  String? _reportedFailureItem;
 
   AudioQueueItem? currentItem;
   Duration position = Duration.zero;
@@ -145,6 +160,7 @@ class BackgroundAudioQueue extends ChangeNotifier {
     loading = true;
     ready = false;
     error = null;
+    _reportedFailureItem = null;
     notifyListeners();
     try {
       final source = await _sourceFor(currentItem!);
@@ -160,7 +176,7 @@ class BackgroundAudioQueue extends ChangeNotifier {
       unawaited(_prefetchNext(generation));
     } catch (caught) {
       if (generation != _generation) return;
-      error = caught;
+      _reportFailure(currentItem, AudioFailureStage.load, caught);
       loading = false;
       ready = false;
       notifyListeners();
@@ -204,7 +220,11 @@ class BackgroundAudioQueue extends ChangeNotifier {
       // Keep the current item playing; retry its successor without declaring
       // the active stream offline.
       if (processingState == ProcessingState.completed) {
-        error = caught;
+        _reportFailure(
+          _items[nextIndex],
+          AudioFailureStage.autoplayNext,
+          caught,
+        );
         notifyListeners();
       }
       _retryTimer?.cancel();
@@ -235,6 +255,7 @@ class BackgroundAudioQueue extends ChangeNotifier {
     duration = next.duration ?? Duration.zero;
     bufferedPosition = Duration.zero;
     error = null;
+    _reportedFailureItem = null;
     notifyListeners();
     unawaited(_prefetchNext(_generation));
   }
@@ -246,7 +267,17 @@ class BackgroundAudioQueue extends ChangeNotifier {
       return;
     }
     if (player.hasNext) {
-      await player.seekToNext();
+      final generation = _generation;
+      final next = _items[currentQueueIndex + 1];
+      try {
+        await player.seekToNext();
+      } catch (caught) {
+        if (generation != _generation) return;
+        _reportFailure(next, AudioFailureStage.autoplayNext, caught);
+        notifyListeners();
+        return;
+      }
+      if (generation != _generation) return;
       play();
     } else {
       await _prefetchNext(_generation);
@@ -262,14 +293,34 @@ class BackgroundAudioQueue extends ChangeNotifier {
 
   void play() {
     if (!ready) return;
+    final generation = _generation;
+    final item = currentItem;
     error = null;
+    _reportedFailureItem = null;
     notifyListeners();
     unawaited(
       player.play().catchError((Object caught) {
-        error = caught;
+        if (generation != _generation || currentItem?.id != item?.id) return;
+        _reportFailure(item, AudioFailureStage.playback, caught);
         notifyListeners();
       }),
     );
+  }
+
+  void _reportFailure(
+    AudioQueueItem? item,
+    AudioFailureStage stage,
+    Object caught,
+  ) {
+    error = caught;
+    // The native stream and a failed player call can describe the same failure.
+    if (item == null ||
+        caught is PlayerInterruptedException ||
+        _reportedFailureItem == item.id) {
+      return;
+    }
+    _reportedFailureItem = item.id;
+    onFailure?.call(item, stage, caught);
   }
 
   Future<void> pause() => player.pause();
@@ -320,7 +371,8 @@ class BackgroundAudioQueue extends ChangeNotifier {
       return;
     }
     if (processingState == ProcessingState.completed) {
-      await _prefetchNext(_generation);
+      _reportedFailureItem = null;
+      await _resumeAfterCompletion();
     } else {
       play();
     }

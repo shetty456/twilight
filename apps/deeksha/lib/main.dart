@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:analytics/analytics.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:crash_reporting/crash_reporting.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import 'app.dart';
+import 'config/product_config.dart';
 import 'config/providers.dart';
 
 Future<void> main() async {
@@ -27,10 +31,20 @@ Future<void> main() async {
   await audioSession.configure(const AudioSessionConfiguration.speech());
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(VelaSystemUi.style);
+  final analytics = await MixpanelAnalyticsService.initialize(
+    projectToken: ProductConfig.mixpanelProjectToken,
+    serverUrl: ProductConfig.mixpanelServerUrl.isEmpty
+        ? null
+        : ProductConfig.mixpanelServerUrl,
+  );
   runApp(
     ProviderScope(
-      overrides: buildProviderOverrides(),
+      overrides: [
+        ...buildProviderOverrides(),
+        analyticsServiceProvider.overrideWithValue(analytics),
+      ],
       child: const DeekshaApp(),
     ),
   );
+  unawaited(analytics.track(const AnalyticsEvent('app_opened')));
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +32,16 @@ class _SeriesPageState extends ConsumerState<SeriesPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(
+      ref
+          .read(analyticsServiceProvider)
+          .track(
+            AnalyticsEvent(
+              'series_detail_page_opened',
+              properties: {'series_id': series.id},
+            ),
+          ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final repository = ref.read(listenerLibraryProvider.notifier).repository;

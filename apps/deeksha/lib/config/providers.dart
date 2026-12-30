@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:analytics/analytics.dart';
 import 'package:auth/auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -67,6 +70,13 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
   final OriginPhoneAuthRepository _phoneRepository;
   final Ref _ref;
 
+  AnalyticsService get _analytics => _ref.read(analyticsServiceProvider);
+
+  Future<void> _identifyListener() async {
+    final id = await _repository.analyticsUserId();
+    if (id != null) await _analytics.identify(id);
+  }
+
   void _refreshStories() {
     _ref.invalidate(seriesProvider);
     _ref.invalidate(episodesProvider);
@@ -75,12 +85,28 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
 
   Future<void> restore() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(_phoneRepository.hasSession);
+    state = await AsyncValue.guard(() async {
+      final signedIn = await _phoneRepository.hasSession();
+      if (signedIn) await _identifyListener();
+      return signedIn;
+    });
   }
 
   Future<bool> signInWithGoogle() async {
+    const properties = {'method': 'google'};
+    unawaited(
+      _analytics.track(
+        const AnalyticsEvent('login_started', properties: properties),
+      ),
+    );
     final completed = await _repository.signIn();
     if (!completed) return false;
+    await _identifyListener();
+    unawaited(
+      _analytics.track(
+        const AnalyticsEvent('login_completed', properties: properties),
+      ),
+    );
     _refreshStories();
     _ref.invalidate(listenerLibraryProvider);
     _ref.invalidate(signedInProfileProvider);
@@ -98,6 +124,7 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
 
   Future<void> signOut() async {
     await _repository.signOut();
+    await _analytics.reset();
     _ref.invalidate(listenerLibraryProvider);
     _ref.invalidate(signedInProfileProvider);
     state = const AsyncData(false);

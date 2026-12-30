@@ -1,6 +1,13 @@
 import 'package:network/network.dart';
 
 abstract final class ProductConfig {
+  static const mixpanelProjectToken = String.fromEnvironment(
+    'DEEKSHA_MIXPANEL_PROJECT_TOKEN',
+  );
+  static const mixpanelServerUrl = String.fromEnvironment(
+    'DEEKSHA_MIXPANEL_SERVER_URL',
+  );
+
   static const googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
     defaultValue:

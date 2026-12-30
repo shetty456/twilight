@@ -19,6 +19,9 @@ if [[ ! $number =~ ^[1-9][0-9]*$ ]] || ((number > 2100000000)); then
   exit 1
 fi
 flags=("--dart-define=APP_VERSION_NAME=$name" "--dart-define=APP_BUILD_NUMBER=$number" "--dart-define=APP_GIT_REVISION=$revision")
+if [[ ${PWD##*/} == deeksha && -f .env ]]; then
+  flags+=("--dart-define-from-file=.env")
+fi
 if [[ $1 == build ]]; then
   flags+=("--build-name=$name" "--build-number=$number")
 fi

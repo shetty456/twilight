@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:analytics/analytics.dart';
 import 'package:auth/auth.dart';
 import 'package:core/core.dart';
 import 'package:deeksha/app.dart';
@@ -41,6 +42,22 @@ class _MemoryTokens implements AuthTokenStore {
   Future<void> clear() async => value = null;
 }
 
+class _Analytics extends NoOpAnalyticsService {
+  final calls = <Object>[];
+
+  @override
+  Future<void> track(AnalyticsEvent event) async => calls.add(event);
+
+  @override
+  Future<void> identify(
+    String userId, {
+    Map<String, Object> traits = const {},
+  }) async => calls.add(userId);
+}
+
+final _accessToken =
+    'header.${base64Url.encode(utf8.encode('{"user_id":42}'))}.signature';
+
 class _Google implements GoogleIdentityProvider {
   @override
   Future<GoogleIdentity?> authenticate() async => const GoogleIdentity(
@@ -78,7 +95,7 @@ class _Adapter implements HttpClientAdapter {
   ) async {
     if (options.path == 'auth/google/token/') {
       expect(options.data, {'id_token': 'google-id-token'});
-      return _json({'access': 'access-jwt', 'refresh': 'refresh-jwt'});
+      return _json({'access': _accessToken, 'refresh': 'refresh-jwt'});
     }
     if (options.path == 'stories/series/') return _json([]);
     throw StateError('Unexpected request: ${options.path}');
@@ -105,11 +122,13 @@ void main() {
       environment: AppEnvironment.development,
     );
     final tokens = _MemoryTokens();
+    final analytics = _Analytics();
     final dio = Dio(BaseOptions(baseUrl: config.baseUrl))
       ..httpClientAdapter = _Adapter();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          analyticsServiceProvider.overrideWithValue(analytics),
           apiConfigProvider.overrideWithValue(config),
           authTokenStoreProvider.overrideWithValue(tokens),
           dioClientProvider.overrideWithValue(
@@ -128,7 +147,25 @@ void main() {
     await tester.tap(find.text('Continue with Google'));
     await tester.pumpAndSettle();
     expect(find.byType(ListenerShell), findsOneWidget);
-    expect(tokens.value?.access, 'access-jwt');
+    expect(tokens.value?.access, _accessToken);
+    expect(analytics.calls, [
+      isA<AnalyticsEvent>()
+          .having((event) => event.name, 'name', 'login_started')
+          .having((event) => event.properties, 'properties', {
+            'method': 'google',
+          }),
+      '42',
+      isA<AnalyticsEvent>()
+          .having((event) => event.name, 'name', 'login_completed')
+          .having((event) => event.properties, 'properties', {
+            'method': 'google',
+          }),
+      isA<AnalyticsEvent>().having(
+        (event) => event.name,
+        'name',
+        'home_page_visited',
+      ),
+    ]);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
@@ -160,6 +197,28 @@ void main() {
     await tester.tap(find.text('Continue with phone'));
     await tester.pumpAndSettle();
     expect(find.byType(PhoneSignInPage), findsOneWidget);
+  });
+
+  testWidgets('production sign-in shows only Google', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiConfigProvider.overrideWithValue(
+            const ApiConfig(
+              baseUrl: 'https://api.example.com/api/v1/',
+              environment: AppEnvironment.production,
+            ),
+          ),
+          authTokenStoreProvider.overrideWithValue(_EmptyTokens()),
+        ],
+        child: const DeekshaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-sign-in-choice')), findsNothing);
+    expect(find.textContaining('SMS'), findsNothing);
   });
 
   for (final height in [568.0, 844.0]) {

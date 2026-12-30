@@ -13,6 +13,7 @@ class _FakePlayer extends AudioPlayer {
   final errors = StreamController<PlayerException>.broadcast();
   final sources = <AudioSource>[];
   int index = 0;
+  bool failPlayback = false;
 
   @override
   Stream<Duration> get positionStream => positions.stream;
@@ -62,6 +63,11 @@ class _FakePlayer extends AudioPlayer {
 
   @override
   Future<void> play() async {
+    if (failPlayback) {
+      final failure = PlayerException(1, 'Playback failed', index);
+      errors.add(failure);
+      throw failure;
+    }
     states.add(PlayerState(true, ProcessingState.ready));
   }
 
@@ -95,6 +101,31 @@ void main() {
     AudioQueueItem(id: 'one', title: 'First', album: 'A Story'),
     AudioQueueItem(id: 'two', title: 'Second', album: 'A Story'),
   ];
+
+  test(
+    'reports one failure per play attempt across both error paths',
+    () async {
+      final player = _FakePlayer()..failPlayback = true;
+      final failures = <(String, AudioFailureStage)>[];
+      final queue = BackgroundAudioQueue(
+        player: player,
+        resolveUrl: (item) async =>
+            Uri.parse('https://example.com/${item.id}.mp3'),
+        onFailure: (item, stage, _) => failures.add((item.id, stage)),
+      );
+      addTearDown(queue.dispose);
+      await queue.load(items, initialIndex: 0, autoplay: true);
+      await Future<void>.delayed(Duration.zero);
+      expect(failures, [('one', AudioFailureStage.playback)]);
+
+      queue.play();
+      await Future<void>.delayed(Duration.zero);
+      expect(failures, [
+        ('one', AudioFailureStage.playback),
+        ('one', AudioFailureStage.playback),
+      ]);
+    },
+  );
 
   test('queues the next item and exposes streamed buffer progress', () async {
     final player = _FakePlayer();

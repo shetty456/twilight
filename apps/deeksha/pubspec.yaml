@@ -33,6 +33,8 @@ dependencies:
     path: ../../packages/ui
   twilight_audio:
     path: ../../packages/audio
+  analytics:
+    path: ../../packages/analytics
   crash_reporting:
     path: ../../packages/crash_reporting
 

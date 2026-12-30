@@ -22,6 +22,7 @@ class AppAuthMethodScreen extends StatefulWidget {
     required this.subtitle,
     this.onGoogleTap,
     this.onPhoneTap,
+    this.showPhoneSignIn = true,
     this.phoneUnavailableMessage,
     this.legalPrefix,
     this.onTermsTap,
@@ -33,6 +34,9 @@ class AppAuthMethodScreen extends StatefulWidget {
   final String subtitle;
   final Future<void> Function()? onGoogleTap;
   final VoidCallback? onPhoneTap;
+
+  /// Whether to display the phone option and its availability text.
+  final bool showPhoneSignIn;
   final String? phoneUnavailableMessage;
   final String? legalPrefix;
   final VoidCallback? onTermsTap;
@@ -98,22 +102,24 @@ class _AppAuthMethodScreenState extends State<AppAuthMethodScreen> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ],
-        const SizedBox(height: 12),
-        AppButton(
-          key: const ValueKey('phone-sign-in-choice'),
-          onPressed: widget.onPhoneTap,
-          variant: AppButtonVariant.secondary,
-          icon: Icons.phone_outlined,
-          label: 'Continue with phone',
-          expanded: true,
-        ),
-        if (widget.phoneUnavailableMessage != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            widget.phoneUnavailableMessage!,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
+        if (widget.showPhoneSignIn) ...[
+          const SizedBox(height: 12),
+          AppButton(
+            key: const ValueKey('phone-sign-in-choice'),
+            onPressed: widget.onPhoneTap,
+            variant: AppButtonVariant.secondary,
+            icon: Icons.phone_outlined,
+            label: 'Continue with phone',
+            expanded: true,
           ),
+          if (widget.phoneUnavailableMessage != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              widget.phoneUnavailableMessage!,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
         ],
       ],
     ),

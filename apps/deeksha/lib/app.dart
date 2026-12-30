@@ -169,6 +169,8 @@ class _AuthGate extends ConsumerWidget {
               : Builder(
                   builder: (context) {
                     final config = ref.watch(apiConfigProvider);
+                    final phoneAvailable =
+                        kDebugMode && config.environment.isDevelopment;
                     final googleAvailable =
                         ProductConfig.googleAuthEnabled &&
                         ProductConfig.googleServerClientId.isNotEmpty &&
@@ -199,16 +201,14 @@ class _AuthGate extends ConsumerWidget {
                                   .signInWithGoogle();
                             }
                           : null,
-                      onPhoneTap: config.environment.isDevelopment
+                      showPhoneSignIn: phoneAvailable,
+                      onPhoneTap: phoneAvailable
                           ? () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => const PhoneSignInPage(),
                               ),
                             )
                           : null,
-                      phoneUnavailableMessage: config.environment.isDevelopment
-                          ? null
-                          : 'Phone sign-in will be available when SMS is ready.',
                     );
                   },
                 ),

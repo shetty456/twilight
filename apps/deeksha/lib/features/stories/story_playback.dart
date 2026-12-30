@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
+import 'package:core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:twilight_audio/twilight_audio.dart';
 import 'package:uuid/uuid.dart';
@@ -14,6 +16,7 @@ const _listenThresholdSeconds = 5;
 final storyPlaybackProvider = Provider<StoryPlaybackSession>((ref) {
   final session = StoryPlaybackSession(
     repository: ref.read(storiesRepositoryProvider),
+    analytics: ref.watch(analyticsServiceProvider),
     library: ref.watch(listenerLibraryProvider.notifier),
     resumePositionSeconds: ref
         .watch(listenerLibraryProvider.notifier)
@@ -27,6 +30,7 @@ class StoryPlaybackSession {
   StoryPlaybackSession({
     required this.repository,
     required this.library,
+    this.analytics = const NoOpAnalyticsService(),
     this.resumePositionSeconds,
     BackgroundAudioQueue? queue,
   }) {
@@ -37,7 +41,7 @@ class StoryPlaybackSession {
             final media = await repository.media(item.id);
             final url = media.audioUrl;
             if (url == null || url.isEmpty) {
-              throw StateError('Audio is being prepared for this episode.');
+              throw _AudioUnavailable();
             }
             return Uri.parse(url);
           },
@@ -46,12 +50,14 @@ class StoryPlaybackSession {
           onItemFinished: _onItemFinished,
           onQueueCompleted: _onItemFinished,
           onSeek: () => _lastSample = null,
+          onFailure: _onPlaybackFailure,
         );
     this.queue.addListener(_resetSampleWhenIdle);
   }
 
   final OriginStoriesRepository repository;
   final ListenerLibraryController library;
+  final AnalyticsService analytics;
   final double Function(String episodeId)? resumePositionSeconds;
   late final BackgroundAudioQueue queue;
   StorySeries? series;
@@ -101,9 +107,76 @@ class StoryPlaybackSession {
   (String, Duration, int)? _lastSample;
   bool _active = true;
   String? _completedEpisode;
+  _PlaybackMeasurement? _measurement;
+  String? _playbackSeriesId;
+  bool _autoAdvance = false;
 
   void _resetSampleWhenIdle() {
     if (!queue.playing || queue.buffering) _lastSample = null;
+    if (!queue.playing) _flushListenTime();
+  }
+
+  void _track(String name, Map<String, Object> properties) =>
+      unawaited(analytics.track(AnalyticsEvent(name, properties: properties)));
+
+  void _onPlaybackFailure(
+    AudioQueueItem item,
+    AudioFailureStage stage,
+    Object error,
+  ) {
+    final seriesId = _playbackSeriesId;
+    if (seriesId == null) return;
+    final measurement = _measurement;
+    final reason = switch (error) {
+      _AudioUnavailable() => 'audio_unavailable',
+      NetworkException(message: 'No internet connection') => 'offline',
+      NetworkException(message: 'Request timed out') => 'timeout',
+      NetworkException() => 'network_error',
+      _ => 'player_error',
+    };
+    _track('play_failed', {
+      'series_id': seriesId,
+      'episode_id': item.id,
+      'stage': switch (stage) {
+        AudioFailureStage.load => 'load',
+        AudioFailureStage.playback => 'playback',
+        AudioFailureStage.autoplayNext => 'autoplay_next',
+      },
+      'reason': reason,
+      if (error case NetworkException(statusCode: final int status))
+        'http_status': status,
+      if (measurement != null && measurement.episodeId == item.id)
+        'playback_session_id': measurement.properties['playback_session_id']!,
+    });
+  }
+
+  void _flushListenTime() {
+    final measurement = _measurement;
+    if (measurement == null || measurement.pendingMs == 0) return;
+    _track('listen_time_recorded', {
+      ...measurement.properties,
+      'listen_time_ms': measurement.pendingMs,
+    });
+    measurement.pendingMs = 0;
+  }
+
+  void _recordPlayback(String episodeId, int playedMs, Duration start) {
+    final seriesId = _playbackSeriesId;
+    if (seriesId == null) return;
+    var measurement = _measurement;
+    if (measurement == null || measurement.episodeId != episodeId) {
+      _flushListenTime();
+      measurement = _PlaybackMeasurement(seriesId, episodeId);
+      _measurement = measurement;
+      _track('play_started', {
+        ...measurement.properties,
+        'start_position_ms': start.inMilliseconds,
+        'start_reason': _autoAdvance ? 'autoplay_next' : 'user',
+      });
+      _autoAdvance = false;
+    }
+    measurement.pendingMs += playedMs;
+    if (measurement.pendingMs >= 30000) _flushListenTime();
   }
 
   void _measure(String id, Duration position) {
@@ -126,8 +199,10 @@ class StoryPlaybackSession {
     if (previous == null || previous.$1 != id) return;
     final elapsed = now - previous.$3;
     final advanced = (position - previous.$2).inMilliseconds;
-    if (advanced > 0 && advanced <= elapsed + 300) {
-      listen.playedMs += advanced < elapsed ? advanced : elapsed;
+    if (elapsed > 0 && advanced > 0 && advanced <= elapsed + 300) {
+      final playedMs = advanced < elapsed ? advanced : elapsed;
+      listen.playedMs += playedMs;
+      _recordPlayback(id, playedMs, previous.$2);
     }
     if (now - _lastListenCache >= 5000) {
       _lastListenCache = now;
@@ -181,6 +256,12 @@ class StoryPlaybackSession {
     List<StoryEpisode>? knownEpisodes,
     bool autoplay = false,
   }) async {
+    if (autoplay) {
+      _track('episode_play_clicked', {
+        'episode_id': episode.id,
+        'series_id': nextSeries.id,
+      });
+    }
     if (series?.id == nextSeries.id && queue.currentItem?.id == episode.id) {
       if (autoplay) queue.play();
       return;
@@ -213,6 +294,11 @@ class StoryPlaybackSession {
       milliseconds: ((resumePositionSeconds?.call(episode.id) ?? 0) * 1000)
           .round(),
     );
+    _flushListenTime();
+    _measurement = null;
+    _lastSample = null;
+    _autoAdvance = false;
+    _playbackSeriesId = nextSeries.id;
     await queue.load(
       [for (final item in episodes) _toQueueItem(nextSeries, item)],
       initialIndex: episodes.indexWhere((item) => item.id == episode.id),
@@ -268,6 +354,13 @@ class StoryPlaybackSession {
     final atEnd =
         queue.duration > Duration.zero &&
         queue.position >= queue.duration - const Duration(seconds: 3);
+    final measurement = _measurement;
+    if (measurement != null && measurement.episodeId == item.id) {
+      _flushListenTime();
+      if (atEnd) _track('play_completed', measurement.properties);
+      _measurement = null;
+      _autoAdvance = atEnd && queue.hasNext;
+    }
     if (atEnd) {
       if (_completedEpisode == item.id) return;
       _completedEpisode = item.id;
@@ -324,12 +417,30 @@ class StoryPlaybackSession {
 
   Future<void> pause() async {
     await queue.pause();
+    _flushListenTime();
     _cacheListens();
     _saveCurrent();
   }
 
+  void play() {
+    final story = series;
+    final episode = currentEpisode;
+    if (story != null && episode != null) {
+      _track('episode_play_clicked', {
+        'episode_id': episode.id,
+        'series_id': story.id,
+      });
+    }
+    _autoAdvance = false;
+    queue.play();
+  }
+
   Future<void> stop() async {
     _loadSerial++;
+    _flushListenTime();
+    _measurement = null;
+    _playbackSeriesId = null;
+    _autoAdvance = false;
     _saveCurrent();
     await queue.stop();
     series = null;
@@ -344,10 +455,28 @@ class StoryPlaybackSession {
 
   void dispose() {
     _loadSerial++;
+    _flushListenTime();
     _active = false;
     queue.removeListener(_resetSampleWhenIdle);
     queue.dispose();
   }
+}
+
+class _AudioUnavailable extends StateError {
+  _AudioUnavailable() : super('Audio is being prepared for this episode.');
+}
+
+class _PlaybackMeasurement {
+  _PlaybackMeasurement(String seriesId, this.episodeId)
+    : properties = {
+        'series_id': seriesId,
+        'episode_id': episodeId,
+        'playback_session_id': const Uuid().v4(),
+      };
+
+  final String episodeId;
+  final Map<String, Object> properties;
+  int pendingMs = 0;
 }
 
 class _ListenSession {

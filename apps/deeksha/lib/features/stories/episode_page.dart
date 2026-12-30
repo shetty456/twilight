@@ -113,7 +113,7 @@ class _EpisodePageState extends ConsumerState<EpisodePage>
       if (_playing) {
         await _session.pause();
       } else {
-        _queue.play();
+        _session.play();
       }
     } finally {
       if (mounted) setState(() => _busy = false);

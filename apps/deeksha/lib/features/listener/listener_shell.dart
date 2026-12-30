@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:analytics/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +37,26 @@ class _ListenerShellState extends ConsumerState<ListenerShell> {
   int _index = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _trackHomeVisit();
+  }
+
+  void _trackHomeVisit() {
+    unawaited(
+      ref
+          .read(analyticsServiceProvider)
+          .track(const AnalyticsEvent('home_page_visited')),
+    );
+  }
+
+  void _selectTab(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+    if (index == 0) _trackHomeVisit();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final playback = ref.watch(storyPlaybackProvider);
     final recent = ref
@@ -47,7 +70,7 @@ class _ListenerShellState extends ConsumerState<ListenerShell> {
         children: [
           const HomePage(),
           const SearchPage(),
-          ProfilePage(onExplore: () => setState(() => _index = 0)),
+          ProfilePage(onExplore: () => _selectTab(0)),
         ],
       ),
       bottomNavigationBar: Column(
@@ -140,7 +163,7 @@ class _ListenerShellState extends ConsumerState<ListenerShell> {
                                 } else if (playback.queue.playing) {
                                   await playback.pause();
                                 } else {
-                                  playback.queue.play();
+                                  playback.play();
                                 }
                               },
                               icon: Icon(
@@ -165,10 +188,7 @@ class _ListenerShellState extends ConsumerState<ListenerShell> {
               );
             },
           ),
-          _ListenerNavigationBar(
-            selectedIndex: _index,
-            onSelect: (index) => setState(() => _index = index),
-          ),
+          _ListenerNavigationBar(selectedIndex: _index, onSelect: _selectTab),
         ],
       ),
     );
