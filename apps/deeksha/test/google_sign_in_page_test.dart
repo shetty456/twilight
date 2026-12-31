@@ -52,7 +52,7 @@ class _Analytics extends NoOpAnalyticsService {
   Future<void> identify(
     String userId, {
     Map<String, Object> traits = const {},
-  }) async => calls.add(userId);
+  }) async => calls.add((userId, traits));
 }
 
 final _accessToken =
@@ -148,13 +148,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ListenerShell), findsOneWidget);
     expect(tokens.value?.access, _accessToken);
+    final profileUpdate = isA<(String, Map<String, Object>)>()
+        .having((call) => call.$1, 'user ID', '42')
+        .having((call) => call.$2, 'profile traits', {
+          'sign_in_method': 'google',
+          r'$name': 'Deeksha Listener',
+        });
     expect(analytics.calls, [
       isA<AnalyticsEvent>()
           .having((event) => event.name, 'name', 'login_started')
           .having((event) => event.properties, 'properties', {
             'method': 'google',
           }),
-      '42',
+      profileUpdate,
       isA<AnalyticsEvent>()
           .having((event) => event.name, 'name', 'login_completed')
           .having((event) => event.properties, 'properties', {
@@ -171,6 +177,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Deeksha Listener'), findsOneWidget);
     expect(find.text('listener@example.com'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ListenerShell)),
+    );
+    analytics.calls.clear();
+    await container.read(sessionProvider.notifier).restore();
+    await tester.pumpAndSettle();
+    expect(analytics.calls.first, profileUpdate);
   });
 
   testWidgets('logged-out app offers Google and phone sign-in', (tester) async {

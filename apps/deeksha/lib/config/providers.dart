@@ -73,8 +73,21 @@ class SessionController extends StateNotifier<AsyncValue<bool>> {
   AnalyticsService get _analytics => _ref.read(analyticsServiceProvider);
 
   Future<void> _identifyListener() async {
-    final id = await _repository.analyticsUserId();
-    if (id != null) await _analytics.identify(id);
+    try {
+      final profile = await _repository.signedInProfile();
+      final id = profile?.userId;
+      if (id == null) return;
+      final name = profile?.displayName?.trim();
+      await _analytics.identify(
+        id,
+        traits: {
+          if (profile?.email?.isNotEmpty ?? false) 'sign_in_method': 'google',
+          if (name != null && name.isNotEmpty) r'$name': name,
+        },
+      );
+    } on Exception {
+      // Analytics is optional for an already authenticated session.
+    }
   }
 
   void _refreshStories() {

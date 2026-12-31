@@ -66,6 +66,28 @@ void main() {
     );
   }, skip: kIsWeb);
 
+  test('identifies the account before setting profile properties', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+    final analytics = await MixpanelAnalyticsService.initialize(
+      projectToken: 'test-token',
+    );
+    await analytics.identify('42', traits: {
+      'sign_in_method': 'google',
+      r'$name': 'Deeksha Listener',
+    });
+    expect(calls.map((call) => call.method),
+        ['initialize', 'identify', 'set', 'set']);
+    expect(calls[1].arguments, {'distinctId': '42'});
+    expect(calls[2].arguments,
+        containsPair('properties', {'sign_in_method': 'google'}));
+    expect(calls[3].arguments,
+        containsPair('properties', {r'$name': 'Deeksha Listener'}));
+  }, skip: kIsWeb);
+
   test('skips Mixpanel on web even with a configured token', () async {
     final calls = <MethodCall>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

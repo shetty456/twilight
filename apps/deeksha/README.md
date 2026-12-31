@@ -140,5 +140,7 @@ For total listen time, sum the `listen_time_ms` property on
 users on the same event for unique listeners. Divide total minutes by unique
 listeners only when reporting average minutes per listener. The app identifies
 users with the stable Origin account ID when present in the session, without
-sending account contact details. Pauses, buffering, and seeked-over audio are
-excluded. A force-close can lose the most recent unreported interval.
+sending account contact details. On Google sign-in and session restore, it
+sets the Mixpanel user profile's sign-in method and display name when available.
+Pauses, buffering, and seeked-over audio are excluded. A force-close can lose
+the most recent unreported interval.

@@ -5,12 +5,14 @@ import 'package:network/network.dart';
 
 class SignedInProfile {
   const SignedInProfile({
+    this.userId,
     this.email,
     this.phone,
     this.displayName,
     this.photoUrl,
   });
 
+  final String? userId;
   final String? email;
   final String? phone;
   final String? displayName;
@@ -29,10 +31,10 @@ class OriginGoogleAuthRepository extends OriginGoogleAuthService {
 
   /// Reads an opaque account identifier from the stored Origin session for
   /// analytics attribution. Authentication remains the server's responsibility.
-  Future<String?> analyticsUserId() async {
+  String? _accountId(String token) {
     try {
-      final access = (await _tokens.read())?.access.split('.');
-      if (access == null || access.length != 3) return null;
+      final access = token.split('.');
+      if (access.length != 3) return null;
       final claims = jsonDecode(
         utf8.decode(base64Url.decode(base64Url.normalize(access[1]))),
       );
@@ -40,7 +42,7 @@ class OriginGoogleAuthRepository extends OriginGoogleAuthService {
       final id = claims['user_id'] ?? claims['sub'];
       if (id is int) return id.toString();
       return id is String && id.isNotEmpty && !id.contains('@') ? id : null;
-    } on Exception {
+    } on FormatException {
       return null;
     }
   }
@@ -49,6 +51,7 @@ class OriginGoogleAuthRepository extends OriginGoogleAuthService {
     final tokens = await _tokens.read();
     if (tokens == null) return null;
     return SignedInProfile(
+      userId: _accountId(tokens.access),
       email: tokens.email,
       phone: tokens.phone,
       displayName: tokens.displayName,
