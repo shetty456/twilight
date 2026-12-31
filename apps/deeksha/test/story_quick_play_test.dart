@@ -104,7 +104,9 @@ void main() {
       }
 
       await sample(first, const Duration(seconds: 5));
+      expect(session.hasHeardAudio, isFalse);
       await sample(first, const Duration(milliseconds: 5001));
+      expect(session.hasHeardAudio, isTrue);
       queue.onSeek!();
       await sample(first, const Duration(seconds: 119));
       await sample(first, const Duration(milliseconds: 119001));

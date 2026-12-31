@@ -87,16 +87,18 @@ client before testing Google sign-in through Play.
 
 ## Google Play in-app review
 
-In release builds, the first episode that reaches the end after at least 80%
-of its audio was heard makes the listener eligible. Deeksha requests the card
-on return to Home with playback stopped or paused. The shared `app_review`
-package keeps a 90-day cooldown after a completed request. Debug builds ask
+In release builds, Deeksha requests the card the next time the listener
+returns to Home after hearing audio in the current app session. Playback can
+continue while the card is shown. The shared `app_review` package keeps a
+90-day cooldown after a completed request. Debug builds ask
 at startup and bypass the app cooldown. Google Play controls whether the card
 appears and does not report whether a rating was submitted.
 
 Debug builds show a message if the API is unavailable or fails. Release builds
 report those outcomes as `review_request_failed` in Mixpanel. Listeners can also
 open the store listing from **Profile → Rate Deeksha on Google Play**.
+The `review_request_finished` event means the Play API returned without an
+error. It cannot confirm a displayed card or a submitted review.
 
 The shared service tests exercise the request without opening Play. To see
 the real card, install the AAB from the Google Play internal testing track

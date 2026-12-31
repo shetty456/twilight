@@ -82,7 +82,7 @@ class _ListenerShellState extends ConsumerState<ListenerShell> with RouteAware {
 
   Future<void> _requestPlayReview() async {
     final playback = ref.read(storyPlaybackProvider);
-    if (_reviewAttempted || !playback.hasListenedToCompletedEpisode) return;
+    if (_reviewAttempted || !playback.hasHeardAudio) return;
     final result = await ref
         .read(deekshaPlayReviewProvider)
         .requestIfEligible(
@@ -91,23 +91,17 @@ class _ListenerShellState extends ConsumerState<ListenerShell> with RouteAware {
               _index == 0 &&
               ModalRoute.of(context)?.isCurrent == true &&
               WidgetsBinding.instance.lifecycleState ==
-                  AppLifecycleState.resumed &&
-              !playback.queue.playing &&
-              !playback.queue.loading,
+                  AppLifecycleState.resumed,
         );
     if (!mounted || result == PlayReviewResult.skipped) return;
     _reviewAttempted = true;
-    if (result == PlayReviewResult.failed ||
-        result == PlayReviewResult.unavailable) {
-      await ref
-          .read(analyticsServiceProvider)
-          .track(
-            AnalyticsEvent(
-              'review_request_failed',
-              properties: {'reason': result.name},
-            ),
+    final event = result == PlayReviewResult.requestFinished
+        ? const AnalyticsEvent('review_request_finished')
+        : AnalyticsEvent(
+            'review_request_failed',
+            properties: {'reason': result.name},
           );
-    }
+    await ref.read(analyticsServiceProvider).track(event);
   }
 
   void _trackHomeVisit() {

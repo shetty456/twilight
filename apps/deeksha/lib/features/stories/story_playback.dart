@@ -70,9 +70,9 @@ class StoryPlaybackSession {
   final _clock = Stopwatch()..start();
   Future<void>? _restoreListens;
   int _lastListenCache = 0;
-  bool _hasListenedToCompletedEpisode = false;
+  bool _hasHeardAudio = false;
 
-  bool get hasListenedToCompletedEpisode => _hasListenedToCompletedEpisode;
+  bool get hasHeardAudio => _hasHeardAudio;
 
   Future<void> _loadListenSessions() async {
     try {
@@ -204,6 +204,7 @@ class StoryPlaybackSession {
     final advanced = (position - previous.$2).inMilliseconds;
     if (elapsed > 0 && advanced > 0 && advanced <= elapsed + 300) {
       final playedMs = advanced < elapsed ? advanced : elapsed;
+      _hasHeardAudio = true;
       listen.playedMs += playedMs;
       _recordPlayback(id, playedMs, previous.$2);
     }
@@ -368,10 +369,6 @@ class StoryPlaybackSession {
       if (_completedEpisode == item.id) return;
       _completedEpisode = item.id;
       final listen = _listens[item.id];
-      if (listen != null &&
-          listen.playedMs >= queue.duration.inMilliseconds * 0.8) {
-        _hasListenedToCompletedEpisode = true;
-      }
       final duration = currentEpisode?.audioDuration;
       if (listen != null &&
           duration != null &&
