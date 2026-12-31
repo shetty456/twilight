@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app_review/app_review.dart';
 import 'package:flutter/material.dart';
 import 'package:core/core.dart';
 import 'package:flutter/foundation.dart';
@@ -142,6 +145,7 @@ class DeekshaApp extends ConsumerWidget {
         child: child!,
       ),
       debugShowCheckedModeBanner: false,
+      navigatorObservers: [ref.watch(listenerRouteObserverProvider)],
       home: AppStartupGate(
         checkForUpdate: () =>
             checkPlayStoreUpdate(() => ref.read(apiConfigProvider)),
@@ -156,11 +160,48 @@ const _splash = AppStartupSplash(
   mark: Icon(Icons.nightlight_round, color: VelaColors.apricot, size: 52),
 );
 
-class _AuthGate extends ConsumerWidget {
+class _AuthGate extends ConsumerStatefulWidget {
   const _AuthGate();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends ConsumerState<_AuthGate> {
+  @override
+  void initState() {
+    super.initState();
+    if (kDebugMode &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_requestDebugReview());
+      });
+    }
+  }
+
+  Future<void> _requestDebugReview() async {
+    final result = await ref
+        .read(deekshaPlayReviewProvider)
+        .requestIfEligible(
+          bypassCooldown: true,
+          canPresent: () =>
+              mounted &&
+              WidgetsBinding.instance.lifecycleState ==
+                  AppLifecycleState.resumed,
+        );
+    if (result == PlayReviewResult.skipped) return;
+    debugPrint('Google Play review request: ${result.name}');
+    if (!mounted || result == PlayReviewResult.requestFinished) return;
+    AppSnackbar.show(
+      context,
+      'Google Play review is unavailable. Check the Play Store test account and install.',
+      kind: AppMessageKind.error,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return ref
         .watch(sessionProvider)
         .when(

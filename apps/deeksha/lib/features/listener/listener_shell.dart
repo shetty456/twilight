@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:analytics/analytics.dart';
+import 'package:app_review/app_review.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +17,15 @@ import '../stories/story_loading.dart';
 import '../stories/story_playback.dart';
 import 'listener_library.dart';
 import 'profile_page.dart';
+
+final listenerRouteObserverProvider =
+    Provider<RouteObserver<ModalRoute<dynamic>>>(
+      (_) => RouteObserver<ModalRoute<dynamic>>(),
+    );
+
+final deekshaPlayReviewProvider = Provider<PlayReviewService>(
+  (_) => PlayReviewService(appId: 'com.twilight.deeksha'),
+);
 
 class ListenerShellLoading extends StatelessWidget {
   const ListenerShellLoading({super.key});
@@ -33,13 +44,70 @@ class ListenerShell extends ConsumerStatefulWidget {
   ConsumerState<ListenerShell> createState() => _ListenerShellState();
 }
 
-class _ListenerShellState extends ConsumerState<ListenerShell> {
+class _ListenerShellState extends ConsumerState<ListenerShell> with RouteAware {
   int _index = 0;
+  bool _reviewAttempted = false;
+  late final _routeObserver = ref.read(listenerRouteObserverProvider);
 
   @override
   void initState() {
     super.initState();
     _trackHomeVisit();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _routeObserver.unsubscribe(this);
+    final route = ModalRoute.of(context);
+    if (route != null) _routeObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() => _considerPlayReview();
+
+  @override
+  void dispose() {
+    _routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  void _considerPlayReview() {
+    if (kDebugMode || _reviewAttempted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_requestPlayReview());
+    });
+  }
+
+  Future<void> _requestPlayReview() async {
+    final playback = ref.read(storyPlaybackProvider);
+    if (_reviewAttempted || !playback.hasListenedToCompletedEpisode) return;
+    final result = await ref
+        .read(deekshaPlayReviewProvider)
+        .requestIfEligible(
+          canPresent: () =>
+              mounted &&
+              _index == 0 &&
+              ModalRoute.of(context)?.isCurrent == true &&
+              WidgetsBinding.instance.lifecycleState ==
+                  AppLifecycleState.resumed &&
+              !playback.queue.playing &&
+              !playback.queue.loading,
+        );
+    if (!mounted || result == PlayReviewResult.skipped) return;
+    _reviewAttempted = true;
+    if (result == PlayReviewResult.failed ||
+        result == PlayReviewResult.unavailable) {
+      await ref
+          .read(analyticsServiceProvider)
+          .track(
+            AnalyticsEvent(
+              'review_request_failed',
+              properties: {'reason': result.name},
+            ),
+          );
+    }
   }
 
   void _trackHomeVisit() {
@@ -53,7 +121,10 @@ class _ListenerShellState extends ConsumerState<ListenerShell> {
   void _selectTab(int index) {
     if (index == _index) return;
     setState(() => _index = index);
-    if (index == 0) _trackHomeVisit();
+    if (index == 0) {
+      _trackHomeVisit();
+      _considerPlayReview();
+    }
   }
 
   @override

@@ -85,6 +85,26 @@ re-signs installs with its app signing certificate, so register that
 certificate's SHA-1 for `com.twilight.deeksha` in the Android Google OAuth
 client before testing Google sign-in through Play.
 
+## Google Play in-app review
+
+In release builds, the first episode that reaches the end after at least 80%
+of its audio was heard makes the listener eligible. Deeksha requests the card
+on return to Home with playback stopped or paused. The shared `app_review`
+package keeps a 90-day cooldown after a completed request. Debug builds ask
+at startup and bypass the app cooldown. Google Play controls whether the card
+appears and does not report whether a rating was submitted.
+
+Debug builds show a message if the API is unavailable or fails. Release builds
+report those outcomes as `review_request_failed` in Mixpanel. Listeners can also
+open the store listing from **Profile → Rate Deeksha on Google Play**.
+
+The shared service tests exercise the request without opening Play. To see
+the real card, install the AAB from the Google Play internal testing track
+using an enrolled tester account selected in Play Store. After that first
+Play install, Google also supports testing later locally deployed builds on
+that device. Internal testers cannot leave public reviews on test versions.
+See [Google Play's test instructions](https://developer.android.com/guide/playcore/in-app-review/test).
+
 ## Mixpanel on Android
 
 1. Create a Deeksha project in Mixpanel and copy its **Project Token** from

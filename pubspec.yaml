@@ -16,6 +16,7 @@ workspace:
   - packages/audio
   - packages/crash_reporting
   - packages/analytics
+  - packages/app_review
   - packages/ads
   - packages/storage
 

@@ -35,6 +35,8 @@ dependencies:
     path: ../../packages/audio
   analytics:
     path: ../../packages/analytics
+  app_review:
+    path: ../../packages/app_review
   crash_reporting:
     path: ../../packages/crash_reporting
 

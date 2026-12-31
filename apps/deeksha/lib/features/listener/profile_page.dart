@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ui/ui.dart';
@@ -34,10 +35,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Future<void> _openUrl(String label, String url) async {
     final uri = Uri.tryParse(url);
-    if (uri != null &&
-        (uri.scheme == 'https' || uri.scheme == 'mailto') &&
-        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      return;
+    try {
+      if (uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'mailto') &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } on Exception {
+      // Show the same fallback when the device cannot open the link.
     }
     if (!mounted) return;
     AppSnackbar.show(context, '$label is not available yet.');
@@ -197,6 +202,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     supportEmail.isEmpty ? '' : 'mailto:$supportEmail',
                   ),
                 ),
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                  AppSettingsRow(
+                    icon: Icons.star_outline_rounded,
+                    title: 'Rate Deeksha on Google Play',
+                    onTap: () => _openUrl(
+                      'Google Play',
+                      'https://play.google.com/store/apps/details?id=com.twilight.deeksha',
+                    ),
+                  ),
                 const AppVersionRow(),
                 AppSettingsRow(
                   icon: Icons.logout_rounded,

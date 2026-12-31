@@ -1,0 +1,20 @@
+name: app_review
+description: Shared Google Play in-app review requests for Twilight apps.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: '>=3.9.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  in_app_review: ^2.0.12
+  storage:
+    path: ../storage
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  shared_preferences: ^2.3.0
