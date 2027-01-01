@@ -1,0 +1,37 @@
+workflows:
+  deeksha-android-preview: &deeksha_android
+    name: Deeksha Android build only
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment: &deeksha_android_environment
+      flutter: 3.35.6
+      java: 17
+      android_signing:
+        - deeksha_upload_key
+      groups:
+        - deeksha_android_build
+    scripts:
+      - name: Resolve workspace dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Test Deeksha
+        working_directory: apps/deeksha
+        script: flutter test --no-pub
+      - name: Build signed release bundle
+        script: bash scripts/codemagic_deeksha_android.sh
+    artifacts:
+      - apps/deeksha/build/app/outputs/bundle/release/app-release.aab
+
+  deeksha-android-internal:
+    <<: *deeksha_android
+    name: Deeksha Android publish to Internal testing
+    environment:
+      <<: *deeksha_android_environment
+      groups:
+        - deeksha_android_build
+        - deeksha_android_internal
+      vars:
+        DEEKSHA_PUBLISH_TO_PLAY: "true"
+    publishing:
+      google_play:
+        credentials: $GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal

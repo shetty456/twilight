@@ -25,4 +25,7 @@ fi
 if [[ $1 == build ]]; then
   flags+=("--build-name=$name" "--build-number=$number")
 fi
+if [[ -n ${FLUTTER_BIN:-} ]]; then
+  exec "$FLUTTER_BIN" "$@" "${flags[@]}"
+fi
 exec fvm flutter "$@" "${flags[@]}"

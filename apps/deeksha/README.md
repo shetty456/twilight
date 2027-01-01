@@ -85,6 +85,36 @@ re-signs installs with its app signing certificate, so register that
 certificate's SHA-1 for `com.twilight.deeksha` in the Android Google OAuth
 client before testing Google sign-in through Play.
 
+## Codemagic Android releases
+
+Connect the repository in Codemagic and manually run
+**Deeksha Android build only** on the branch containing this configuration.
+It tests Deeksha and runs `make build-aab APP=deeksha` to produce a signed
+artifact for inspection. This workflow doesn't connect to Google Play.
+If you need a specific artifact version code, set
+`DEEKSHA_PREVIEW_BUILD_NUMBER` in the build environment group.
+For the free tier, add the repository under a personal account with billing
+disabled. The workflow uses the Mac mini M2 runner covered by that allowance.
+
+Upload the existing Android upload keystore under the signing reference
+`deeksha_upload_key`. Create the `deeksha_android_build` environment
+group with these protected variables.
+
+- `DEEKSHA_GOOGLE_SERVICES_JSON_BASE64` contains the base64-encoded Deeksha
+  Android Firebase configuration.
+- `DEEKSHA_MIXPANEL_PROJECT_TOKEN` contains the Deeksha Mixpanel project token.
+  The workflow uses the EU endpoint.
+
+The workflow uses the existing Origin production URL. Set
+`DEEKSHA_API_BASE_URL` in the group to override it with another HTTPS URL.
+
+After validating the build-only workflow, **Deeksha Android publish to
+Internal testing** can be run manually from `main`. It reads the latest
+version code from Play and uploads the next version to Internal testing.
+It requires a separate `deeksha_android_internal` group with
+`GOOGLE_PLAY_SERVICE_ACCOUNT_CREDENTIALS`, scoped to testing releases for
+`com.twilight.deeksha`. Neither workflow has a push trigger.
+
 ## Google Play in-app review
 
 In release builds, Deeksha requests the card the next time the listener
